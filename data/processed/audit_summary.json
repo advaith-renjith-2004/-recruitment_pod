@@ -1,0 +1,86 @@
+{
+  "datasets": [
+    {
+      "raw_file": "resume_screening__resume_dataset_200k_enhanced.csv",
+      "processed_file": "resume_screening_cleaned.csv",
+      "raw_rows": 200000,
+      "cleaned_rows": 200000,
+      "raw_columns": [
+        "candidate_id",
+        "age",
+        "education_level",
+        "university_tier",
+        "cgpa",
+        "internships",
+        "projects",
+        "programming_languages",
+        "certifications",
+        "experience_years",
+        "hackathons",
+        "research_papers",
+        "skills_score",
+        "hired",
+        "soft_skills_score",
+        "resume_length_words",
+        "company_type"
+      ],
+      "kept_merit_columns": [
+        "cgpa",
+        "internships",
+        "projects",
+        "programming_languages",
+        "certifications",
+        "experience_years",
+        "hackathons",
+        "research_papers",
+        "skills_score",
+        "hired",
+        "soft_skills_score",
+        "company_type"
+      ],
+      "dropped_columns": [
+        "candidate_id",
+        "age",
+        "education_level",
+        "university_tier",
+        "resume_length_words"
+      ],
+      "target_column": "hired",
+      "positive_rate": 0.7061
+    },
+    {
+      "raw_file": "placement_factors__college_student_placement_dataset.csv",
+      "processed_file": "placement_factors_cleaned.csv",
+      "raw_rows": 10000,
+      "cleaned_rows": 10000,
+      "raw_columns": [
+        "College_ID",
+        "IQ",
+        "Prev_Sem_Result",
+        "CGPA",
+        "Academic_Performance",
+        "Internship_Experience",
+        "Extra_Curricular_Score",
+        "Communication_Skills",
+        "Projects_Completed",
+        "Placement"
+      ],
+      "kept_merit_columns": [
+        "prev_sem_result",
+        "cgpa",
+        "academic_performance",
+        "internship_experience",
+        "extra_curricular_score",
+        "communication_skills",
+        "projects_completed",
+        "placement"
+      ],
+      "dropped_columns": [
+        "college_id",
+        "iq"
+      ],
+      "target_column": "placement",
+      "positive_rate": 0.1659
+    }
+  ]
+}

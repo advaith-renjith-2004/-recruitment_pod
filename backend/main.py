@@ -1,0 +1,91 @@
+"""FastAPI application entrypoint for Pod-Match AI."""
+
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from backend.matcher import PodMatchEngine
+from backend.schemas import MatchRequest, MatchResponse
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+
+engine = PodMatchEngine()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Preload model & student embeddings on server startup for snappy search latency
+    _ = engine.students
+    _ = engine.fit_artifact
+    yield
+
+
+app = FastAPI(
+    title="Pod-Match AI",
+    description="AI-powered reverse-recruitment and candidate discovery portal for college placement cells.",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def serve_index() -> FileResponse:
+    index_file = FRONTEND_DIR / "index.html"
+    if not index_file.exists():
+        raise HTTPException(status_code=404, detail="Frontend index.html not found")
+    return FileResponse(index_file)
+
+
+@app.get("/api/health")
+def health_check() -> dict[str, object]:
+    return {
+        "status": "ok",
+        "student_count": len(engine.students),
+        "model_loaded": engine.model_path.exists(),
+        "ollama_available": engine.check_ollama_available(timeout=1.0),
+    }
+
+
+@app.get("/api/metadata")
+def get_metadata() -> dict[str, object]:
+    branches = sorted({s["branch"] for s in engine.students})
+    cgpas = [float(s["cgpa"]) for s in engine.students]
+    return {
+        "branches": branches,
+        "min_cgpa": min(cgpas),
+        "max_cgpa": max(cgpas),
+        "total_students": len(engine.students),
+    }
+
+
+@app.post("/api/match", response_model=MatchResponse)
+def match_candidates(req: MatchRequest) -> dict[str, object]:
+    return engine.match_candidates(
+        job_description=req.job_description,
+        min_cgpa=req.min_cgpa,
+        max_live_backlogs=req.max_live_backlogs,
+        allowed_branches=req.allowed_branches,
+        top_k=req.top_k,
+    )
+
+
+@app.get("/api/admin/audit")
+def admin_audit() -> dict[str, object]:
+    return engine.get_admin_audit()

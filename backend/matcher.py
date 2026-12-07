@@ -1,0 +1,425 @@
+"""Hybrid AI Matching Engine for Pod-Match AI.
+
+Implements:
+1. Deterministic eligibility filtering (CGPA, live backlogs, branch, unplaced status).
+2. Hugging Face sentence-transformers ('all-MiniLM-L6-v2') semantic similarity ranking.
+3. Hybrid scoring: 60% normalized semantic similarity + 40% tabular ML model probability.
+4. Top-5 recruiter fit explanations via local Ollama ('llama3.2') with rule-based fallback.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+from pathlib import Path
+from typing import Any
+
+import joblib
+import numpy as np
+import ollama
+import pandas as pd
+from sentence_transformers import SentenceTransformer
+
+from ml.train_scorer import student_to_features
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+STUDENTS_PATH = BASE_DIR / "data" / "mock_pod_students.json"
+MODEL_PATH = BASE_DIR / "models" / "fit_model.joblib"
+METRICS_PATH = BASE_DIR / "models" / "metrics.json"
+AUDIT_SUMMARY_PATH = BASE_DIR / "data" / "processed" / "audit_summary.json"
+
+EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
+OLLAMA_MODEL_NAME = os.getenv("PODMATCH_OLLAMA_MODEL", "llama3.2")
+
+BRANCH_ALIASES = {
+    "CSE": "B.Tech - Computer Science and Engineering",
+    "CSE-AI": "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "AI": "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "ECE": "B.Tech - Electronics and Communication Engineering",
+    "ELC": "B.Tech - Electrical and Computer Engineering",
+    "EEE": "B.Tech - Electrical and Electronics Engineering",
+    "ME": "B.Tech - Mechanical Engineering",
+    "CE": "B.Tech - Civil Engineering",
+}
+
+
+def normalize_branch_filter(allowed_branches: list[str]) -> set[str]:
+    resolved: set[str] = set()
+    for item in allowed_branches:
+        cleaned = item.strip()
+        if not cleaned:
+            continue
+        upper = cleaned.upper()
+        resolved.add(BRANCH_ALIASES.get(upper, cleaned))
+    return resolved
+
+
+def is_student_unplaced(student: dict[str, Any]) -> bool:
+    if "already_placed" in student:
+        return not bool(student["already_placed"])
+    return student.get("placement_status") == "Unplaced - Eligible"
+
+
+def build_student_document(student: dict[str, Any]) -> str:
+    """Create a rich semantic text representation of technical depth (zero PII)."""
+    skills_txt = ", ".join(student.get("skills") or [])
+    projects_txt = " | ".join(
+        f"{p.get('title', '')} ({p.get('domain', '')}): {p.get('description', '')}"
+        for p in (student.get("projects") or [])
+    )
+    internships_txt = " | ".join(
+        f"{i.get('role', '')} at {i.get('company_type', '')} ({i.get('duration_months', 0)}m): {i.get('summary', '')}"
+        for i in (student.get("internships") or [])
+    )
+    pubs_txt = " | ".join(
+        f"{pub.get('title', '')} ({pub.get('venue', '')})"
+        for pub in (student.get("publications") or [])
+    )
+    certs_txt = ", ".join(student.get("certifications_and_workshops") or [])
+    honors = student.get("honors_or_minor") or ""
+
+    parts = [
+        f"Branch: {student.get('branch', '')}",
+        f"Honors/Minor: {honors}" if honors else "",
+        f"Skills: {skills_txt}",
+        f"Projects: {projects_txt}",
+        f"Internships: {internships_txt}" if internships_txt else "",
+        f"Publications: {pubs_txt}" if pubs_txt else "",
+        f"Certifications: {certs_txt}" if certs_txt else "",
+    ]
+    return "\n".join(p for p in parts if p)
+
+
+def _tokenize(text: str) -> set[str]:
+    return {t for t in re.findall(r"[a-zA-Z0-9+#.-]{2,}", text.lower())}
+
+
+def build_fallback_explanation(
+    student: dict[str, Any],
+    job_description: str,
+    semantic_score: float,
+    tabular_score: float,
+) -> list[str]:
+    """Generate a high-signal 2-bullet explanation when local Ollama is offline."""
+    jd_tokens = _tokenize(job_description)
+    skills = student.get("skills") or []
+    matched_skills = [s for s in skills if _tokenize(s) & jd_tokens]
+    highlighted_skills = matched_skills[:4] if matched_skills else skills[:4]
+
+    projects = student.get("projects") or []
+    best_proj = max(
+        projects,
+        key=lambda p: len(_tokenize(f"{p.get('title', '')} {p.get('description', '')}") & jd_tokens),
+        default=None,
+    )
+    proj_phrase = (
+        f"'{best_proj['title']}' ({best_proj['domain']})"
+        if best_proj
+        else "hands-on engineering projects"
+    )
+    bullet_1 = (
+        f"Strong technical alignment ({semantic_score:.1f}% semantic match) via {', '.join(highlighted_skills)} "
+        f"and project work on {proj_phrase}."
+    )
+
+    internships = student.get("internships") or []
+    pubs = student.get("publications") or []
+    exp_bits = [f"CGPA {student['cgpa']:.2f} with {student['live_backlogs']} live backlogs"]
+    if internships:
+        exp_bits.append(f"{len(internships)} internship ({internships[0]['role']})")
+    if pubs:
+        exp_bits.append("peer-reviewed publication")
+    if student.get("honors_or_minor"):
+        exp_bits.append(student["honors_or_minor"])
+
+    bullet_2 = (
+        f"Verified academic & merit readiness ({tabular_score:.1f}% ML fit): {', '.join(exp_bits)}."
+    )
+    return [bullet_1, bullet_2]
+
+
+def parse_ollama_bullets(raw_text: str) -> list[str]:
+    lines = [ln.strip() for ln in raw_text.splitlines() if ln.strip()]
+    bullets: list[str] = []
+    for ln in lines:
+        cleaned = re.sub(r"^[-*•\d.)\s]+", "", ln).strip()
+        if cleaned:
+            bullets.append(cleaned)
+    return bullets[:2]
+
+
+class PodMatchEngine:
+    """Singleton-style matching engine managing data, embeddings, tabular model, and Ollama."""
+
+    def __init__(
+        self,
+        students_path: Path = STUDENTS_PATH,
+        model_path: Path = MODEL_PATH,
+        embedding_model_name: str = EMBEDDING_MODEL_NAME,
+    ) -> None:
+        self.students_path = students_path
+        self.model_path = model_path
+        self.embedding_model_name = embedding_model_name
+
+        self._students: list[dict[str, Any]] | None = None
+        self._fit_artifact: dict[str, Any] | None = None
+        self._embedder: SentenceTransformer | None = None
+        self._student_embeddings: dict[str, np.ndarray] = {}
+
+    @property
+    def students(self) -> list[dict[str, Any]]:
+        if self._students is None:
+            with self.students_path.open("r", encoding="utf-8") as f:
+                self._students = json.load(f)
+        return self._students
+
+    @property
+    def fit_artifact(self) -> dict[str, Any]:
+        if self._fit_artifact is None:
+            if not self.model_path.exists():
+                raise FileNotFoundError(
+                    f"Trained model not found at {self.model_path}. Run 'python ml/train_scorer.py' first."
+                )
+            self._fit_artifact = joblib.load(self.model_path)
+        return self._fit_artifact
+
+    @property
+    def embedder(self) -> SentenceTransformer:
+        if self._embedder is None:
+            self._embedder = SentenceTransformer(self.embedding_model_name)
+        return self._embedder
+
+    def warmup_embeddings(self) -> None:
+        missing = [s for s in self.students if s["student_id"] not in self._student_embeddings]
+        if not missing:
+            return
+        docs = [build_student_document(s) for s in missing]
+        vecs = self.embedder.encode(docs, normalize_embeddings=True, show_progress_bar=False)
+        for s, vec in zip(missing, vecs):
+            self._student_embeddings[s["student_id"]] = np.asarray(vec, dtype=np.float32)
+
+    def check_ollama_available(self, timeout: float = 1.5) -> bool:
+        try:
+            client = ollama.Client(timeout=timeout)
+            tags = client.list()
+            models = getattr(tags, "models", None) or tags.get("models", [])
+            names = [getattr(m, "model", None) or m.get("name", "") for m in models]
+            return any(OLLAMA_MODEL_NAME in str(n) for n in names) or len(names) > 0
+        except Exception:
+            return False
+
+    def filter_eligible_students(
+        self,
+        min_cgpa: float = 0.0,
+        max_live_backlogs: int = 0,
+        allowed_branches: list[str] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Step 1: Strict deterministic eligibility filter."""
+        normalized_branches = normalize_branch_filter(allowed_branches or [])
+        eligible: list[dict[str, Any]] = []
+        for s in self.students:
+            if not is_student_unplaced(s):
+                continue
+            if float(s.get("cgpa", 0.0)) < float(min_cgpa):
+                continue
+            if int(s.get("live_backlogs", 99)) > int(max_live_backlogs):
+                continue
+            if normalized_branches and s.get("branch") not in normalized_branches:
+                continue
+            eligible.append(s)
+        return eligible
+
+    def score_tabular_fit(self, candidates: list[dict[str, Any]]) -> list[float]:
+        """Score candidates with the trained scikit-learn fit model (0–100)."""
+        if not candidates:
+            return []
+        feature_cols = self.fit_artifact["feature_columns"]
+        pipeline = self.fit_artifact["pipeline"]
+        X = pd.DataFrame([student_to_features(s) for s in candidates])[feature_cols]
+        probs = pipeline.predict_proba(X)[:, 1]
+        return [round(float(p * 100.0), 2) for p in probs]
+
+    def score_semantic_similarity(
+        self, candidates: list[dict[str, Any]], job_description: str
+    ) -> list[float]:
+        """Step 2: Cosine similarity via all-MiniLM-L6-v2 normalized to 0–100."""
+        if not candidates:
+            return []
+        self.warmup_embeddings()
+        query_vec = np.asarray(
+            self.embedder.encode([job_description], normalize_embeddings=True, show_progress_bar=False)[0],
+            dtype=np.float32,
+        )
+        cand_mat = np.vstack([self._student_embeddings[s["student_id"]] for s in candidates])
+        cos_sims = cand_mat @ query_vec
+        # Calibrate typical MiniLM cosine similarity range [0.05, 0.65] -> [0, 100]
+        scaled = np.clip(((cos_sims - 0.05) / 0.60) * 100.0, 0.0, 100.0)
+        return [round(float(v), 2) for v in scaled]
+
+    def generate_ollama_explanation(
+        self,
+        student: dict[str, Any],
+        job_description: str,
+        semantic_score: float,
+        tabular_score: float,
+    ) -> tuple[list[str], str]:
+        """Step 4: Generate 2-bullet explanation via Ollama llama3.2, with rule-based fallback."""
+        profile_summary = build_student_document(student)
+        prompt = (
+            "You are an AI assistant for a college placement cell. "
+            "Write exactly 2 concise bullet points (starting with '- ') explaining why anonymized candidate "
+            f"{student['student_id']} (CGPA {student['cgpa']}, Live Backlogs {student['live_backlogs']}) "
+            "fits the recruiter's Job Description. Mention specific projects or skills from the profile.\n\n"
+            f"Job Description:\n{job_description}\n\n"
+            f"Candidate Profile:\n{profile_summary}"
+        )
+        try:
+            client = ollama.Client(timeout=8.0)
+            resp = client.chat(
+                model=OLLAMA_MODEL_NAME,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            content = resp["message"]["content"] if isinstance(resp, dict) else resp.message.content
+            bullets = parse_ollama_bullets(content)
+            if len(bullets) >= 2:
+                return bullets[:2], f"ollama:{OLLAMA_MODEL_NAME}"
+        except Exception:
+            pass
+
+        return (
+            build_fallback_explanation(student, job_description, semantic_score, tabular_score),
+            "rule-based-fallback",
+        )
+
+    def match_candidates(
+        self,
+        job_description: str,
+        min_cgpa: float = 0.0,
+        max_live_backlogs: int = 0,
+        allowed_branches: list[str] | None = None,
+        top_k: int = 20,
+    ) -> dict[str, Any]:
+        total_students = len(self.students)
+        unplaced_students = sum(1 for s in self.students if is_student_unplaced(s))
+
+        # Step 1: Deterministic eligibility filter
+        eligible = self.filter_eligible_students(
+            min_cgpa=min_cgpa,
+            max_live_backlogs=max_live_backlogs,
+            allowed_branches=allowed_branches,
+        )
+        if not eligible:
+            return {
+                "total_students": total_students,
+                "unplaced_students": unplaced_students,
+                "eligible_students": 0,
+                "returned_count": 0,
+                "ollama_used": False,
+                "candidates": [],
+            }
+
+        # Step 2 & 3: Semantic (60%) + Tabular (40%) Hybrid Score
+        sem_scores = self.score_semantic_similarity(eligible, job_description)
+        tab_scores = self.score_tabular_fit(eligible)
+
+        scored_records: list[dict[str, Any]] = []
+        for student, sem_s, tab_s in zip(eligible, sem_scores, tab_scores):
+            hybrid = round(0.60 * sem_s + 0.40 * tab_s, 2)
+            scored_records.append(
+                {
+                    **student,
+                    "already_placed": not is_student_unplaced(student),
+                    "semantic_score": sem_s,
+                    "tabular_score": tab_s,
+                    "match_score": hybrid,
+                }
+            )
+
+        scored_records.sort(
+            key=lambda r: (r["match_score"], r["semantic_score"], r["cgpa"]),
+            reverse=True,
+        )
+        top_records = scored_records[:top_k]
+
+        # Step 4: Explain ONLY Top 5 candidates via Ollama (or fallback if offline)
+        ollama_ready = self.check_ollama_available()
+        ollama_used = False
+        for rank_idx, rec in enumerate(top_records, start=1):
+            rec["rank"] = rank_idx
+            if rank_idx <= 5:
+                if ollama_ready:
+                    bullets, source = self.generate_ollama_explanation(
+                        rec, job_description, rec["semantic_score"], rec["tabular_score"]
+                    )
+                    if source.startswith("ollama:"):
+                        ollama_used = True
+                else:
+                    bullets = build_fallback_explanation(
+                        rec, job_description, rec["semantic_score"], rec["tabular_score"]
+                    )
+                    source = "rule-based-fallback"
+                rec["explanation_bullets"] = bullets
+                rec["explanation_source"] = source
+            else:
+                rec["explanation_bullets"] = []
+                rec["explanation_source"] = "not-top-5"
+
+        return {
+            "total_students": total_students,
+            "unplaced_students": unplaced_students,
+            "eligible_students": len(eligible),
+            "returned_count": len(top_records),
+            "ollama_used": ollama_used,
+            "candidates": top_records,
+        }
+
+    def get_admin_audit(self) -> dict[str, Any]:
+        students = self.students
+        total = len(students)
+        unplaced = sum(1 for s in students if s.get("placement_status") == "Unplaced - Eligible")
+        mean_cgpa = round(sum(float(s["cgpa"]) for s in students) / max(1, total), 2)
+        zero_bl = sum(1 for s in students if int(s["live_backlogs"]) == 0)
+
+        branch_map: dict[str, dict[str, int]] = {}
+        for s in students:
+            b = s["branch"]
+            entry = branch_map.setdefault(
+                b, {"total": 0, "unplaced": 0, "placed_standard": 0, "placed_dream": 0}
+            )
+            entry["total"] += 1
+            st = s.get("placement_status")
+            if st == "Unplaced - Eligible":
+                entry["unplaced"] += 1
+            elif st == "Placed - Standard":
+                entry["placed_standard"] += 1
+            else:
+                entry["placed_dream"] += 1
+
+        branch_breakdown = [
+            {"branch": b, **counts} for b, counts in sorted(branch_map.items())
+        ]
+
+        model_metrics: dict[str, Any] = {}
+        if METRICS_PATH.exists():
+            with METRICS_PATH.open("r", encoding="utf-8") as f:
+                model_metrics = json.load(f)
+
+        data_audit: dict[str, Any] = {}
+        if AUDIT_SUMMARY_PATH.exists():
+            with AUDIT_SUMMARY_PATH.open("r", encoding="utf-8") as f:
+                data_audit = json.load(f)
+
+        return {
+            "cohort": {
+                "total_students": total,
+                "unplaced_eligible": unplaced,
+                "placed_total": total - unplaced,
+                "mean_cgpa": mean_cgpa,
+                "zero_backlog_pct": round((zero_bl / max(1, total)) * 100, 1),
+            },
+            "branch_breakdown": branch_breakdown,
+            "model_metrics": model_metrics,
+            "data_audit": data_audit,
+            "roster": students,
+        }

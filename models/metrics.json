@@ -1,0 +1,54 @@
+{
+  "model_type": "RandomForestClassifier",
+  "feature_columns": [
+    "prev_sem_result",
+    "cgpa",
+    "academic_performance",
+    "internships",
+    "extra_curricular_score",
+    "communication_skills",
+    "projects_completed"
+  ],
+  "dataset_info": {
+    "primary_dataset": "placement_factors_cleaned.csv",
+    "primary_rows": 10000,
+    "primary_positive_rate": 0.1659,
+    "secondary_dataset": "resume_screening_cleaned.csv",
+    "secondary_rows": 200000,
+    "secondary_positive_rate": 0.7061
+  },
+  "train_rows": 8000,
+  "test_rows": 2000,
+  "metrics": {
+    "accuracy": 0.9215,
+    "precision": 0.9944,
+    "recall": 0.5301,
+    "f1": 0.6916,
+    "roc_auc": 0.9262
+  },
+  "all_candidates": {
+    "RandomForestClassifier": {
+      "accuracy": 0.9215,
+      "precision": 0.9944,
+      "recall": 0.5301,
+      "f1": 0.6916,
+      "roc_auc": 0.9262
+    },
+    "GradientBoostingClassifier": {
+      "accuracy": 0.918,
+      "precision": 0.9615,
+      "recall": 0.5271,
+      "f1": 0.6809,
+      "roc_auc": 0.928
+    }
+  },
+  "feature_importances": {
+    "communication_skills": 0.3815,
+    "cgpa": 0.2149,
+    "projects_completed": 0.2099,
+    "prev_sem_result": 0.1609,
+    "extra_curricular_score": 0.0153,
+    "academic_performance": 0.0135,
+    "internships": 0.0039
+  }
+}

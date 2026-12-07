@@ -1,0 +1,2828 @@
+[
+  {
+    "student_id": "POD-2027-001",
+    "branch": "B.Tech - Electrical and Computer Engineering",
+    "honors_or_minor": null,
+    "cgpa": 8.27,
+    "semester_cgpa": [
+      8.05,
+      8.13,
+      8.13,
+      8.4,
+      8.55,
+      8.36
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "ESP32",
+      "Docker",
+      "MATLAB",
+      "PostgreSQL",
+      "Python",
+      "MQTT",
+      "C++",
+      "React",
+      "Linux"
+    ],
+    "projects": [
+      {
+        "title": "ROS2 Autonomous Warehouse AMR with LiDAR SLAM",
+        "domain": "Robotics & Cyber-Physical",
+        "description": "Integrated a Raspberry Pi 5 running ROS2 Humble, RPLiDAR A1, and STM32 differential-drive motor PID controllers for indoor Cartographer SLAM. Navigated dynamic obstacle corridors at 0.8 m/s with under 4cm waypoint repeatability."
+      },
+      {
+        "title": "Smart Substation Thermal & Partial-Discharge Edge Monitor",
+        "domain": "Industrial IoT",
+        "description": "Combined MLX90640 IR thermal arrays and ultrasonic sensors on an ESP32-S3 with MQTT alerts to a React/FastAPI operator console. Flagged simulated busbar hotspot anomalies 12 minutes earlier than threshold relays."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Industrial IoT Engineering Intern",
+        "company_type": "Automation & Controls Integrator",
+        "duration_months": 2,
+        "summary": "Implemented MQTT telemetry bridges between field ESP32 gateways and cloud time-series dashboards."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Embedded Linux & Yocto Project Primer"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-002",
+    "branch": "B.Tech - Electrical and Computer Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.14,
+    "semester_cgpa": [
+      6.86,
+      6.89,
+      7.06,
+      7.21,
+      7.38,
+      7.44
+    ],
+    "live_backlogs": 3,
+    "closed_backlogs": 1,
+    "skills": [
+      "MATLAB",
+      "Embedded C",
+      "PLC/SCADA",
+      "Linux",
+      "ESP32",
+      "ROS2",
+      "Python",
+      "PostgreSQL",
+      "React"
+    ],
+    "projects": [
+      {
+        "title": "PLC-to-Cloud OPC-UA Digital Twin for Bottle Sorting Line",
+        "domain": "Industrial Automation",
+        "description": "Connected a Siemens S7-1200 PLC ladder workflow to an Edge Python OPC-UA bridge and live WebGL dashboard. Synchronized conveyor cycle telemetry at 10 Hz and tracked OEE downtime automatically."
+      },
+      {
+        "title": "Edge-AI Helmet & PPE Compliance Camera for Lab Floors",
+        "domain": "Edge AI & Embedded",
+        "description": "Deployed a pruned MobileNet-SSD model on Jetson Orin Nano with GPIO relay interlocks for CNC workshop safety zones. Achieved 92.8% PPE detection precision at 32 FPS with zero cloud dependency."
+      },
+      {
+        "title": "Bidirectional Smart Meter & Time-of-Use Tariff Optimizer",
+        "domain": "Smart Grid & IoT",
+        "description": "Engineered an ADE7953 energy-metering node on ESP32 paired with a FastAPI scheduling backend that shifts EV charger loads to off-peak slots. Reduced simulated monthly peak demand charges by 19%."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Robotics Software Intern",
+        "company_type": "Early-Stage Robotics Startup",
+        "duration_months": 3,
+        "summary": "Tuned ROS2 Nav2 costmap parameters and wrote C++ sensor fusion nodes for indoor mobile robots."
+      },
+      {
+        "role": "Industrial IoT Engineering Intern",
+        "company_type": "Automation & Controls Integrator",
+        "duration_months": 2,
+        "summary": "Implemented MQTT telemetry bridges between field ESP32 gateways and cloud time-series dashboards."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "AWS IoT Core Foundations",
+      "NPTEL Elite: Introduction to Internet of Things"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-003",
+    "branch": "B.Tech - Electrical and Computer Engineering",
+    "honors_or_minor": null,
+    "cgpa": 8.4,
+    "semester_cgpa": [
+      8.22,
+      8.58,
+      8.59,
+      8.13,
+      8.15,
+      8.73
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Linux",
+      "Docker",
+      "MATLAB",
+      "C++",
+      "PostgreSQL",
+      "Embedded C",
+      "MQTT",
+      "ESP32",
+      "PLC/SCADA",
+      "TensorFlow Lite"
+    ],
+    "projects": [
+      {
+        "title": "Drone-Mounted LiFePO4 Acoustic Line Fault Locator",
+        "domain": "Cyber-Physical Systems",
+        "description": "Built an onboard STM32 + GPS acoustic corona-discharge logger synced to MAVLink telemetry for 11 kV overhead distribution inspections. Automated fault geo-tagging within a 3-meter radius."
+      },
+      {
+        "title": "Modbus-TCP Microgrid SCADA Historian & Anomaly Alerter",
+        "domain": "Industrial IoT",
+        "description": "Developed an asynchronous Python Modbus-TCP poller storing inverter voltage/THD metrics in TimescaleDB with React alert timelines. Sustained 500ms polling across 12 virtualized DER nodes."
+      },
+      {
+        "title": "ROS2 Autonomous Warehouse AMR with LiDAR SLAM",
+        "domain": "Robotics & Cyber-Physical",
+        "description": "Integrated a Raspberry Pi 5 running ROS2 Humble, RPLiDAR A1, and STM32 differential-drive motor PID controllers for indoor Cartographer SLAM. Navigated dynamic obstacle corridors at 0.8 m/s with under 4cm waypoint repeatability."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Robotics Software Intern",
+        "company_type": "Early-Stage Robotics Startup",
+        "duration_months": 3,
+        "summary": "Tuned ROS2 Nav2 costmap parameters and wrote C++ sensor fusion nodes for indoor mobile robots."
+      }
+    ],
+    "publications": [
+      {
+        "title": "Hybrid LiDAR-Inertial Localization for Cluttered Indoor Warehouse AMRs",
+        "venue": "IEEE ICRA Workshop on Field Robotics",
+        "year": 2026
+      }
+    ],
+    "certifications_and_workshops": [
+      "Industrial IoT & MQTT Architecture Workshop",
+      "NPTEL Elite: Introduction to Internet of Things",
+      "AWS IoT Core Foundations"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-004",
+    "branch": "B.Tech - Electrical and Electronics Engineering",
+    "honors_or_minor": null,
+    "cgpa": 8.89,
+    "semester_cgpa": [
+      8.61,
+      8.81,
+      8.89,
+      9.24,
+      8.59,
+      9.2
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "STM32",
+      "Altium Designer",
+      "ETAP",
+      "Power Electronics",
+      "CAN Bus",
+      "PSCAD",
+      "Python"
+    ],
+    "projects": [
+      {
+        "title": "Active Cell-Balancing Li-Ion BMS for Two-Wheeler EV",
+        "domain": "Power Systems & EV",
+        "description": "Designed a 13S 48V Battery Management System around TI BQ76940 and STM32 implementing Coulomb-counting EKF SoC estimation and flyback active balancing. Reduced inter-cell voltage drift below 18mV over 25 charge-discharge test cycles."
+      },
+      {
+        "title": "Field-Oriented Control (FOC) BLDC Drive in Simulink & DSP",
+        "domain": "Power Systems & EV",
+        "description": "Modeled and validated a sensorless FOC inverter with Space Vector PWM in MATLAB/Simulink and TI C2000 LaunchPad. Lowered phase current THD by 28% and achieved smooth torque response down to 80 RPM."
+      },
+      {
+        "title": "MPPT Solar Hybrid Inverter with Bidirectional DC-DC Stage",
+        "domain": "Renewable Energy",
+        "description": "Built a 1 kW Perturb-and-Observe MPPT boost converter coupled with a single-phase full-bridge inverter simulated in PSCAD and tested on bench hardware. Achieved 96.1% conversion efficiency at rated irradiance."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Power Systems Engineering Trainee",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 2,
+        "summary": "Assisted substation protection engineers with ETAP load-flow modeling and transformer oil-dissolved gas logs."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "MathWorks Certified MATLAB & Simulink Associate",
+      "ETAP Power System Analysis Bootcamp",
+      "NPTEL Elite: Power Electronics and Drives"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-005",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": "Honors in Machine Learning",
+    "cgpa": 8.32,
+    "semester_cgpa": [
+      8.11,
+      8.6,
+      8.09,
+      8.39,
+      8.37,
+      8.36
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 1,
+    "skills": [
+      "TypeScript",
+      "Node.js",
+      "Redis",
+      "GraphQL",
+      "Git",
+      "PostgreSQL",
+      "AWS",
+      "Linux",
+      "React",
+      "Python"
+    ],
+    "projects": [
+      {
+        "title": "CampusBus Telemetry & Dynamic ETA Platform",
+        "domain": "Full-Stack Web",
+        "description": "Built a real-time college transit tracking portal using React, FastAPI, WebSockets, and PostGIS to ingest GPS streams from 18 campus buses. Reduced student wait-time uncertainty by computing traffic-adjusted arrival windows with under 350ms broadcast latency."
+      },
+      {
+        "title": "Zero-Trust Campus API Gateway & Rate Limiter",
+        "domain": "Cloud & DevOps",
+        "description": "Engineered a reverse proxy and token-bucket rate limiter in Go and Redis supporting JWT rotation and anomaly alerts for student microservices. Load-tested at 4,500 requests/second with 99.94% uptime in Dockerized Kubernetes deployments."
+      },
+      {
+        "title": "CodePulse Automated PR Security & Complexity Auditor",
+        "domain": "Developer Tooling",
+        "description": "Developed a GitHub App webhook service in Python and FastAPI that parses AST diffs for OWASP vulnerabilities and cyclomatic complexity spikes. Flagged 92% of seeded injection flaws across 30 student repositories in benchmark evaluations."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Full-Stack Developer Intern",
+        "company_type": "Early-Stage SaaS Startup",
+        "duration_months": 3,
+        "summary": "Shipped React TypeScript analytics views and automated Playwright end-to-end tests across CI/CD pull requests."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "NPTEL Elite: Design and Analysis of Algorithms",
+      "Postman API Fundamentals Student Expert"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-006",
+    "branch": "B.Tech - Civil Engineering",
+    "honors_or_minor": "Honors in Sustainable Structural Engineering",
+    "cgpa": 9.23,
+    "semester_cgpa": [
+      9.05,
+      9.11,
+      9.37,
+      9.48,
+      9.08,
+      9.29
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "MS Project",
+      "Python",
+      "ETABS",
+      "AutoCAD",
+      "HEC-RAS",
+      "QGIS",
+      "Civil 3D",
+      "STAAD.Pro",
+      "Primavera P6",
+      "MX Road"
+    ],
+    "projects": [
+      {
+        "title": "Seismic Base-Isolation Analysis of G+10 Hospital Frame",
+        "domain": "Structural Engineering",
+        "description": "Modeled a G+10 reinforced concrete hospital building in ETABS comparing fixed-base vs. lead-rubber bearing isolation under IS 1893 Zone-III response spectra. Reduced inter-story drift by 52% and base shear by 41%."
+      },
+      {
+        "title": "GIS-Based Urban Flash-Flood Susceptibility & Culvert Sizing",
+        "domain": "Water Resources & GIS",
+        "description": "Processed 12.5m ALOS DEM terrain and IMD rainfall curves in QGIS and HEC-RAS to map stormwater bottlenecks across a 28 sq km urban watershed. Proposed detention basin upgrades reducing peak runoff overflow by 29%."
+      },
+      {
+        "title": "Pervious Geopolymer Concrete Mix Using Industrial Fly Ash",
+        "domain": "Sustainable Materials",
+        "description": "Formulated and cured 18 trial geopolymer concrete mixes replacing 100% OPC with fly ash and GGBFS activated by alkaline solutions. Attained 34.6 MPa 28-day compressive strength with 18% lower embodied carbon."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Site & Planning Engineering Intern",
+        "company_type": "Smart Cities EPC Contractor",
+        "duration_months": 2,
+        "summary": "Tracked BOQ quantities, concrete cube slump tests, and Primavera P6 weekly progress baselines on site."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Autodesk Certified Professional: Revit for Structural Design",
+      "NPTEL Elite: Sustainable Construction Materials",
+      "QGIS Spatial Hydrology & Flood Mapping Certificate"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-007",
+    "branch": "B.Tech - Civil Engineering",
+    "honors_or_minor": "Minor in GIS & Smart Infrastructure",
+    "cgpa": 8.24,
+    "semester_cgpa": [
+      8.22,
+      8.37,
+      8.39,
+      7.99,
+      8.11,
+      8.36
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 2,
+    "skills": [
+      "ETABS",
+      "HEC-RAS",
+      "MX Road",
+      "Revit BIM",
+      "Civil 3D",
+      "STAAD.Pro",
+      "Primavera P6",
+      "Python"
+    ],
+    "projects": [
+      {
+        "title": "4D BIM Schedule & Clash-Detection Workflow for Campus Block",
+        "domain": "BIM & Construction Mgmt",
+        "description": "Integrated architectural, structural, and MEP models in Autodesk Revit with Primavera P6 activity timelines to simulate construction sequencing. Resolved 37 critical MEP-beam clashes prior to tender estimation."
+      },
+      {
+        "title": "Smart Pavement Strain & Axle-Load Monitoring Testbed",
+        "domain": "Smart Infrastructure",
+        "description": "Embedded piezoelectric strain gauges and ESP32 data loggers inside asphalt test slabs to classify axle overload events. Correlated peak micro-strain signatures with fatigue life degradation models."
+      },
+      {
+        "title": "Seismic Base-Isolation Analysis of G+10 Hospital Frame",
+        "domain": "Structural Engineering",
+        "description": "Modeled a G+10 reinforced concrete hospital building in ETABS comparing fixed-base vs. lead-rubber bearing isolation under IS 1893 Zone-III response spectra. Reduced inter-story drift by 52% and base shear by 41%."
+      }
+    ],
+    "internships": [],
+    "publications": [
+      {
+        "title": "Mechanical & Carbon-Footprint Evaluation of Fly-Ash Geopolymer Pervious Concrete",
+        "venue": "Elsevier Materials Today: Proceedings",
+        "year": 2026
+      }
+    ],
+    "certifications_and_workshops": [
+      "QGIS Spatial Hydrology & Flood Mapping Certificate"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-008",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": "Minor in Financial Engineering",
+    "cgpa": 9.27,
+    "semester_cgpa": [
+      9.09,
+      9.27,
+      9.23,
+      9.14,
+      9.42,
+      9.47
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Redis",
+      "PostgreSQL",
+      "Git",
+      "AWS",
+      "Docker",
+      "GraphQL",
+      "FastAPI"
+    ],
+    "projects": [
+      {
+        "title": "MedVault FHIR-Compliant Clinic Records System",
+        "domain": "Full-Stack Web",
+        "description": "Designed a role-based outpatient health record platform with TypeScript, Node.js, PostgreSQL, and field-level AES-256 encryption. Cut prescription retrieval latency by 64% using indexed composite queries and server-side pagination."
+      },
+      {
+        "title": "ShardKV Distributed Key-Value Store with Raft Consensus",
+        "domain": "Distributed Systems",
+        "description": "Implemented a fault-tolerant 5-node key-value cluster in Python and gRPC featuring leader election, log compaction, and snapshot recovery. Verified linearizable reads during simulated network partitions with sub-second failover recovery."
+      }
+    ],
+    "internships": [],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Meta Back-End Developer Specialization (Coursera)"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-009",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": null,
+    "cgpa": 8.17,
+    "semester_cgpa": [
+      8.04,
+      8.36,
+      8.35,
+      7.82,
+      8.1,
+      8.35
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 2,
+    "skills": [
+      "Docker",
+      "Linux",
+      "AWS",
+      "Git",
+      "PostgreSQL",
+      "Java",
+      "Python",
+      "Redis",
+      "React",
+      "Node.js"
+    ],
+    "projects": [
+      {
+        "title": "FinLedger Real-Time UPI Fraud Rule Engine",
+        "domain": "FinTech & Backend",
+        "description": "Constructed an event-driven transaction scoring pipeline using Kafka, FastAPI, and PostgreSQL materialized views to evaluate velocity anomalies. Achieved 12ms p95 rule evaluation across 100,000 synthetic payment events."
+      },
+      {
+        "title": "DocuGraph Collaborative Markdown & Knowledge Wiki",
+        "domain": "Full-Stack Web",
+        "description": "Built a multi-user technical documentation workspace powered by React, Yjs CRDT conflict resolution, and PostgreSQL full-text search. Supported 40 concurrent editors with zero merge conflicts during department hackathon trials."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Cloud & DevOps Intern",
+        "company_type": "Mid-Size Product Engineering Co.",
+        "duration_months": 2,
+        "summary": "Containerized three Python microservices with multi-stage Dockerfiles and configured GitHub Actions staging deploys."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Postman API Fundamentals Student Expert"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-010",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": null,
+    "cgpa": 8.58,
+    "semester_cgpa": [
+      8.92,
+      8.36,
+      8.91,
+      8.38,
+      8.51,
+      8.4
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "TypeScript",
+      "Git",
+      "Node.js",
+      "Linux",
+      "React",
+      "Docker",
+      "AWS",
+      "Kubernetes"
+    ],
+    "projects": [
+      {
+        "title": "KubeScale Predictive Pod Autoscaler for Burst Workloads",
+        "domain": "Cloud & DevOps",
+        "description": "Created a custom Kubernetes Horizontal Pod Autoscaler controller in Python consuming Prometheus time-series metrics to pre-warm replicas before exam portal traffic spikes. Reduced cold-start HTTP 503 errors by 78% under Locust load tests."
+      },
+      {
+        "title": "ExamSeat Constraint-Satisfied Hall Allocation Engine",
+        "domain": "Algorithms & Backend",
+        "description": "Developed a graph-coloring and backtracking solver in Java and Spring Boot to assign 1,800+ students across classrooms while preventing adjacent branch seating. Shrunk manual timetable preparation from 6 hours to 14 seconds."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Full-Stack Developer Intern",
+        "company_type": "Early-Stage SaaS Startup",
+        "duration_months": 3,
+        "summary": "Shipped React TypeScript analytics views and automated Playwright end-to-end tests across CI/CD pull requests."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "AWS Certified Cloud Practitioner"
+    ],
+    "placement_status": "Placed - Standard"
+  },
+  {
+    "student_id": "POD-2027-011",
+    "branch": "B.Tech - Electronics and Communication Engineering",
+    "honors_or_minor": "Honors in Embedded Edge Systems",
+    "cgpa": 8.67,
+    "semester_cgpa": [
+      8.95,
+      8.89,
+      8.55,
+      8.52,
+      8.62,
+      8.49
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "MQTT",
+      "Verilog",
+      "KiCad",
+      "RTOS",
+      "STM32",
+      "Simulink",
+      "Python",
+      "ESP32",
+      "FPGA (Xilinx Vivado)"
+    ],
+    "projects": [
+      {
+        "title": "LoRaWAN Cold-Chain Vaccine Telemetry Node",
+        "domain": "Embedded & IoT",
+        "description": "Designed a custom 2-layer KiCad PCB around an STM32L0 MCU, SX1276 LoRa transceiver, and high-accuracy PT1000 RTD front-end for rural clinic cold boxes. Achieved 14-month projected coin-cell autonomy using deep-sleep duty cycling and MQTT gateway bridging."
+      },
+      {
+        "title": "RISC-V 5-Stage Pipelined Core with Hazard Forwarding",
+        "domain": "VLSI & Signal Processing",
+        "description": "Implemented an RV32I 5-stage pipelined processor in Verilog with branch prediction and data hazard forwarding, synthesized on a Xilinx Artix-7 FPGA in Vivado. Passed 100% of custom assembly testbenches at 100 MHz clock closure."
+      }
+    ],
+    "internships": [
+      {
+        "role": "RF & Telemetry Project Intern",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 2,
+        "summary": "Assisted with S-parameter bench characterization and automated Python VISA instrument data capture."
+      },
+      {
+        "role": "VLSI Verification Trainee",
+        "company_type": "Semiconductor Design House",
+        "duration_months": 3,
+        "summary": "Created SystemVerilog testbenches and functional coverage assertions for AMBA APB peripheral IP blocks."
+      }
+    ],
+    "publications": [
+      {
+        "title": "Sub-100KB Int8 TinyML Keyword Spotting on Dual-Core RISC/Xtensa MCUs",
+        "venue": "IEEE VLSID Student Forum",
+        "year": 2026
+      }
+    ],
+    "certifications_and_workshops": [
+      "TI Precision Labs: Mixed-Signal & Sensor Interfacing"
+    ],
+    "placement_status": "Placed - Standard"
+  },
+  {
+    "student_id": "POD-2027-012",
+    "branch": "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "honors_or_minor": null,
+    "cgpa": 8.56,
+    "semester_cgpa": [
+      8.54,
+      8.44,
+      8.75,
+      8.52,
+      8.34,
+      8.77
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Python",
+      "TensorFlow",
+      "ONNX",
+      "Scikit-learn",
+      "LangChain",
+      "PyTorch"
+    ],
+    "projects": [
+      {
+        "title": "Malayalam-English Code-Mixed Helpdesk RAG Assistant",
+        "domain": "NLP & Generative AI",
+        "description": "Built a Retrieval-Augmented Generation pipeline using Hugging Face multilingual embeddings, Qdrant, and quantized Llama-3.2 inference for university academic regulations. Improved answer faithfulness by 31% over keyword search on a 250-question evaluation set."
+      },
+      {
+        "title": "RetinaScan Diabetic Retinopathy Triage Classifier",
+        "domain": "Computer Vision",
+        "description": "Fine-tuned an EfficientNet-B3 model in PyTorch with Grad-CAM interpretability overlays to grade fundus images across five severity stages. Reached 0.91 macro ROC-AUC and exported the model to ONNX for sub-80ms CPU inference."
+      }
+    ],
+    "internships": [],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Kaggle Machine Learning & Feature Engineering Track",
+      "NVIDIA DLI: Fundamentals of Deep Learning",
+      "NPTEL Elite+Silver: Deep Learning for Computer Vision"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-013",
+    "branch": "B.Tech - Electrical and Computer Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.18,
+    "semester_cgpa": [
+      6.79,
+      7.02,
+      7.09,
+      7.36,
+      7.39,
+      7.43
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "React",
+      "PostgreSQL",
+      "PLC/SCADA",
+      "Embedded C",
+      "C++",
+      "Linux",
+      "MATLAB",
+      "TensorFlow Lite",
+      "ROS2",
+      "ESP32"
+    ],
+    "projects": [
+      {
+        "title": "Smart Substation Thermal & Partial-Discharge Edge Monitor",
+        "domain": "Industrial IoT",
+        "description": "Combined MLX90640 IR thermal arrays and ultrasonic sensors on an ESP32-S3 with MQTT alerts to a React/FastAPI operator console. Flagged simulated busbar hotspot anomalies 12 minutes earlier than threshold relays."
+      },
+      {
+        "title": "PLC-to-Cloud OPC-UA Digital Twin for Bottle Sorting Line",
+        "domain": "Industrial Automation",
+        "description": "Connected a Siemens S7-1200 PLC ladder workflow to an Edge Python OPC-UA bridge and live WebGL dashboard. Synchronized conveyor cycle telemetry at 10 Hz and tracked OEE downtime automatically."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Robotics Software Intern",
+        "company_type": "Early-Stage Robotics Startup",
+        "duration_months": 3,
+        "summary": "Tuned ROS2 Nav2 costmap parameters and wrote C++ sensor fusion nodes for indoor mobile robots."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Industrial IoT & MQTT Architecture Workshop",
+      "ROS2 Robotics Middleware Intensive — FabLab Kerala"
+    ],
+    "placement_status": "Placed - Standard"
+  },
+  {
+    "student_id": "POD-2027-014",
+    "branch": "B.Tech - Civil Engineering",
+    "honors_or_minor": "Honors in Sustainable Structural Engineering",
+    "cgpa": 8.67,
+    "semester_cgpa": [
+      8.55,
+      8.55,
+      8.62,
+      8.62,
+      8.79,
+      8.89
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Python",
+      "MX Road",
+      "QGIS",
+      "STAAD.Pro",
+      "HEC-RAS",
+      "ETABS"
+    ],
+    "projects": [
+      {
+        "title": "GIS-Based Urban Flash-Flood Susceptibility & Culvert Sizing",
+        "domain": "Water Resources & GIS",
+        "description": "Processed 12.5m ALOS DEM terrain and IMD rainfall curves in QGIS and HEC-RAS to map stormwater bottlenecks across a 28 sq km urban watershed. Proposed detention basin upgrades reducing peak runoff overflow by 29%."
+      },
+      {
+        "title": "Pervious Geopolymer Concrete Mix Using Industrial Fly Ash",
+        "domain": "Sustainable Materials",
+        "description": "Formulated and cured 18 trial geopolymer concrete mixes replacing 100% OPC with fly ash and GGBFS activated by alkaline solutions. Attained 34.6 MPa 28-day compressive strength with 18% lower embodied carbon."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Structural Design & BIM Intern",
+        "company_type": "Infrastructure Consultancy",
+        "duration_months": 2,
+        "summary": "Drafted reinforced concrete framing schedules in AutoCAD/Revit and assisted STAAD.Pro wind-load checks."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "QGIS Spatial Hydrology & Flood Mapping Certificate",
+      "IGBC Green Building & Net-Zero Campus Workshop"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-015",
+    "branch": "B.Tech - Mechanical Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.54,
+    "semester_cgpa": [
+      7.27,
+      7.31,
+      7.41,
+      7.64,
+      7.84,
+      7.77
+    ],
+    "live_backlogs": 2,
+    "closed_backlogs": 1,
+    "skills": [
+      "CNC G-Code",
+      "Fusion 360",
+      "ANSYS Mechanical",
+      "ROS2",
+      "GD&T",
+      "AutoCAD",
+      "MATLAB",
+      "ANSYS Fluent",
+      "Python"
+    ],
+    "projects": [
+      {
+        "title": "6-DOF Collaborative Pick-and-Place Robotic Arm Kinematics",
+        "domain": "CAD & Robotics",
+        "description": "Modeled a 6-DOF articulated manipulator in SolidWorks and implemented inverse kinematics with MoveIt2 in ROS2 Gazebo. Verified collision-free pick trajectories with +-1.2mm end-effector accuracy."
+      },
+      {
+        "title": "Liquid-Cooled EV Battery Pack Cold Plate CFD Optimization",
+        "domain": "Thermal & CFD",
+        "description": "Designed serpentine and pin-fin aluminum cold plates in SolidWorks and ran conjugate heat-transfer CFD simulations in ANSYS Fluent at 3C discharge rates. Lowered peak cell temperature by 6.8 C and pressure drop by 19%."
+      },
+      {
+        "title": "Topology-Optimized FSAE Upright & Hub Assembly",
+        "domain": "CAD & Structural FEA",
+        "description": "Performed static and fatigue FEA on a CNC-machinable 7075-T6 aluminum wheel upright in ANSYS Mechanical under 3G cornering and braking loads. Cut component mass by 31% while maintaining a minimum 2.1 safety factor."
+      }
+    ],
+    "internships": [
+      {
+        "role": "CAD & Product Design Intern",
+        "company_type": "Automotive Tier-1 Supplier",
+        "duration_months": 2,
+        "summary": "Created parametric SolidWorks sheet-metal bracket assemblies and GD&T manufacturing drawings for tooling review."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "NPTEL Elite: Robotics and Mechatronics"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-016",
+    "branch": "B.Tech - Electrical and Electronics Engineering",
+    "honors_or_minor": null,
+    "cgpa": 8.42,
+    "semester_cgpa": [
+      8.07,
+      8.28,
+      8.31,
+      8.52,
+      8.65,
+      8.69
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "STM32",
+      "Altium Designer",
+      "LabVIEW",
+      "MATLAB",
+      "Power Electronics",
+      "PLC/SCADA",
+      "ETAP",
+      "CAN Bus"
+    ],
+    "projects": [
+      {
+        "title": "IEEE 14-Bus IEEE Fault & Relay Coordination Study in ETAP",
+        "domain": "Power Systems & EV",
+        "description": "Performed short-circuit, load-flow, and IDMT overcurrent relay coordination simulations for a campus 11 kV ring-main network in ETAP. Eliminated sympathetic tripping across 6 feeder zones."
+      },
+      {
+        "title": "Automated Power Factor Correction via Thyristor-Switched Caps",
+        "domain": "Power Electronics",
+        "description": "Constructed a zero-crossing triac/thyristor capacitor bank controller on Arduino Mega measuring reactive power via zero-cross phase detection. Improved inductive motor bench PF from 0.71 to 0.98 within 2 grid cycles."
+      }
+    ],
+    "internships": [
+      {
+        "role": "EV Powertrain & BMS Intern",
+        "company_type": "EV Mobility Startup",
+        "duration_months": 2,
+        "summary": "Tested cell characterization curves and calibrated CAN-bus fault thresholds on 48V Li-ion pack prototypes."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "ETAP Power System Analysis Bootcamp",
+      "MathWorks Certified MATLAB & Simulink Associate",
+      "NPTEL Elite: Power Electronics and Drives"
+    ],
+    "placement_status": "Placed - Dream"
+  },
+  {
+    "student_id": "POD-2027-017",
+    "branch": "B.Tech - Electrical and Electronics Engineering",
+    "honors_or_minor": null,
+    "cgpa": 8.2,
+    "semester_cgpa": [
+      8.01,
+      8.26,
+      8.09,
+      8.37,
+      8.21,
+      8.26
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 2,
+    "skills": [
+      "LabVIEW",
+      "ETAP",
+      "Altium Designer",
+      "STM32",
+      "Simulink",
+      "Embedded C",
+      "PSCAD",
+      "CAN Bus"
+    ],
+    "projects": [
+      {
+        "title": "Solid-State DC Circuit Breaker for 400V Microgrids",
+        "domain": "Power Electronics",
+        "description": "Simulated and prototyped a SiC MOSFET hybrid DC breaker with MOV energy absorption in LTSpice and Altium Designer. Interrupted 40A fault surges in under 12 microseconds without contact arcing."
+      },
+      {
+        "title": "PLC-Controlled Automated Substation Capacitor & Tap Changer",
+        "domain": "Industrial Automation",
+        "description": "Programmed an Allen-Bradley MicroLogix ladder sequence with HMI SCADA screens for automated feeder voltage regulation. Kept simulated busbar voltage within +-2% across 30% step load swings."
+      }
+    ],
+    "internships": [
+      {
+        "role": "EV Powertrain & BMS Intern",
+        "company_type": "EV Mobility Startup",
+        "duration_months": 2,
+        "summary": "Tested cell characterization curves and calibrated CAN-bus fault thresholds on 48V Li-ion pack prototypes."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Siemens TIA Portal PLC Programming Workshop",
+      "EV Battery Management Systems (BMS) Certification — SAE"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-018",
+    "branch": "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "honors_or_minor": "Minor in Computational Neuroscience",
+    "cgpa": 8.97,
+    "semester_cgpa": [
+      9.08,
+      9.17,
+      9.09,
+      8.77,
+      8.92,
+      8.79
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Hugging Face Transformers",
+      "Scikit-learn",
+      "PyTorch",
+      "Pandas",
+      "FastAPI",
+      "LangChain",
+      "OpenCV",
+      "ONNX"
+    ],
+    "projects": [
+      {
+        "title": "WaferDefect Vision Inspection Pipeline on Edge GPU",
+        "domain": "Computer Vision",
+        "description": "Trained a YOLOv8-nano detector with synthetic MixUp augmentation to localize micro-scratches and solder bridges on PCB assemblies. Achieved 94.2% mAP@0.5 at 48 FPS using TensorRT FP16 quantization."
+      },
+      {
+        "title": "ChurnGuard Tabular Explainability & Retention Scorer",
+        "domain": "Machine Learning",
+        "description": "Engineered an XGBoost and SHAP-based subscription churn predictor with automated drift monitoring in MLflow and FastAPI. Increased top-decile recall to 86% while surfacing per-customer retention drivers for product teams."
+      },
+      {
+        "title": "AudioGuard Acoustic Anomaly Detector for Industrial Pumps",
+        "domain": "Audio ML & Signal Processing",
+        "description": "Developed a Mel-spectrogram autoencoder in PyTorch trained solely on normal bearing vibration audio to flag cavitation and misalignment early. Attained 0.89 F1-score across noisy factory test clips with 18ms sliding-window latency."
+      }
+    ],
+    "internships": [],
+    "publications": [],
+    "certifications_and_workshops": [
+      "NVIDIA DLI: Fundamentals of Deep Learning",
+      "Kaggle Machine Learning & Feature Engineering Track",
+      "NPTEL Elite+Silver: Deep Learning for Computer Vision"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-019",
+    "branch": "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "honors_or_minor": null,
+    "cgpa": 8.8,
+    "semester_cgpa": [
+      8.99,
+      8.89,
+      8.4,
+      8.76,
+      8.77,
+      8.99
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Scikit-learn",
+      "OpenCV",
+      "Docker",
+      "LangChain",
+      "TensorFlow",
+      "Python",
+      "Hugging Face Transformers"
+    ],
+    "projects": [
+      {
+        "title": "LegalBrief Summarizer & Clause Risk Extractor",
+        "domain": "NLP & Generative AI",
+        "description": "Created a long-document transformer pipeline combining DeBERTa clause classification and LoRA-tuned extractive summarization for SaaS vendor contracts. Reduced manual contract review time by 55% in benchmark user trials."
+      },
+      {
+        "title": "SignBridge Real-Time ISL Gesture-to-Speech Translator",
+        "domain": "Computer Vision",
+        "description": "Combined MediaPipe skeletal keypoints with a temporal Bi-GRU sequence network in PyTorch to classify 65 Indian Sign Language phrases at 30 FPS. Packaged as a browser-accessible FastAPI + WebRTC demo achieving 91.5% test accuracy."
+      },
+      {
+        "title": "GridCast Solar Irradiance & Microgrid Load Forecaster",
+        "domain": "Time-Series ML",
+        "description": "Trained a Temporal Fusion Transformer and LightGBM ensemble on weather telemetry and rooftop PV inverter logs to forecast 24-hour net campus demand. Lowered RMSE by 22% compared to ARIMA baselines."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Applied AI / ML Intern",
+        "company_type": "Early-Stage SaaS Startup",
+        "duration_months": 3,
+        "summary": "Built document chunking and vector retrieval evaluation harnesses in Python and Sentence-Transformers for enterprise search."
+      },
+      {
+        "role": "Data Science Intern",
+        "company_type": "FinTech Analytics Firm",
+        "duration_months": 2,
+        "summary": "Engineered feature pipelines in Pandas and Scikit-learn to score merchant onboarding risk with calibrated probabilities."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Kaggle Machine Learning & Feature Engineering Track"
+    ],
+    "placement_status": "Placed - Standard"
+  },
+  {
+    "student_id": "POD-2027-020",
+    "branch": "B.Tech - Electronics and Communication Engineering",
+    "honors_or_minor": "Honors in Embedded Edge Systems",
+    "cgpa": 8.92,
+    "semester_cgpa": [
+      8.76,
+      9.01,
+      9.01,
+      8.79,
+      9.03,
+      8.92
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "STM32",
+      "Simulink",
+      "RTOS",
+      "I2C/SPI/UART",
+      "MQTT",
+      "Verilog",
+      "FPGA (Xilinx Vivado)",
+      "VHDL",
+      "MATLAB"
+    ],
+    "projects": [
+      {
+        "title": "EdgeWake Keyword Spotting on ESP32-S3 with TinyML",
+        "domain": "Embedded & IoT",
+        "description": "Quantized a depthwise-separable CNN to int8 TFLite Micro and deployed it on an ESP32-S3 with an I2S MEMS microphone for offline voice actuation. Achieved 93.4% wake-word accuracy within 95 KB SRAM and 42ms inference time."
+      },
+      {
+        "title": "BLE 5.3 Multi-Parameter Wearable ECG & SpO2 Patch",
+        "domain": "Biomedical Embedded",
+        "description": "Interfaced an ADS1292R analog front-end and MAX30102 optical sensor with nRF52840 under Zephyr RTOS to stream filtered PPG/ECG packets. Implemented real-time IIR notch filtering onboard, cutting motion artifact false alarms by 41%."
+      }
+    ],
+    "internships": [
+      {
+        "role": "RF & Telemetry Project Intern",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 2,
+        "summary": "Assisted with S-parameter bench characterization and automated Python VISA instrument data capture."
+      },
+      {
+        "role": "VLSI Verification Trainee",
+        "company_type": "Semiconductor Design House",
+        "duration_months": 3,
+        "summary": "Created SystemVerilog testbenches and functional coverage assertions for AMBA APB peripheral IP blocks."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Arm Accredited MCU Engineer — Embedded Systems"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-021",
+    "branch": "B.Tech - Electrical and Electronics Engineering",
+    "honors_or_minor": null,
+    "cgpa": 6.38,
+    "semester_cgpa": [
+      6.08,
+      6.18,
+      6.28,
+      6.5,
+      6.62,
+      6.62
+    ],
+    "live_backlogs": 1,
+    "closed_backlogs": 2,
+    "skills": [
+      "CAN Bus",
+      "ETAP",
+      "LabVIEW",
+      "MATLAB",
+      "Embedded C",
+      "Simulink"
+    ],
+    "projects": [
+      {
+        "title": "Active Cell-Balancing Li-Ion BMS for Two-Wheeler EV",
+        "domain": "Power Systems & EV",
+        "description": "Designed a 13S 48V Battery Management System around TI BQ76940 and STM32 implementing Coulomb-counting EKF SoC estimation and flyback active balancing. Reduced inter-cell voltage drift below 18mV over 25 charge-discharge test cycles."
+      },
+      {
+        "title": "Field-Oriented Control (FOC) BLDC Drive in Simulink & DSP",
+        "domain": "Power Systems & EV",
+        "description": "Modeled and validated a sensorless FOC inverter with Space Vector PWM in MATLAB/Simulink and TI C2000 LaunchPad. Lowered phase current THD by 28% and achieved smooth torque response down to 80 RPM."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Power Systems Engineering Trainee",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 2,
+        "summary": "Assisted substation protection engineers with ETAP load-flow modeling and transformer oil-dissolved gas logs."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "EV Battery Management Systems (BMS) Certification — SAE",
+      "MathWorks Certified MATLAB & Simulink Associate",
+      "ETAP Power System Analysis Bootcamp"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-022",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": null,
+    "cgpa": 8.29,
+    "semester_cgpa": [
+      8.34,
+      8.11,
+      8.45,
+      8.11,
+      8.61,
+      8.12
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Kubernetes",
+      "React",
+      "PostgreSQL",
+      "Git",
+      "Docker",
+      "Node.js",
+      "Python"
+    ],
+    "projects": [
+      {
+        "title": "PacketLens Lightweight eBPF Network Anomaly Monitor",
+        "domain": "Cybersecurity & Systems",
+        "description": "Wrote a Linux socket telemetry collector and FastAPI dashboard visualizing port-scan bursts and DNS tunneling heuristics in real time. Detected simulated exfiltration traffic within 2.5 seconds at under 3% host CPU overhead."
+      },
+      {
+        "title": "SkillForge Interactive SQL & Query Plan Sandbox",
+        "domain": "EdTech & Full-Stack",
+        "description": "Built an isolated Dockerized PostgreSQL playground with React and EXPLAIN ANALYZE tree visualizations for database lab courses. Served 220 sophomore students with sandboxed read-only containers and automated query grading."
+      },
+      {
+        "title": "GreenRoute Multi-Stop Parcel Delivery Optimizer",
+        "domain": "Algorithms & Backend",
+        "description": "Implemented a Vehicle Routing Problem solver using OR-Tools, FastAPI, and OpenStreetMap road graphs for local cold-chain logistics. Improved simulated route fuel efficiency by 17.4% across 35 urban delivery nodes."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Full-Stack Developer Intern",
+        "company_type": "Early-Stage SaaS Startup",
+        "duration_months": 3,
+        "summary": "Shipped React TypeScript analytics views and automated Playwright end-to-end tests across CI/CD pull requests."
+      },
+      {
+        "role": "Cloud & DevOps Intern",
+        "company_type": "Mid-Size Product Engineering Co.",
+        "duration_months": 2,
+        "summary": "Containerized three Python microservices with multi-stage Dockerfiles and configured GitHub Actions staging deploys."
+      }
+    ],
+    "publications": [
+      {
+        "title": "Low-Overhead Token-Bucket Rate Limiting for Microservice Gateways",
+        "venue": "IEEE INDICON Student Symposium",
+        "year": 2026
+      }
+    ],
+    "certifications_and_workshops": [
+      "Docker & Kubernetes Hands-On Workshop — IEEE MBCET",
+      "NPTEL Elite: Design and Analysis of Algorithms",
+      "Meta Back-End Developer Specialization (Coursera)"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-023",
+    "branch": "B.Tech - Civil Engineering",
+    "honors_or_minor": null,
+    "cgpa": 8.32,
+    "semester_cgpa": [
+      8.54,
+      8.48,
+      8.14,
+      8.35,
+      8.3,
+      8.11
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "MS Project",
+      "Primavera P6",
+      "HEC-RAS",
+      "Python",
+      "ETABS",
+      "AutoCAD",
+      "MX Road"
+    ],
+    "projects": [
+      {
+        "title": "4D BIM Schedule & Clash-Detection Workflow for Campus Block",
+        "domain": "BIM & Construction Mgmt",
+        "description": "Integrated architectural, structural, and MEP models in Autodesk Revit with Primavera P6 activity timelines to simulate construction sequencing. Resolved 37 critical MEP-beam clashes prior to tender estimation."
+      },
+      {
+        "title": "Smart Pavement Strain & Axle-Load Monitoring Testbed",
+        "domain": "Smart Infrastructure",
+        "description": "Embedded piezoelectric strain gauges and ESP32 data loggers inside asphalt test slabs to classify axle overload events. Correlated peak micro-strain signatures with fatigue life degradation models."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Site & Planning Engineering Intern",
+        "company_type": "Smart Cities EPC Contractor",
+        "duration_months": 2,
+        "summary": "Tracked BOQ quantities, concrete cube slump tests, and Primavera P6 weekly progress baselines on site."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Autodesk Certified Professional: Revit for Structural Design"
+    ],
+    "placement_status": "Placed - Standard"
+  },
+  {
+    "student_id": "POD-2027-024",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.64,
+    "semester_cgpa": [
+      7.29,
+      7.46,
+      7.56,
+      7.83,
+      7.83,
+      7.87
+    ],
+    "live_backlogs": 1,
+    "closed_backlogs": 0,
+    "skills": [
+      "TypeScript",
+      "Python",
+      "Kubernetes",
+      "React",
+      "Git",
+      "PostgreSQL",
+      "FastAPI",
+      "AWS",
+      "Redis"
+    ],
+    "projects": [
+      {
+        "title": "CampusBus Telemetry & Dynamic ETA Platform",
+        "domain": "Full-Stack Web",
+        "description": "Built a real-time college transit tracking portal using React, FastAPI, WebSockets, and PostGIS to ingest GPS streams from 18 campus buses. Reduced student wait-time uncertainty by computing traffic-adjusted arrival windows with under 350ms broadcast latency."
+      },
+      {
+        "title": "Zero-Trust Campus API Gateway & Rate Limiter",
+        "domain": "Cloud & DevOps",
+        "description": "Engineered a reverse proxy and token-bucket rate limiter in Go and Redis supporting JWT rotation and anomaly alerts for student microservices. Load-tested at 4,500 requests/second with 99.94% uptime in Dockerized Kubernetes deployments."
+      },
+      {
+        "title": "CodePulse Automated PR Security & Complexity Auditor",
+        "domain": "Developer Tooling",
+        "description": "Developed a GitHub App webhook service in Python and FastAPI that parses AST diffs for OWASP vulnerabilities and cyclomatic complexity spikes. Flagged 92% of seeded injection flaws across 30 student repositories in benchmark evaluations."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Cloud & DevOps Intern",
+        "company_type": "Mid-Size Product Engineering Co.",
+        "duration_months": 2,
+        "summary": "Containerized three Python microservices with multi-stage Dockerfiles and configured GitHub Actions staging deploys."
+      },
+      {
+        "role": "Full-Stack Developer Intern",
+        "company_type": "Early-Stage SaaS Startup",
+        "duration_months": 3,
+        "summary": "Shipped React TypeScript analytics views and automated Playwright end-to-end tests across CI/CD pull requests."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Meta Back-End Developer Specialization (Coursera)",
+      "NPTEL Elite: Design and Analysis of Algorithms"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-025",
+    "branch": "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "honors_or_minor": "Minor in Computational Neuroscience",
+    "cgpa": 8.85,
+    "semester_cgpa": [
+      9.2,
+      9.03,
+      8.82,
+      8.59,
+      8.58,
+      8.88
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Python",
+      "MLflow",
+      "Docker",
+      "Hugging Face Transformers",
+      "Scikit-learn",
+      "ONNX",
+      "LangChain"
+    ],
+    "projects": [
+      {
+        "title": "ResumeAudit Bias-Free Candidate Representation Bench",
+        "domain": "Responsible AI",
+        "description": "Evaluated embedding similarity fairness across anonymized technical resumes using counterfactual perturbation tests in Scikit-learn and Sentence-Transformers. Demonstrated demographic parity gap reduction from 11.4% to 1.8% after feature masking."
+      },
+      {
+        "title": "CropPulse Satellite NDVI & Pest Outbreak Early Warning",
+        "domain": "Geospatial ML",
+        "description": "Fused Sentinel-2 multispectral patches with U-Net segmentation in PyTorch to identify paddy stress zones across Kerala agricultural blocks. Produced weekly GeoJSON risk heatmaps with 88% IoU accuracy."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Computer Vision Intern",
+        "company_type": "Technopark IT Firm",
+        "duration_months": 2,
+        "summary": "Annotated and trained defect-detection models in PyTorch and OpenCV, improving precision on glare-heavy inspection frames by 9%."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Kaggle Machine Learning & Feature Engineering Track",
+      "NPTEL Elite+Silver: Deep Learning for Computer Vision"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-026",
+    "branch": "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "honors_or_minor": "Honors in Deep Learning & Computer Vision",
+    "cgpa": 8.37,
+    "semester_cgpa": [
+      8.26,
+      8.55,
+      8.44,
+      8.43,
+      8.02,
+      8.52
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "FastAPI",
+      "ONNX",
+      "TensorFlow",
+      "OpenCV",
+      "LangChain",
+      "MLflow",
+      "Docker",
+      "Pandas"
+    ],
+    "projects": [
+      {
+        "title": "Malayalam-English Code-Mixed Helpdesk RAG Assistant",
+        "domain": "NLP & Generative AI",
+        "description": "Built a Retrieval-Augmented Generation pipeline using Hugging Face multilingual embeddings, Qdrant, and quantized Llama-3.2 inference for university academic regulations. Improved answer faithfulness by 31% over keyword search on a 250-question evaluation set."
+      },
+      {
+        "title": "RetinaScan Diabetic Retinopathy Triage Classifier",
+        "domain": "Computer Vision",
+        "description": "Fine-tuned an EfficientNet-B3 model in PyTorch with Grad-CAM interpretability overlays to grade fundus images across five severity stages. Reached 0.91 macro ROC-AUC and exported the model to ONNX for sub-80ms CPU inference."
+      },
+      {
+        "title": "WaferDefect Vision Inspection Pipeline on Edge GPU",
+        "domain": "Computer Vision",
+        "description": "Trained a YOLOv8-nano detector with synthetic MixUp augmentation to localize micro-scratches and solder bridges on PCB assemblies. Achieved 94.2% mAP@0.5 at 48 FPS using TensorRT FP16 quantization."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Data Science Intern",
+        "company_type": "FinTech Analytics Firm",
+        "duration_months": 2,
+        "summary": "Engineered feature pipelines in Pandas and Scikit-learn to score merchant onboarding risk with calibrated probabilities."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Kaggle Machine Learning & Feature Engineering Track",
+      "NPTEL Elite+Silver: Deep Learning for Computer Vision",
+      "DeepLearning.AI Machine Learning Specialization"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-027",
+    "branch": "B.Tech - Electrical and Computer Engineering",
+    "honors_or_minor": null,
+    "cgpa": 8.8,
+    "semester_cgpa": [
+      8.71,
+      8.75,
+      8.76,
+      9.25,
+      8.66,
+      8.67
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "MATLAB",
+      "Linux",
+      "TensorFlow Lite",
+      "MQTT",
+      "ESP32",
+      "Python",
+      "Docker",
+      "C++",
+      "PostgreSQL"
+    ],
+    "projects": [
+      {
+        "title": "Edge-AI Helmet & PPE Compliance Camera for Lab Floors",
+        "domain": "Edge AI & Embedded",
+        "description": "Deployed a pruned MobileNet-SSD model on Jetson Orin Nano with GPIO relay interlocks for CNC workshop safety zones. Achieved 92.8% PPE detection precision at 32 FPS with zero cloud dependency."
+      },
+      {
+        "title": "Bidirectional Smart Meter & Time-of-Use Tariff Optimizer",
+        "domain": "Smart Grid & IoT",
+        "description": "Engineered an ADE7953 energy-metering node on ESP32 paired with a FastAPI scheduling backend that shifts EV charger loads to off-peak slots. Reduced simulated monthly peak demand charges by 19%."
+      },
+      {
+        "title": "Drone-Mounted LiFePO4 Acoustic Line Fault Locator",
+        "domain": "Cyber-Physical Systems",
+        "description": "Built an onboard STM32 + GPS acoustic corona-discharge logger synced to MAVLink telemetry for 11 kV overhead distribution inspections. Automated fault geo-tagging within a 3-meter radius."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Industrial IoT Engineering Intern",
+        "company_type": "Automation & Controls Integrator",
+        "duration_months": 2,
+        "summary": "Implemented MQTT telemetry bridges between field ESP32 gateways and cloud time-series dashboards."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "ROS2 Robotics Middleware Intensive — FabLab Kerala",
+      "NPTEL Elite: Introduction to Internet of Things"
+    ],
+    "placement_status": "Placed - Dream"
+  },
+  {
+    "student_id": "POD-2027-028",
+    "branch": "B.Tech - Mechanical Engineering",
+    "honors_or_minor": null,
+    "cgpa": 6.99,
+    "semester_cgpa": [
+      6.7,
+      6.8,
+      6.95,
+      7.08,
+      7.17,
+      7.24
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "ROS2",
+      "CATIA",
+      "GD&T",
+      "CNC G-Code",
+      "Python",
+      "ANSYS Mechanical",
+      "AutoCAD",
+      "SolidWorks",
+      "Fusion 360",
+      "MATLAB"
+    ],
+    "projects": [
+      {
+        "title": "Automated Pneumatic Sheet-Metal Bending & Vision Counter",
+        "domain": "Mechatronics",
+        "description": "Integrated double-acting pneumatic cylinders, proximity sensors, and an Arduino + OpenCV part counter for a small-batch fabrication jig. Doubled cycle repeatability and cut operator fatigue."
+      },
+      {
+        "title": "Vertical-Axis Savonius-Darrieus Hybrid Micro-Wind Rotor",
+        "domain": "Thermal & CFD",
+        "description": "Simulated unsteady sliding-mesh aerodynamics of a 3-blade hybrid VAWT in ANSYS Fluent and 3D-printed a wind-tunnel test scale model. Improved low-wind self-starting torque by 24% at 4 m/s."
+      }
+    ],
+    "internships": [
+      {
+        "role": "CFD & Thermal Simulation Intern",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 3,
+        "summary": "Generated hex-dominant meshes in ANSYS Fluent to evaluate heat-exchanger fin pressure drops."
+      },
+      {
+        "role": "CAD & Product Design Intern",
+        "company_type": "Automotive Tier-1 Supplier",
+        "duration_months": 2,
+        "summary": "Created parametric SolidWorks sheet-metal bracket assemblies and GD&T manufacturing drawings for tooling review."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "NPTEL Elite: Robotics and Mechatronics"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-029",
+    "branch": "B.Tech - Electronics and Communication Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.22,
+    "semester_cgpa": [
+      6.93,
+      7.0,
+      7.09,
+      7.29,
+      7.44,
+      7.57
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "MQTT",
+      "MATLAB",
+      "STM32",
+      "Python",
+      "VHDL",
+      "RTOS"
+    ],
+    "projects": [
+      {
+        "title": "FPGA-Accelerated Sobel & Canny Real-Time Video Filter",
+        "domain": "VLSI & Signal Processing",
+        "description": "Architected a streaming line-buffer Sobel and Canny edge-detection pipeline in Verilog over AXI4-Stream for 720p@60fps HDMI input. Utilized under 18% of Zynq-7000 LUTs while achieving 16x speedup over embedded ARM software execution."
+      },
+      {
+        "title": "uWave 2.4 GHz Microstrip Patch Antenna Array for UAV Links",
+        "domain": "RF & Communications",
+        "description": "Simulated and fabricated a 2x2 inset-fed microstrip patch array on FR4 substrate using Ansys HFSS and VNA S-parameter testing. Measured -21 dB return loss at 2.44 GHz with 9.2 dBi directional gain."
+      },
+      {
+        "title": "CAN-FD Vehicle Diagnostic Gateway & Anomaly Sniffer",
+        "domain": "Embedded & Automotive",
+        "description": "Developed an STM32F4 CAN-FD bus monitor with FreeRTOS tasks logging powertrain frames to microSD and streaming J1939 alerts over Wi-Fi. Detected injected arbitration-ID spoofing frames in under 8ms."
+      }
+    ],
+    "internships": [
+      {
+        "role": "RF & Telemetry Project Intern",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 2,
+        "summary": "Assisted with S-parameter bench characterization and automated Python VISA instrument data capture."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "TI Precision Labs: Mixed-Signal & Sensor Interfacing"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-030",
+    "branch": "B.Tech - Electronics and Communication Engineering",
+    "honors_or_minor": "Honors in Embedded Edge Systems",
+    "cgpa": 9.04,
+    "semester_cgpa": [
+      8.98,
+      9.11,
+      9.26,
+      9.19,
+      8.81,
+      8.89
+    ],
+    "live_backlogs": 1,
+    "closed_backlogs": 0,
+    "skills": [
+      "Simulink",
+      "STM32",
+      "KiCad",
+      "Python",
+      "FPGA (Xilinx Vivado)",
+      "Embedded C",
+      "RTOS"
+    ],
+    "projects": [
+      {
+        "title": "SDR Spectrum Occupancy Scanner for Cognitive Radio",
+        "domain": "RF & Communications",
+        "description": "Built an RTL-SDR + GNU Radio wideband energy detector in Python/C++ scanning 400–900 MHz bands with adaptive noise-floor thresholding. Logged real-time spectrogram heatmaps and achieved 95% occupied-channel detection at -5 dB SNR."
+      },
+      {
+        "title": "Smart-Agri Soil NPK & Automated Drip Valve Controller",
+        "domain": "Embedded & IoT",
+        "description": "Built an RS-485 Modbus soil nutrient and moisture controller on ESP32 driving latching solenoid valves via solar-charged LiFePO4 packs. Reduced simulated irrigation water consumption by 34% across a 14-day greenhouse pilot."
+      }
+    ],
+    "internships": [],
+    "publications": [
+      {
+        "title": "Compact 2x2 Microstrip Array Design for Beyond-Visual-Line-of-Sight UAV Telemetry",
+        "venue": "IEEE APSAR Workshop",
+        "year": 2025
+      }
+    ],
+    "certifications_and_workshops": [
+      "Arm Accredited MCU Engineer — Embedded Systems",
+      "TI Precision Labs: Mixed-Signal & Sensor Interfacing",
+      "Edge Impulse TinyML Workshop"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-031",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": "Honors in Cybersecurity & Cloud Systems",
+    "cgpa": 9.02,
+    "semester_cgpa": [
+      9.01,
+      9.19,
+      9.31,
+      8.89,
+      8.83,
+      8.89
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Redis",
+      "FastAPI",
+      "Kubernetes",
+      "AWS",
+      "Node.js",
+      "Git"
+    ],
+    "projects": [
+      {
+        "title": "MedVault FHIR-Compliant Clinic Records System",
+        "domain": "Full-Stack Web",
+        "description": "Designed a role-based outpatient health record platform with TypeScript, Node.js, PostgreSQL, and field-level AES-256 encryption. Cut prescription retrieval latency by 64% using indexed composite queries and server-side pagination."
+      },
+      {
+        "title": "ShardKV Distributed Key-Value Store with Raft Consensus",
+        "domain": "Distributed Systems",
+        "description": "Implemented a fault-tolerant 5-node key-value cluster in Python and gRPC featuring leader election, log compaction, and snapshot recovery. Verified linearizable reads during simulated network partitions with sub-second failover recovery."
+      },
+      {
+        "title": "FinLedger Real-Time UPI Fraud Rule Engine",
+        "domain": "FinTech & Backend",
+        "description": "Constructed an event-driven transaction scoring pipeline using Kafka, FastAPI, and PostgreSQL materialized views to evaluate velocity anomalies. Achieved 12ms p95 rule evaluation across 100,000 synthetic payment events."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Full-Stack Developer Intern",
+        "company_type": "Early-Stage SaaS Startup",
+        "duration_months": 3,
+        "summary": "Shipped React TypeScript analytics views and automated Playwright end-to-end tests across CI/CD pull requests."
+      },
+      {
+        "role": "Cloud & DevOps Intern",
+        "company_type": "Mid-Size Product Engineering Co.",
+        "duration_months": 2,
+        "summary": "Containerized three Python microservices with multi-stage Dockerfiles and configured GitHub Actions staging deploys."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "AWS Certified Cloud Practitioner",
+      "Docker & Kubernetes Hands-On Workshop — IEEE MBCET"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-032",
+    "branch": "B.Tech - Electrical and Electronics Engineering",
+    "honors_or_minor": "Minor in Smart Grids & Renewable Energy",
+    "cgpa": 9.13,
+    "semester_cgpa": [
+      8.97,
+      9.33,
+      9.16,
+      9.18,
+      9.12,
+      9.02
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "LabVIEW",
+      "PLC/SCADA",
+      "ETAP",
+      "Embedded C",
+      "STM32",
+      "CAN Bus"
+    ],
+    "projects": [
+      {
+        "title": "MPPT Solar Hybrid Inverter with Bidirectional DC-DC Stage",
+        "domain": "Renewable Energy",
+        "description": "Built a 1 kW Perturb-and-Observe MPPT boost converter coupled with a single-phase full-bridge inverter simulated in PSCAD and tested on bench hardware. Achieved 96.1% conversion efficiency at rated irradiance."
+      },
+      {
+        "title": "IEEE 14-Bus IEEE Fault & Relay Coordination Study in ETAP",
+        "domain": "Power Systems & EV",
+        "description": "Performed short-circuit, load-flow, and IDMT overcurrent relay coordination simulations for a campus 11 kV ring-main network in ETAP. Eliminated sympathetic tripping across 6 feeder zones."
+      },
+      {
+        "title": "Automated Power Factor Correction via Thyristor-Switched Caps",
+        "domain": "Power Electronics",
+        "description": "Constructed a zero-crossing triac/thyristor capacitor bank controller on Arduino Mega measuring reactive power via zero-cross phase detection. Improved inductive motor bench PF from 0.71 to 0.98 within 2 grid cycles."
+      }
+    ],
+    "internships": [],
+    "publications": [
+      {
+        "title": "Extended Kalman Filter SoC Estimation with Active Flyback Balancing for 48V Packs",
+        "venue": "IEEE PEDES",
+        "year": 2026
+      }
+    ],
+    "certifications_and_workshops": [
+      "ETAP Power System Analysis Bootcamp"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-033",
+    "branch": "B.Tech - Electronics and Communication Engineering",
+    "honors_or_minor": "Honors in VLSI & Microelectronics",
+    "cgpa": 8.46,
+    "semester_cgpa": [
+      8.24,
+      8.25,
+      8.4,
+      8.66,
+      8.54,
+      8.67
+    ],
+    "live_backlogs": 2,
+    "closed_backlogs": 0,
+    "skills": [
+      "Embedded C",
+      "STM32",
+      "Verilog",
+      "I2C/SPI/UART",
+      "FPGA (Xilinx Vivado)",
+      "Simulink",
+      "C++"
+    ],
+    "projects": [
+      {
+        "title": "Low-Power 8-Bit SAR ADC Layout in 180nm CMOS",
+        "domain": "VLSI & Signal Processing",
+        "description": "Designed and simulated a charge-redistribution 8-bit SAR ADC schematic and DRC/LVS-clean layout in Cadence Virtuoso at 1.8V supply. Achieved 7.6 ENOB and 145 uW power dissipation at 1 MS/s."
+      },
+      {
+        "title": "LoRaWAN Cold-Chain Vaccine Telemetry Node",
+        "domain": "Embedded & IoT",
+        "description": "Designed a custom 2-layer KiCad PCB around an STM32L0 MCU, SX1276 LoRa transceiver, and high-accuracy PT1000 RTD front-end for rural clinic cold boxes. Achieved 14-month projected coin-cell autonomy using deep-sleep duty cycling and MQTT gateway bridging."
+      },
+      {
+        "title": "RISC-V 5-Stage Pipelined Core with Hazard Forwarding",
+        "domain": "VLSI & Signal Processing",
+        "description": "Implemented an RV32I 5-stage pipelined processor in Verilog with branch prediction and data hazard forwarding, synthesized on a Xilinx Artix-7 FPGA in Vivado. Passed 100% of custom assembly testbenches at 100 MHz clock closure."
+      }
+    ],
+    "internships": [],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Edge Impulse TinyML Workshop",
+      "NPTEL Elite: VLSI Physical Design with Verilog"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-034",
+    "branch": "B.Tech - Electronics and Communication Engineering",
+    "honors_or_minor": null,
+    "cgpa": 6.94,
+    "semester_cgpa": [
+      6.63,
+      6.77,
+      6.84,
+      7.02,
+      7.17,
+      7.21
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "MQTT",
+      "ESP32",
+      "KiCad",
+      "MATLAB",
+      "VHDL",
+      "Simulink",
+      "FPGA (Xilinx Vivado)",
+      "C++"
+    ],
+    "projects": [
+      {
+        "title": "EdgeWake Keyword Spotting on ESP32-S3 with TinyML",
+        "domain": "Embedded & IoT",
+        "description": "Quantized a depthwise-separable CNN to int8 TFLite Micro and deployed it on an ESP32-S3 with an I2S MEMS microphone for offline voice actuation. Achieved 93.4% wake-word accuracy within 95 KB SRAM and 42ms inference time."
+      },
+      {
+        "title": "BLE 5.3 Multi-Parameter Wearable ECG & SpO2 Patch",
+        "domain": "Biomedical Embedded",
+        "description": "Interfaced an ADS1292R analog front-end and MAX30102 optical sensor with nRF52840 under Zephyr RTOS to stream filtered PPG/ECG packets. Implemented real-time IIR notch filtering onboard, cutting motion artifact false alarms by 41%."
+      },
+      {
+        "title": "FPGA-Accelerated Sobel & Canny Real-Time Video Filter",
+        "domain": "VLSI & Signal Processing",
+        "description": "Architected a streaming line-buffer Sobel and Canny edge-detection pipeline in Verilog over AXI4-Stream for 720p@60fps HDMI input. Utilized under 18% of Zynq-7000 LUTs while achieving 16x speedup over embedded ARM software execution."
+      }
+    ],
+    "internships": [
+      {
+        "role": "RF & Telemetry Project Intern",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 2,
+        "summary": "Assisted with S-parameter bench characterization and automated Python VISA instrument data capture."
+      },
+      {
+        "role": "Embedded Firmware Intern",
+        "company_type": "IoT Hardware Startup",
+        "duration_months": 2,
+        "summary": "Wrote I2C/SPI sensor drivers in Embedded C on STM32CubeIDE and reduced sleep-mode current draw by 45%."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Edge Impulse TinyML Workshop",
+      "TI Precision Labs: Mixed-Signal & Sensor Interfacing",
+      "PCB Design & KiCad Fabrication Bootcamp — IEDC MBCET"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-035",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.24,
+    "semester_cgpa": [
+      6.9,
+      7.09,
+      7.11,
+      7.37,
+      7.4,
+      7.57
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 1,
+    "skills": [
+      "PostgreSQL",
+      "AWS",
+      "Git",
+      "Kubernetes",
+      "Redis",
+      "Docker",
+      "TypeScript",
+      "Python",
+      "Linux",
+      "FastAPI"
+    ],
+    "projects": [
+      {
+        "title": "DocuGraph Collaborative Markdown & Knowledge Wiki",
+        "domain": "Full-Stack Web",
+        "description": "Built a multi-user technical documentation workspace powered by React, Yjs CRDT conflict resolution, and PostgreSQL full-text search. Supported 40 concurrent editors with zero merge conflicts during department hackathon trials."
+      },
+      {
+        "title": "KubeScale Predictive Pod Autoscaler for Burst Workloads",
+        "domain": "Cloud & DevOps",
+        "description": "Created a custom Kubernetes Horizontal Pod Autoscaler controller in Python consuming Prometheus time-series metrics to pre-warm replicas before exam portal traffic spikes. Reduced cold-start HTTP 503 errors by 78% under Locust load tests."
+      },
+      {
+        "title": "ExamSeat Constraint-Satisfied Hall Allocation Engine",
+        "domain": "Algorithms & Backend",
+        "description": "Developed a graph-coloring and backtracking solver in Java and Spring Boot to assign 1,800+ students across classrooms while preventing adjacent branch seating. Shrunk manual timetable preparation from 6 hours to 14 seconds."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Full-Stack Developer Intern",
+        "company_type": "Early-Stage SaaS Startup",
+        "duration_months": 3,
+        "summary": "Shipped React TypeScript analytics views and automated Playwright end-to-end tests across CI/CD pull requests."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Postman API Fundamentals Student Expert"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-036",
+    "branch": "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "honors_or_minor": null,
+    "cgpa": 9.45,
+    "semester_cgpa": [
+      9.3,
+      9.23,
+      9.67,
+      9.17,
+      9.62,
+      9.71
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Pandas",
+      "TensorFlow",
+      "MLflow",
+      "PostgreSQL",
+      "FastAPI",
+      "PyTorch",
+      "Hugging Face Transformers",
+      "Scikit-learn"
+    ],
+    "projects": [
+      {
+        "title": "ChurnGuard Tabular Explainability & Retention Scorer",
+        "domain": "Machine Learning",
+        "description": "Engineered an XGBoost and SHAP-based subscription churn predictor with automated drift monitoring in MLflow and FastAPI. Increased top-decile recall to 86% while surfacing per-customer retention drivers for product teams."
+      },
+      {
+        "title": "AudioGuard Acoustic Anomaly Detector for Industrial Pumps",
+        "domain": "Audio ML & Signal Processing",
+        "description": "Developed a Mel-spectrogram autoencoder in PyTorch trained solely on normal bearing vibration audio to flag cavitation and misalignment early. Attained 0.89 F1-score across noisy factory test clips with 18ms sliding-window latency."
+      },
+      {
+        "title": "LegalBrief Summarizer & Clause Risk Extractor",
+        "domain": "NLP & Generative AI",
+        "description": "Created a long-document transformer pipeline combining DeBERTa clause classification and LoRA-tuned extractive summarization for SaaS vendor contracts. Reduced manual contract review time by 55% in benchmark user trials."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Applied AI / ML Intern",
+        "company_type": "Early-Stage SaaS Startup",
+        "duration_months": 3,
+        "summary": "Built document chunking and vector retrieval evaluation harnesses in Python and Sentence-Transformers for enterprise search."
+      }
+    ],
+    "publications": [
+      {
+        "title": "Quantized Retrieval-Augmented Generation for Code-Mixed Academic Corpora",
+        "venue": "IEEE CONECCT Conference",
+        "year": 2026
+      }
+    ],
+    "certifications_and_workshops": [
+      "NPTEL Elite+Silver: Deep Learning for Computer Vision",
+      "Kaggle Machine Learning & Feature Engineering Track"
+    ],
+    "placement_status": "Placed - Standard"
+  },
+  {
+    "student_id": "POD-2027-037",
+    "branch": "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "honors_or_minor": null,
+    "cgpa": 8.48,
+    "semester_cgpa": [
+      8.32,
+      8.3,
+      8.23,
+      8.43,
+      8.75,
+      8.85
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "TensorFlow",
+      "Python",
+      "Docker",
+      "ONNX",
+      "FastAPI",
+      "PostgreSQL",
+      "OpenCV",
+      "Pandas"
+    ],
+    "projects": [
+      {
+        "title": "SignBridge Real-Time ISL Gesture-to-Speech Translator",
+        "domain": "Computer Vision",
+        "description": "Combined MediaPipe skeletal keypoints with a temporal Bi-GRU sequence network in PyTorch to classify 65 Indian Sign Language phrases at 30 FPS. Packaged as a browser-accessible FastAPI + WebRTC demo achieving 91.5% test accuracy."
+      },
+      {
+        "title": "GridCast Solar Irradiance & Microgrid Load Forecaster",
+        "domain": "Time-Series ML",
+        "description": "Trained a Temporal Fusion Transformer and LightGBM ensemble on weather telemetry and rooftop PV inverter logs to forecast 24-hour net campus demand. Lowered RMSE by 22% compared to ARIMA baselines."
+      },
+      {
+        "title": "ResumeAudit Bias-Free Candidate Representation Bench",
+        "domain": "Responsible AI",
+        "description": "Evaluated embedding similarity fairness across anonymized technical resumes using counterfactual perturbation tests in Scikit-learn and Sentence-Transformers. Demonstrated demographic parity gap reduction from 11.4% to 1.8% after feature masking."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Data Science Intern",
+        "company_type": "FinTech Analytics Firm",
+        "duration_months": 2,
+        "summary": "Engineered feature pipelines in Pandas and Scikit-learn to score merchant onboarding risk with calibrated probabilities."
+      }
+    ],
+    "publications": [
+      {
+        "title": "Fairness-Aware Tabular Representations in Campus Placement Scoring",
+        "venue": "ACM India Compute Student Track",
+        "year": 2026
+      }
+    ],
+    "certifications_and_workshops": [
+      "NVIDIA DLI: Fundamentals of Deep Learning",
+      "DeepLearning.AI Machine Learning Specialization"
+    ],
+    "placement_status": "Placed - Dream"
+  },
+  {
+    "student_id": "POD-2027-038",
+    "branch": "B.Tech - Electrical and Electronics Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.43,
+    "semester_cgpa": [
+      7.34,
+      7.2,
+      7.57,
+      7.58,
+      7.54,
+      7.35
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "MATLAB",
+      "Embedded C",
+      "Altium Designer",
+      "CAN Bus",
+      "STM32",
+      "ETAP",
+      "Simulink",
+      "LabVIEW"
+    ],
+    "projects": [
+      {
+        "title": "Solid-State DC Circuit Breaker for 400V Microgrids",
+        "domain": "Power Electronics",
+        "description": "Simulated and prototyped a SiC MOSFET hybrid DC breaker with MOV energy absorption in LTSpice and Altium Designer. Interrupted 40A fault surges in under 12 microseconds without contact arcing."
+      },
+      {
+        "title": "PLC-Controlled Automated Substation Capacitor & Tap Changer",
+        "domain": "Industrial Automation",
+        "description": "Programmed an Allen-Bradley MicroLogix ladder sequence with HMI SCADA screens for automated feeder voltage regulation. Kept simulated busbar voltage within +-2% across 30% step load swings."
+      }
+    ],
+    "internships": [
+      {
+        "role": "EV Powertrain & BMS Intern",
+        "company_type": "EV Mobility Startup",
+        "duration_months": 2,
+        "summary": "Tested cell characterization curves and calibrated CAN-bus fault thresholds on 48V Li-ion pack prototypes."
+      },
+      {
+        "role": "Power Systems Engineering Trainee",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 2,
+        "summary": "Assisted substation protection engineers with ETAP load-flow modeling and transformer oil-dissolved gas logs."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "MathWorks Certified MATLAB & Simulink Associate",
+      "ETAP Power System Analysis Bootcamp"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-039",
+    "branch": "B.Tech - Electronics and Communication Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.16,
+    "semester_cgpa": [
+      6.86,
+      6.89,
+      7.1,
+      7.23,
+      7.4,
+      7.48
+    ],
+    "live_backlogs": 1,
+    "closed_backlogs": 0,
+    "skills": [
+      "I2C/SPI/UART",
+      "MATLAB",
+      "ESP32",
+      "Simulink",
+      "VHDL",
+      "RTOS",
+      "MQTT",
+      "FPGA (Xilinx Vivado)",
+      "Python"
+    ],
+    "projects": [
+      {
+        "title": "uWave 2.4 GHz Microstrip Patch Antenna Array for UAV Links",
+        "domain": "RF & Communications",
+        "description": "Simulated and fabricated a 2x2 inset-fed microstrip patch array on FR4 substrate using Ansys HFSS and VNA S-parameter testing. Measured -21 dB return loss at 2.44 GHz with 9.2 dBi directional gain."
+      },
+      {
+        "title": "CAN-FD Vehicle Diagnostic Gateway & Anomaly Sniffer",
+        "domain": "Embedded & Automotive",
+        "description": "Developed an STM32F4 CAN-FD bus monitor with FreeRTOS tasks logging powertrain frames to microSD and streaming J1939 alerts over Wi-Fi. Detected injected arbitration-ID spoofing frames in under 8ms."
+      }
+    ],
+    "internships": [
+      {
+        "role": "VLSI Verification Trainee",
+        "company_type": "Semiconductor Design House",
+        "duration_months": 3,
+        "summary": "Created SystemVerilog testbenches and functional coverage assertions for AMBA APB peripheral IP blocks."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "PCB Design & KiCad Fabrication Bootcamp — IEDC MBCET",
+      "NPTEL Elite: VLSI Physical Design with Verilog",
+      "Arm Accredited MCU Engineer — Embedded Systems"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-040",
+    "branch": "B.Tech - Mechanical Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.54,
+    "semester_cgpa": [
+      7.24,
+      7.3,
+      7.44,
+      7.67,
+      7.76,
+      7.83
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 2,
+    "skills": [
+      "CATIA",
+      "CNC G-Code",
+      "ROS2",
+      "MATLAB",
+      "AutoCAD",
+      "ANSYS Mechanical",
+      "Arduino"
+    ],
+    "projects": [
+      {
+        "title": "3-Axis Desktop CNC PCB Milling & Engraving Retrofit",
+        "domain": "Manufacturing & CNC",
+        "description": "Assembled a NEMA-17 ball-screw gantry frame in Fusion 360 driven by GRBL firmware and custom G-code post-processors. Achieved 0.08mm trace isolation repeatability on FR4 copper-clad boards."
+      },
+      {
+        "title": "Regenerative Electromagnetic Shock Absorber Prototype",
+        "domain": "Automotive & Mechatronics",
+        "description": "Designed a rack-and-pinion rotary generator damper in CATIA coupled with a buck-boost energy harvesting circuit. Recovered 14.5W average electrical power on a simulated ISO Class-C road rig."
+      },
+      {
+        "title": "6-DOF Collaborative Pick-and-Place Robotic Arm Kinematics",
+        "domain": "CAD & Robotics",
+        "description": "Modeled a 6-DOF articulated manipulator in SolidWorks and implemented inverse kinematics with MoveIt2 in ROS2 Gazebo. Verified collision-free pick trajectories with +-1.2mm end-effector accuracy."
+      }
+    ],
+    "internships": [
+      {
+        "role": "CFD & Thermal Simulation Intern",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 3,
+        "summary": "Generated hex-dominant meshes in ANSYS Fluent to evaluate heat-exchanger fin pressure drops."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Certified SolidWorks Associate (CSWA)"
+    ],
+    "placement_status": "Placed - Standard"
+  },
+  {
+    "student_id": "POD-2027-041",
+    "branch": "B.Tech - Mechanical Engineering",
+    "honors_or_minor": null,
+    "cgpa": 6.87,
+    "semester_cgpa": [
+      6.56,
+      6.63,
+      6.78,
+      6.91,
+      7.13,
+      7.21
+    ],
+    "live_backlogs": 1,
+    "closed_backlogs": 0,
+    "skills": [
+      "Fusion 360",
+      "ROS2",
+      "SolidWorks",
+      "Python",
+      "ANSYS Mechanical",
+      "MATLAB",
+      "CNC G-Code"
+    ],
+    "projects": [
+      {
+        "title": "Liquid-Cooled EV Battery Pack Cold Plate CFD Optimization",
+        "domain": "Thermal & CFD",
+        "description": "Designed serpentine and pin-fin aluminum cold plates in SolidWorks and ran conjugate heat-transfer CFD simulations in ANSYS Fluent at 3C discharge rates. Lowered peak cell temperature by 6.8 C and pressure drop by 19%."
+      },
+      {
+        "title": "Topology-Optimized FSAE Upright & Hub Assembly",
+        "domain": "CAD & Structural FEA",
+        "description": "Performed static and fatigue FEA on a CNC-machinable 7075-T6 aluminum wheel upright in ANSYS Mechanical under 3G cornering and braking loads. Cut component mass by 31% while maintaining a minimum 2.1 safety factor."
+      },
+      {
+        "title": "Automated Pneumatic Sheet-Metal Bending & Vision Counter",
+        "domain": "Mechatronics",
+        "description": "Integrated double-acting pneumatic cylinders, proximity sensors, and an Arduino + OpenCV part counter for a small-batch fabrication jig. Doubled cycle repeatability and cut operator fatigue."
+      }
+    ],
+    "internships": [
+      {
+        "role": "CAD & Product Design Intern",
+        "company_type": "Automotive Tier-1 Supplier",
+        "duration_months": 2,
+        "summary": "Created parametric SolidWorks sheet-metal bracket assemblies and GD&T manufacturing drawings for tooling review."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "ANSYS CFD Thermal & Aerodynamic Simulation Workshop",
+      "ASME GD&T Geometric Dimensioning Certificate"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-042",
+    "branch": "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "honors_or_minor": null,
+    "cgpa": 8.0,
+    "semester_cgpa": [
+      7.7,
+      7.83,
+      7.92,
+      8.11,
+      8.24,
+      8.2
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "ONNX",
+      "Hugging Face Transformers",
+      "Docker",
+      "LangChain",
+      "Python",
+      "PyTorch",
+      "Pandas",
+      "PostgreSQL",
+      "FastAPI",
+      "MLflow"
+    ],
+    "projects": [
+      {
+        "title": "CropPulse Satellite NDVI & Pest Outbreak Early Warning",
+        "domain": "Geospatial ML",
+        "description": "Fused Sentinel-2 multispectral patches with U-Net segmentation in PyTorch to identify paddy stress zones across Kerala agricultural blocks. Produced weekly GeoJSON risk heatmaps with 88% IoU accuracy."
+      },
+      {
+        "title": "Malayalam-English Code-Mixed Helpdesk RAG Assistant",
+        "domain": "NLP & Generative AI",
+        "description": "Built a Retrieval-Augmented Generation pipeline using Hugging Face multilingual embeddings, Qdrant, and quantized Llama-3.2 inference for university academic regulations. Improved answer faithfulness by 31% over keyword search on a 250-question evaluation set."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Data Science Intern",
+        "company_type": "FinTech Analytics Firm",
+        "duration_months": 2,
+        "summary": "Engineered feature pipelines in Pandas and Scikit-learn to score merchant onboarding risk with calibrated probabilities."
+      },
+      {
+        "role": "Computer Vision Intern",
+        "company_type": "Technopark IT Firm",
+        "duration_months": 2,
+        "summary": "Annotated and trained defect-detection models in PyTorch and OpenCV, improving precision on glare-heavy inspection frames by 9%."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "NVIDIA DLI: Fundamentals of Deep Learning",
+      "DeepLearning.AI Machine Learning Specialization",
+      "Kaggle Machine Learning & Feature Engineering Track"
+    ],
+    "placement_status": "Placed - Standard"
+  },
+  {
+    "student_id": "POD-2027-043",
+    "branch": "B.Tech - Mechanical Engineering",
+    "honors_or_minor": null,
+    "cgpa": 9.39,
+    "semester_cgpa": [
+      9.8,
+      9.55,
+      9.3,
+      9.12,
+      9.41,
+      9.16
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "Python",
+      "Arduino",
+      "SolidWorks",
+      "AutoCAD",
+      "CNC G-Code",
+      "GD&T",
+      "Fusion 360"
+    ],
+    "projects": [
+      {
+        "title": "Vertical-Axis Savonius-Darrieus Hybrid Micro-Wind Rotor",
+        "domain": "Thermal & CFD",
+        "description": "Simulated unsteady sliding-mesh aerodynamics of a 3-blade hybrid VAWT in ANSYS Fluent and 3D-printed a wind-tunnel test scale model. Improved low-wind self-starting torque by 24% at 4 m/s."
+      },
+      {
+        "title": "3-Axis Desktop CNC PCB Milling & Engraving Retrofit",
+        "domain": "Manufacturing & CNC",
+        "description": "Assembled a NEMA-17 ball-screw gantry frame in Fusion 360 driven by GRBL firmware and custom G-code post-processors. Achieved 0.08mm trace isolation repeatability on FR4 copper-clad boards."
+      }
+    ],
+    "internships": [
+      {
+        "role": "CFD & Thermal Simulation Intern",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 3,
+        "summary": "Generated hex-dominant meshes in ANSYS Fluent to evaluate heat-exchanger fin pressure drops."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Additive Manufacturing & DfAM Bootcamp — FabLab"
+    ],
+    "placement_status": "Placed - Dream"
+  },
+  {
+    "student_id": "POD-2027-044",
+    "branch": "B.Tech - Electronics and Communication Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.99,
+    "semester_cgpa": [
+      7.63,
+      7.76,
+      7.92,
+      8.09,
+      8.2,
+      8.34
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 1,
+    "skills": [
+      "VHDL",
+      "STM32",
+      "C++",
+      "RTOS",
+      "Verilog",
+      "MATLAB",
+      "I2C/SPI/UART",
+      "Simulink",
+      "KiCad",
+      "FPGA (Xilinx Vivado)"
+    ],
+    "projects": [
+      {
+        "title": "SDR Spectrum Occupancy Scanner for Cognitive Radio",
+        "domain": "RF & Communications",
+        "description": "Built an RTL-SDR + GNU Radio wideband energy detector in Python/C++ scanning 400–900 MHz bands with adaptive noise-floor thresholding. Logged real-time spectrogram heatmaps and achieved 95% occupied-channel detection at -5 dB SNR."
+      },
+      {
+        "title": "Smart-Agri Soil NPK & Automated Drip Valve Controller",
+        "domain": "Embedded & IoT",
+        "description": "Built an RS-485 Modbus soil nutrient and moisture controller on ESP32 driving latching solenoid valves via solar-charged LiFePO4 packs. Reduced simulated irrigation water consumption by 34% across a 14-day greenhouse pilot."
+      },
+      {
+        "title": "Low-Power 8-Bit SAR ADC Layout in 180nm CMOS",
+        "domain": "VLSI & Signal Processing",
+        "description": "Designed and simulated a charge-redistribution 8-bit SAR ADC schematic and DRC/LVS-clean layout in Cadence Virtuoso at 1.8V supply. Achieved 7.6 ENOB and 145 uW power dissipation at 1 MS/s."
+      }
+    ],
+    "internships": [
+      {
+        "role": "RF & Telemetry Project Intern",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 2,
+        "summary": "Assisted with S-parameter bench characterization and automated Python VISA instrument data capture."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "NPTEL Elite: VLSI Physical Design with Verilog",
+      "TI Precision Labs: Mixed-Signal & Sensor Interfacing"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-045",
+    "branch": "B.Tech - Electronics and Communication Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.29,
+    "semester_cgpa": [
+      6.95,
+      7.13,
+      7.14,
+      7.45,
+      7.47,
+      7.6
+    ],
+    "live_backlogs": 2,
+    "closed_backlogs": 1,
+    "skills": [
+      "C++",
+      "I2C/SPI/UART",
+      "ESP32",
+      "Python",
+      "Simulink",
+      "STM32",
+      "Verilog",
+      "MATLAB",
+      "KiCad"
+    ],
+    "projects": [
+      {
+        "title": "LoRaWAN Cold-Chain Vaccine Telemetry Node",
+        "domain": "Embedded & IoT",
+        "description": "Designed a custom 2-layer KiCad PCB around an STM32L0 MCU, SX1276 LoRa transceiver, and high-accuracy PT1000 RTD front-end for rural clinic cold boxes. Achieved 14-month projected coin-cell autonomy using deep-sleep duty cycling and MQTT gateway bridging."
+      },
+      {
+        "title": "RISC-V 5-Stage Pipelined Core with Hazard Forwarding",
+        "domain": "VLSI & Signal Processing",
+        "description": "Implemented an RV32I 5-stage pipelined processor in Verilog with branch prediction and data hazard forwarding, synthesized on a Xilinx Artix-7 FPGA in Vivado. Passed 100% of custom assembly testbenches at 100 MHz clock closure."
+      },
+      {
+        "title": "EdgeWake Keyword Spotting on ESP32-S3 with TinyML",
+        "domain": "Embedded & IoT",
+        "description": "Quantized a depthwise-separable CNN to int8 TFLite Micro and deployed it on an ESP32-S3 with an I2S MEMS microphone for offline voice actuation. Achieved 93.4% wake-word accuracy within 95 KB SRAM and 42ms inference time."
+      }
+    ],
+    "internships": [
+      {
+        "role": "VLSI Verification Trainee",
+        "company_type": "Semiconductor Design House",
+        "duration_months": 3,
+        "summary": "Created SystemVerilog testbenches and functional coverage assertions for AMBA APB peripheral IP blocks."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Arm Accredited MCU Engineer — Embedded Systems",
+      "TI Precision Labs: Mixed-Signal & Sensor Interfacing",
+      "PCB Design & KiCad Fabrication Bootcamp — IEDC MBCET"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-046",
+    "branch": "B.Tech - Mechanical Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.69,
+    "semester_cgpa": [
+      7.4,
+      7.43,
+      7.63,
+      7.76,
+      7.98,
+      7.94
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "AutoCAD",
+      "ROS2",
+      "CNC G-Code",
+      "MATLAB",
+      "ANSYS Fluent",
+      "ANSYS Mechanical"
+    ],
+    "projects": [
+      {
+        "title": "Regenerative Electromagnetic Shock Absorber Prototype",
+        "domain": "Automotive & Mechatronics",
+        "description": "Designed a rack-and-pinion rotary generator damper in CATIA coupled with a buck-boost energy harvesting circuit. Recovered 14.5W average electrical power on a simulated ISO Class-C road rig."
+      },
+      {
+        "title": "6-DOF Collaborative Pick-and-Place Robotic Arm Kinematics",
+        "domain": "CAD & Robotics",
+        "description": "Modeled a 6-DOF articulated manipulator in SolidWorks and implemented inverse kinematics with MoveIt2 in ROS2 Gazebo. Verified collision-free pick trajectories with +-1.2mm end-effector accuracy."
+      }
+    ],
+    "internships": [
+      {
+        "role": "CAD & Product Design Intern",
+        "company_type": "Automotive Tier-1 Supplier",
+        "duration_months": 2,
+        "summary": "Created parametric SolidWorks sheet-metal bracket assemblies and GD&T manufacturing drawings for tooling review."
+      },
+      {
+        "role": "CFD & Thermal Simulation Intern",
+        "company_type": "Core Engineering PSU/R&D",
+        "duration_months": 3,
+        "summary": "Generated hex-dominant meshes in ANSYS Fluent to evaluate heat-exchanger fin pressure drops."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "ASME GD&T Geometric Dimensioning Certificate",
+      "NPTEL Elite: Robotics and Mechatronics"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-047",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": null,
+    "cgpa": 9.2,
+    "semester_cgpa": [
+      8.86,
+      9.2,
+      9.22,
+      9.33,
+      9.29,
+      9.3
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "AWS",
+      "Node.js",
+      "Linux",
+      "Kubernetes",
+      "GraphQL",
+      "Python",
+      "Docker",
+      "FastAPI"
+    ],
+    "projects": [
+      {
+        "title": "PacketLens Lightweight eBPF Network Anomaly Monitor",
+        "domain": "Cybersecurity & Systems",
+        "description": "Wrote a Linux socket telemetry collector and FastAPI dashboard visualizing port-scan bursts and DNS tunneling heuristics in real time. Detected simulated exfiltration traffic within 2.5 seconds at under 3% host CPU overhead."
+      },
+      {
+        "title": "SkillForge Interactive SQL & Query Plan Sandbox",
+        "domain": "EdTech & Full-Stack",
+        "description": "Built an isolated Dockerized PostgreSQL playground with React and EXPLAIN ANALYZE tree visualizations for database lab courses. Served 220 sophomore students with sandboxed read-only containers and automated query grading."
+      },
+      {
+        "title": "GreenRoute Multi-Stop Parcel Delivery Optimizer",
+        "domain": "Algorithms & Backend",
+        "description": "Implemented a Vehicle Routing Problem solver using OR-Tools, FastAPI, and OpenStreetMap road graphs for local cold-chain logistics. Improved simulated route fuel efficiency by 17.4% across 35 urban delivery nodes."
+      }
+    ],
+    "internships": [],
+    "publications": [
+      {
+        "title": "Comparative Latency Study of CRDT Synchronization in Collaborative Web Editors",
+        "venue": "Springer ICACCI Workshop",
+        "year": 2026
+      }
+    ],
+    "certifications_and_workshops": [
+      "Docker & Kubernetes Hands-On Workshop — IEEE MBCET"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-048",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": "Minor in Financial Engineering",
+    "cgpa": 8.93,
+    "semester_cgpa": [
+      8.72,
+      8.9,
+      8.96,
+      9.25,
+      8.9,
+      8.85
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "FastAPI",
+      "AWS",
+      "Java",
+      "GraphQL",
+      "Redis",
+      "Python",
+      "Kubernetes",
+      "Git",
+      "Docker",
+      "PostgreSQL"
+    ],
+    "projects": [
+      {
+        "title": "CampusBus Telemetry & Dynamic ETA Platform",
+        "domain": "Full-Stack Web",
+        "description": "Built a real-time college transit tracking portal using React, FastAPI, WebSockets, and PostGIS to ingest GPS streams from 18 campus buses. Reduced student wait-time uncertainty by computing traffic-adjusted arrival windows with under 350ms broadcast latency."
+      },
+      {
+        "title": "Zero-Trust Campus API Gateway & Rate Limiter",
+        "domain": "Cloud & DevOps",
+        "description": "Engineered a reverse proxy and token-bucket rate limiter in Go and Redis supporting JWT rotation and anomaly alerts for student microservices. Load-tested at 4,500 requests/second with 99.94% uptime in Dockerized Kubernetes deployments."
+      },
+      {
+        "title": "CodePulse Automated PR Security & Complexity Auditor",
+        "domain": "Developer Tooling",
+        "description": "Developed a GitHub App webhook service in Python and FastAPI that parses AST diffs for OWASP vulnerabilities and cyclomatic complexity spikes. Flagged 92% of seeded injection flaws across 30 student repositories in benchmark evaluations."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Cloud & DevOps Intern",
+        "company_type": "Mid-Size Product Engineering Co.",
+        "duration_months": 2,
+        "summary": "Containerized three Python microservices with multi-stage Dockerfiles and configured GitHub Actions staging deploys."
+      },
+      {
+        "role": "Backend Software Engineering Intern",
+        "company_type": "Technopark IT Firm",
+        "duration_months": 2,
+        "summary": "Developed REST endpoints in FastAPI and PostgreSQL, adding Redis query caching that cut dashboard API latency by 38%."
+      }
+    ],
+    "publications": [
+      {
+        "title": "Low-Overhead Token-Bucket Rate Limiting for Microservice Gateways",
+        "venue": "IEEE INDICON Student Symposium",
+        "year": 2026
+      }
+    ],
+    "certifications_and_workshops": [
+      "Postman API Fundamentals Student Expert"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  },
+  {
+    "student_id": "POD-2027-049",
+    "branch": "B.Tech - Electrical and Computer Engineering",
+    "honors_or_minor": null,
+    "cgpa": 9.08,
+    "semester_cgpa": [
+      9.27,
+      9.06,
+      8.98,
+      9.24,
+      9.21,
+      8.72
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 0,
+    "skills": [
+      "React",
+      "TensorFlow Lite",
+      "PostgreSQL",
+      "Docker",
+      "C++",
+      "MATLAB",
+      "Linux",
+      "ROS2",
+      "Python"
+    ],
+    "projects": [
+      {
+        "title": "Modbus-TCP Microgrid SCADA Historian & Anomaly Alerter",
+        "domain": "Industrial IoT",
+        "description": "Developed an asynchronous Python Modbus-TCP poller storing inverter voltage/THD metrics in TimescaleDB with React alert timelines. Sustained 500ms polling across 12 virtualized DER nodes."
+      },
+      {
+        "title": "ROS2 Autonomous Warehouse AMR with LiDAR SLAM",
+        "domain": "Robotics & Cyber-Physical",
+        "description": "Integrated a Raspberry Pi 5 running ROS2 Humble, RPLiDAR A1, and STM32 differential-drive motor PID controllers for indoor Cartographer SLAM. Navigated dynamic obstacle corridors at 0.8 m/s with under 4cm waypoint repeatability."
+      },
+      {
+        "title": "Smart Substation Thermal & Partial-Discharge Edge Monitor",
+        "domain": "Industrial IoT",
+        "description": "Combined MLX90640 IR thermal arrays and ultrasonic sensors on an ESP32-S3 with MQTT alerts to a React/FastAPI operator console. Flagged simulated busbar hotspot anomalies 12 minutes earlier than threshold relays."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Industrial IoT Engineering Intern",
+        "company_type": "Automation & Controls Integrator",
+        "duration_months": 2,
+        "summary": "Implemented MQTT telemetry bridges between field ESP32 gateways and cloud time-series dashboards."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Embedded Linux & Yocto Project Primer"
+    ],
+    "placement_status": "Placed - Dream"
+  },
+  {
+    "student_id": "POD-2027-050",
+    "branch": "B.Tech - Computer Science and Engineering",
+    "honors_or_minor": null,
+    "cgpa": 7.59,
+    "semester_cgpa": [
+      7.37,
+      7.48,
+      7.73,
+      7.75,
+      7.42,
+      7.79
+    ],
+    "live_backlogs": 0,
+    "closed_backlogs": 1,
+    "skills": [
+      "FastAPI",
+      "Python",
+      "AWS",
+      "Docker",
+      "PostgreSQL",
+      "GraphQL",
+      "Node.js"
+    ],
+    "projects": [
+      {
+        "title": "MedVault FHIR-Compliant Clinic Records System",
+        "domain": "Full-Stack Web",
+        "description": "Designed a role-based outpatient health record platform with TypeScript, Node.js, PostgreSQL, and field-level AES-256 encryption. Cut prescription retrieval latency by 64% using indexed composite queries and server-side pagination."
+      },
+      {
+        "title": "ShardKV Distributed Key-Value Store with Raft Consensus",
+        "domain": "Distributed Systems",
+        "description": "Implemented a fault-tolerant 5-node key-value cluster in Python and gRPC featuring leader election, log compaction, and snapshot recovery. Verified linearizable reads during simulated network partitions with sub-second failover recovery."
+      }
+    ],
+    "internships": [
+      {
+        "role": "Cloud & DevOps Intern",
+        "company_type": "Mid-Size Product Engineering Co.",
+        "duration_months": 2,
+        "summary": "Containerized three Python microservices with multi-stage Dockerfiles and configured GitHub Actions staging deploys."
+      },
+      {
+        "role": "Backend Software Engineering Intern",
+        "company_type": "Technopark IT Firm",
+        "duration_months": 2,
+        "summary": "Developed REST endpoints in FastAPI and PostgreSQL, adding Redis query caching that cut dashboard API latency by 38%."
+      }
+    ],
+    "publications": [],
+    "certifications_and_workshops": [
+      "Postman API Fundamentals Student Expert"
+    ],
+    "placement_status": "Unplaced - Eligible"
+  }
+]
