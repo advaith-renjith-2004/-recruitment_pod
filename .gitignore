@@ -6,3 +6,4 @@ data/raw/
 data/processed/*.csv
 .DS_Store
 Thumbs.db
+.aider*
