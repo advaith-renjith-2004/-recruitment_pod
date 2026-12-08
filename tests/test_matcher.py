@@ -116,7 +116,10 @@ def test_hybrid_matching_and_top5_explanations() -> None:
         assert cand["match_score"] == pytest.approx(expected_hybrid, abs=0.02)
         if idx <= 5:
             assert len(cand["explanation_bullets"]) == 2
-            assert cand["explanation_source"] in {"ollama:llama3.2", "rule-based-fallback"}
+            assert (
+                cand["explanation_source"].startswith("ollama:")
+                or cand["explanation_source"] == "rule-based-fallback"
+            )
         else:
             assert cand["explanation_bullets"] == []
             assert cand["explanation_source"] == "not-top-5"

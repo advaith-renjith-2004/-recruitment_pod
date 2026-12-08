@@ -21,9 +21,10 @@ engine = PodMatchEngine()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Preload model & student embeddings on server startup for snappy search latency
+    # Preload model & start local Ollama service if installed
     _ = engine.students
     _ = engine.fit_artifact
+    engine.ensure_ollama_running()
     yield
 
 
@@ -55,11 +56,13 @@ def serve_index() -> FileResponse:
 
 @app.get("/api/health")
 def health_check() -> dict[str, object]:
+    ollama_model = engine.resolve_ollama_model(timeout=1.0)
     return {
         "status": "ok",
         "student_count": len(engine.students),
         "model_loaded": engine.model_path.exists(),
-        "ollama_available": engine.check_ollama_available(timeout=1.0),
+        "ollama_available": ollama_model is not None,
+        "ollama_model": ollama_model,
     }
 
 

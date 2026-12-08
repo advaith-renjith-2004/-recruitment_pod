@@ -175,7 +175,7 @@ async function loadHealth() {
     const txt = document.getElementById("ollamaStatusText");
     if (data.ollama_available) {
       dot.classList.add("online");
-      txt.textContent = "Ollama llama3.2 Ready";
+      txt.textContent = `Ollama ${data.ollama_model || "llama3.2"} Ready`;
     } else {
       dot.classList.remove("online");
       txt.textContent = "Ollama Offline (Fallback Active)";

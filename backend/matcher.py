@@ -199,15 +199,63 @@ class PodMatchEngine:
         for s, vec in zip(missing, vecs):
             self._student_embeddings[s["student_id"]] = np.asarray(vec, dtype=np.float32)
 
-    def check_ollama_available(self, timeout: float = 1.5) -> bool:
+    def _find_ollama_exe(self) -> str | None:
+        import shutil
+
+        on_path = shutil.which("ollama")
+        if on_path:
+            return on_path
+        win_default = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe"
+        if win_default.exists():
+            return str(win_default)
+        return None
+
+    def ensure_ollama_running(self) -> bool:
+        """Start local Ollama server if installed on Windows/PATH and not yet listening."""
+        if self.resolve_ollama_model(timeout=1.0) is not None:
+            return True
+        exe = self._find_ollama_exe()
+        if not exe:
+            return False
+        try:
+            import subprocess
+            import time
+
+            creationflags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
+                subprocess, "CREATE_NO_WINDOW", 0
+            )
+            subprocess.Popen(
+                [exe, "serve"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=creationflags,
+            )
+            for _ in range(6):
+                time.sleep(0.5)
+                if self.resolve_ollama_model(timeout=1.0) is not None:
+                    return True
+        except Exception:
+            pass
+        return False
+
+    def resolve_ollama_model(self, timeout: float = 1.5) -> str | None:
         try:
             client = ollama.Client(timeout=timeout)
             tags = client.list()
             models = getattr(tags, "models", None) or tags.get("models", [])
-            names = [getattr(m, "model", None) or m.get("name", "") for m in models]
-            return any(OLLAMA_MODEL_NAME in str(n) for n in names) or len(names) > 0
+            names = [str(getattr(m, "model", None) or m.get("name", "")) for m in models]
+            names = [n for n in names if n]
+            if not names:
+                return None
+            for n in names:
+                if n == OLLAMA_MODEL_NAME or n.startswith(f"{OLLAMA_MODEL_NAME}:"):
+                    return n
+            return names[0]
         except Exception:
-            return False
+            return None
+
+    def check_ollama_available(self, timeout: float = 1.5) -> bool:
+        return self.resolve_ollama_model(timeout=timeout) is not None
 
     def filter_eligible_students(
         self,
@@ -263,8 +311,10 @@ class PodMatchEngine:
         job_description: str,
         semantic_score: float,
         tabular_score: float,
+        model_name: str | None = None,
     ) -> tuple[list[str], str]:
         """Step 4: Generate 2-bullet explanation via Ollama llama3.2, with rule-based fallback."""
+        active_model = model_name or self.resolve_ollama_model(timeout=1.0) or OLLAMA_MODEL_NAME
         profile_summary = build_student_document(student)
         prompt = (
             "You are an AI assistant for a college placement cell. "
@@ -275,15 +325,17 @@ class PodMatchEngine:
             f"Candidate Profile:\n{profile_summary}"
         )
         try:
-            client = ollama.Client(timeout=8.0)
+            client = ollama.Client(timeout=25.0)
             resp = client.chat(
-                model=OLLAMA_MODEL_NAME,
+                model=active_model,
                 messages=[{"role": "user", "content": prompt}],
+                keep_alive="10m",
+                options={"num_predict": 140, "temperature": 0.2},
             )
             content = resp["message"]["content"] if isinstance(resp, dict) else resp.message.content
             bullets = parse_ollama_bullets(content)
             if len(bullets) >= 2:
-                return bullets[:2], f"ollama:{OLLAMA_MODEL_NAME}"
+                return bullets[:2], f"ollama:{active_model}"
         except Exception:
             pass
 
@@ -343,14 +395,19 @@ class PodMatchEngine:
         top_records = scored_records[:top_k]
 
         # Step 4: Explain ONLY Top 5 candidates via Ollama (or fallback if offline)
-        ollama_ready = self.check_ollama_available()
+        self.ensure_ollama_running()
+        active_model = self.resolve_ollama_model()
         ollama_used = False
         for rank_idx, rec in enumerate(top_records, start=1):
             rec["rank"] = rank_idx
             if rank_idx <= 5:
-                if ollama_ready:
+                if active_model:
                     bullets, source = self.generate_ollama_explanation(
-                        rec, job_description, rec["semantic_score"], rec["tabular_score"]
+                        rec,
+                        job_description,
+                        rec["semantic_score"],
+                        rec["tabular_score"],
+                        model_name=active_model,
                     )
                     if source.startswith("ollama:"):
                         ollama_used = True
