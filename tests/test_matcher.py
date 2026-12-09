@@ -135,6 +135,14 @@ def test_fastapi_endpoints() -> None:
         assert r_root.status_code == 200
         assert "Pod-Match AI" in r_root.text
 
+        r_manifest = client.get("/manifest.json")
+        assert r_manifest.status_code == 200
+        assert r_manifest.json()["name"] == "Pod-Match AI — MBCET"
+
+        r_sw = client.get("/sw.js")
+        assert r_sw.status_code == 200
+        assert r_sw.headers.get("service-worker-allowed") == "/"
+
         r_health = client.get("/api/health")
         assert r_health.status_code == 200
         assert r_health.json()["status"] == "ok"
