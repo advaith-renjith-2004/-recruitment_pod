@@ -55,6 +55,41 @@ const PRESETS = {
   },
 };
 
+const USERS_DB = {
+  recruiter: {
+    role: "recruiter",
+    roleTitle: "Company Recruiter",
+    scope: "Recruiter Search Only",
+    org: "TechCorp Global Inc.",
+    fullName: "Aravind Balaji",
+    initials: "AB",
+    email: "recruiter@techcorp.com",
+    id: "REC-2026-99"
+  },
+  placement_cell: {
+    role: "placement_cell",
+    roleTitle: "College Placement Cell / CGPU",
+    scope: "Institutional Audit & Cohort Oversight",
+    org: "MBCET Thiruvananthapuram",
+    fullName: "Dr. Suresh Kumar (CGPU)",
+    initials: "SK",
+    email: "cgpu@mbcet.edu",
+    id: "CGPU-MBCET-01"
+  },
+  admin: {
+    role: "admin",
+    roleTitle: "College Administration",
+    scope: "Full Institutional Governance & Audit",
+    org: "MBCET Thiruvananthapuram",
+    fullName: "Prof. Anitha Mathews (Dean)",
+    initials: "AM",
+    email: "admin@mbcet.edu",
+    id: "ADMIN-MBCET-02"
+  }
+};
+
+let currentUser = null;
+
 const state = {
   branches: [],
   maxLiveBacklogs: 0,
@@ -74,6 +109,169 @@ function esc(val) {
 
 function shortBranch(branch) {
   return branch.replace("B.Tech - ", "");
+}
+
+function initAuth() {
+  const savedSession = localStorage.getItem("pod_match_session");
+  if (savedSession) {
+    try {
+      currentUser = JSON.parse(savedSession);
+      showPortalForUser(currentUser);
+      return;
+    } catch (e) {
+      localStorage.removeItem("pod_match_session");
+    }
+  }
+  showLoginGate();
+}
+
+function showLoginGate() {
+  const gate = document.getElementById("login-gate");
+  const shell = document.getElementById("portal-shell");
+  if (gate) gate.style.display = "flex";
+  if (shell) shell.style.display = "none";
+  setupLoginGateListeners();
+}
+
+function setupLoginGateListeners() {
+  document.querySelectorAll(".login-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".login-tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".auth-form").forEach((f) => f.style.display = "none");
+      btn.classList.add("active");
+      const role = btn.dataset.role;
+      const form = document.querySelector(`[data-role-form="${role}"]`);
+      if (form) form.style.display = "flex";
+    });
+  });
+
+  const roles = ["recruiter", "placement_cell", "admin"];
+  roles.forEach((role) => {
+    const form = document.querySelector(`[data-role-form="${role}"]`);
+    if (form) {
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        loginAsRole(role);
+      });
+    }
+    const demoBtn = document.getElementById(`${role === 'placement_cell' ? 'placement' : role}-demo-btn`);
+    if (demoBtn) {
+      demoBtn.onclick = (e) => {
+        e.preventDefault();
+        loginAsRole(role);
+      };
+    }
+  });
+}
+
+function loginAsRole(roleKey) {
+  const userObj = USERS_DB[roleKey];
+  if (!userObj) return;
+  currentUser = {
+    ...userObj,
+    loginTime: new Date().toLocaleString()
+  };
+  localStorage.setItem("pod_match_session", JSON.stringify(currentUser));
+  showPortalForUser(currentUser);
+}
+
+function showPortalForUser(user) {
+  const gate = document.getElementById("login-gate");
+  const shell = document.getElementById("portal-shell");
+  if (gate) gate.style.display = "none";
+  if (shell) shell.style.display = "block";
+
+  document.getElementById("profileInitials").textContent = user.initials;
+  document.getElementById("profileNameReadout").textContent = user.fullName.split(" ")[0];
+  document.getElementById("profileRoleReadout").textContent = user.roleTitle;
+
+  document.getElementById("profilePopoverInitials").textContent = user.initials;
+  document.getElementById("profilePopoverName").textContent = user.fullName;
+  document.getElementById("profilePopoverRole").textContent = user.roleTitle;
+  document.getElementById("profilePopoverScope").textContent = user.scope;
+  document.getElementById("profilePopoverOrg").textContent = user.org;
+  document.getElementById("profilePopoverEmail").textContent = user.email;
+  document.getElementById("profilePopoverTime").textContent = user.loginTime || new Date().toLocaleString();
+
+  const adminTabBtn = document.getElementById("adminTabBtn");
+  if (user.role === "recruiter") {
+    if (adminTabBtn) adminTabBtn.style.display = "none";
+    document.querySelectorAll(".nav-tab").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".view-panel").forEach((p) => p.classList.remove("active"));
+    const recTab = document.querySelector('[data-view="recruiter-view"]');
+    if (recTab) recTab.classList.add("active");
+    const recView = document.getElementById("recruiter-view");
+    if (recView) recView.classList.add("active");
+  } else {
+    if (adminTabBtn) adminTabBtn.style.display = "inline-block";
+  }
+
+  const profileBtn = document.getElementById("profile-btn");
+  const profilePopover = document.getElementById("profile-popover");
+  profileBtn.onclick = (e) => {
+    e.stopPropagation();
+    const isVisible = profilePopover.style.display === "block";
+    profilePopover.style.display = isVisible ? "none" : "block";
+  };
+
+  document.addEventListener("click", (e) => {
+    if (!profilePopover.contains(e.target) && !profileBtn.contains(e.target)) {
+      profilePopover.style.display = "none";
+    }
+  });
+
+  document.getElementById("logoutBtn").onclick = () => {
+    localStorage.removeItem("pod_match_session");
+    currentUser = null;
+    profilePopover.style.display = "none";
+    showLoginGate();
+  };
+
+  if (!state.branches.length) {
+    initApp();
+  }
+}
+
+function initPWA() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').then((reg) => {
+        console.log('ServiceWorker registered with scope:', reg.scope);
+      }).catch((err) => {
+        console.error('ServiceWorker registration failed:', err);
+      });
+    });
+  }
+
+  let deferredPrompt;
+  const installBtn = document.getElementById('install-pwa-btn');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) {
+      installBtn.style.display = 'inline-block';
+    }
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        installBtn.style.display = 'none';
+      }
+      deferredPrompt = null;
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    if (installBtn) {
+      installBtn.style.display = 'none';
+    }
+    deferredPrompt = null;
+  });
 }
 
 async function initApp() {
@@ -101,40 +299,49 @@ function bindTabs() {
 function bindControls() {
   const slider = document.getElementById("minCgpaSlider");
   const readout = document.getElementById("cgpaReadout");
-  slider.addEventListener("input", () => {
-    readout.textContent = Number(slider.value).toFixed(2);
-  });
+  if (slider && readout) {
+    slider.addEventListener("input", () => {
+      readout.textContent = Number(slider.value).toFixed(2);
+    });
+  }
 
   document.querySelectorAll("#backlogSegments .seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll("#backlogSegments .seg-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.maxLiveBacklogs = Number(btn.dataset.val);
-      document.getElementById("backlogReadout").textContent = String(state.maxLiveBacklogs);
+      const backlogReadout = document.getElementById("backlogReadout");
+      if (backlogReadout) backlogReadout.textContent = String(state.maxLiveBacklogs);
     });
   });
 
-  document.getElementById("toggleAllBranchesBtn").addEventListener("click", () => {
-    const boxes = [...document.querySelectorAll(".branch-checkbox")];
-    const allChecked = boxes.every((b) => b.checked);
-    boxes.forEach((b) => {
-      b.checked = !allChecked;
+  const toggleBranchesBtn = document.getElementById("toggleAllBranchesBtn");
+  if (toggleBranchesBtn) {
+    toggleBranchesBtn.addEventListener("click", () => {
+      const boxes = [...document.querySelectorAll(".branch-checkbox")];
+      const allChecked = boxes.every((b) => b.checked);
+      boxes.forEach((b) => {
+        b.checked = !allChecked;
+      });
     });
-  });
+  }
 
-  document.getElementById("resetFiltersBtn").addEventListener("click", () => {
-    slider.value = "6.50";
-    readout.textContent = "6.50";
-    state.maxLiveBacklogs = 0;
-    document.getElementById("backlogReadout").textContent = "0";
-    document.querySelectorAll("#backlogSegments .seg-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.val === "0");
+  const resetFiltersBtn = document.getElementById("resetFiltersBtn");
+  if (resetFiltersBtn) {
+    resetFiltersBtn.addEventListener("click", () => {
+      slider.value = "6.80";
+      readout.textContent = "6.80";
+      state.maxLiveBacklogs = 0;
+      document.getElementById("backlogReadout").textContent = "0";
+      document.querySelectorAll("#backlogSegments .seg-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.val === "0");
+      });
+      document.querySelectorAll(".branch-checkbox").forEach((b) => {
+        b.checked = true;
+      });
+      document.getElementById("topKSelect").value = "20";
     });
-    document.querySelectorAll(".branch-checkbox").forEach((b) => {
-      b.checked = true;
-    });
-    document.getElementById("topKSelect").value = "20";
-  });
+  }
 
   document.querySelectorAll(".preset-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -155,16 +362,26 @@ function bindControls() {
     });
   });
 
-  document.getElementById("searchBtn").addEventListener("click", runSearch);
-  document.getElementById("exportShortlistBtn").addEventListener("click", exportShortlist);
-  document.getElementById("clearShortlistBtn").addEventListener("click", () => {
-    state.shortlisted.clear();
-    updateShortlistBar();
-    renderCandidates(state.lastCandidates);
-  });
+  const searchBtn = document.getElementById("searchBtn");
+  if (searchBtn) searchBtn.addEventListener("click", runSearch);
 
-  document.getElementById("rosterSearchInput").addEventListener("input", renderRosterTable);
-  document.getElementById("rosterStatusFilter").addEventListener("change", renderRosterTable);
+  const exportBtn = document.getElementById("exportShortlistBtn");
+  if (exportBtn) exportBtn.addEventListener("click", exportShortlist);
+
+  const clearBtn = document.getElementById("clearShortlistBtn");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      state.shortlisted.clear();
+      updateShortlistBar();
+      renderCandidates(state.lastCandidates);
+    });
+  }
+
+  const rosterSearch = document.getElementById("rosterSearchInput");
+  if (rosterSearch) rosterSearch.addEventListener("input", renderRosterTable);
+
+  const rosterStatus = document.getElementById("rosterStatusFilter");
+  if (rosterStatus) rosterStatus.addEventListener("change", renderRosterTable);
 }
 
 async function loadHealth() {
@@ -173,6 +390,7 @@ async function loadHealth() {
     const data = await res.json();
     const dot = document.getElementById("ollamaDot");
     const txt = document.getElementById("ollamaStatusText");
+    if (!dot || !txt) return;
     if (data.ollama_available) {
       dot.classList.add("online");
       txt.textContent = `Ollama ${data.ollama_model || "llama3.2"} Ready`;
@@ -181,7 +399,8 @@ async function loadHealth() {
       txt.textContent = "Ollama Offline (Fallback Active)";
     }
   } catch {
-    document.getElementById("ollamaStatusText").textContent = "Backend Connected";
+    const txt = document.getElementById("ollamaStatusText");
+    if (txt) txt.textContent = "Backend Connected";
   }
 }
 
@@ -190,6 +409,7 @@ async function loadMetadata() {
   const data = await res.json();
   state.branches = data.branches || [];
   const container = document.getElementById("branchChecklist");
+  if (!container) return;
   container.innerHTML = state.branches
     .map(
       (b) => `
@@ -220,8 +440,8 @@ async function runSearch() {
     top_k: Number(document.getElementById("topKSelect").value),
   };
 
-  btn.disabled = true;
-  btnLabel.textContent = "Matching & Explaining...";
+  if (btn) btn.disabled = true;
+  if (btnLabel) btnLabel.textContent = "Matching & Explaining...";
 
   try {
     const res = await fetch("/api/match", {
@@ -249,13 +469,14 @@ async function runSearch() {
       </div>
     `;
   } finally {
-    btn.disabled = false;
-    btnLabel.textContent = "Run Pod-Match AI";
+    if (btn) btn.disabled = false;
+    if (btnLabel) btnLabel.textContent = "Run Pod-Match AI";
   }
 }
 
 function renderCandidates(candidates) {
   const container = document.getElementById("resultsContainer");
+  if (!container) return;
   if (!candidates.length) {
     container.innerHTML = `
       <div class="empty-state">
@@ -429,9 +650,11 @@ function renderCandidates(candidates) {
 
 function updateShortlistBar() {
   const bar = document.getElementById("shortlistBar");
+  if (!bar) return;
   const count = state.shortlisted.size;
   bar.style.display = count > 0 ? "flex" : "none";
-  document.getElementById("shortlistCountText").textContent = `${count} candidate${count === 1 ? "" : "s"} shortlisted`;
+  const countText = document.getElementById("shortlistCountText");
+  if (countText) countText.textContent = `${count} candidate${count === 1 ? "" : "s"} shortlisted`;
 }
 
 function exportShortlist() {
@@ -460,70 +683,85 @@ async function loadAdminAudit() {
   state.auditData = data;
 
   const cohort = data.cohort;
-  document.getElementById("cohortKpiGrid").innerHTML = `
-    <div class="kpi-tile"><div class="kpi-val">${cohort.total_students}</div><div class="kpi-lbl">Total Profiles</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${cohort.unplaced_eligible}</div><div class="kpi-lbl">Unplaced Eligible</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${cohort.mean_cgpa.toFixed(2)}</div><div class="kpi-lbl">Mean CGPA</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${cohort.zero_backlog_pct}%</div><div class="kpi-lbl">Zero Live BL</div></div>
-  `;
+  const kpiGrid = document.getElementById("cohortKpiGrid");
+  if (kpiGrid) {
+    kpiGrid.innerHTML = `
+      <div class="kpi-tile"><div class="kpi-val">${cohort.total_students}</div><div class="kpi-lbl">Total Profiles</div></div>
+      <div class="kpi-tile"><div class="kpi-val">${cohort.unplaced_eligible}</div><div class="kpi-lbl">Unplaced Eligible</div></div>
+      <div class="kpi-tile"><div class="kpi-val">${cohort.mean_cgpa.toFixed(2)}</div><div class="kpi-lbl">Mean CGPA</div></div>
+      <div class="kpi-tile"><div class="kpi-val">${cohort.zero_backlog_pct}%</div><div class="kpi-lbl">Zero Live BL</div></div>
+    `;
+  }
 
   const m = data.model_metrics || {};
   const metrics = m.metrics || {};
-  document.getElementById("modelAlgoBadge").textContent = m.model_type || "RandomForestClassifier";
-  document.getElementById("modelMetricsGrid").innerHTML = `
-    <div class="kpi-tile"><div class="kpi-val">${((metrics.accuracy || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">Accuracy</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${((metrics.precision || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">Precision</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${((metrics.recall || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">Recall</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${((metrics.f1 || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">F1 Score</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${((metrics.roc_auc || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">ROC-AUC</div></div>
-  `;
+  const algoBadge = document.getElementById("modelAlgoBadge");
+  if (algoBadge) algoBadge.textContent = m.model_type || "RandomForestClassifier";
+  const modelMetricsGrid = document.getElementById("modelMetricsGrid");
+  if (modelMetricsGrid) {
+    modelMetricsGrid.innerHTML = `
+      <div class="kpi-tile"><div class="kpi-val">${((metrics.accuracy || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">Accuracy</div></div>
+      <div class="kpi-tile"><div class="kpi-val">${((metrics.precision || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">Precision</div></div>
+      <div class="kpi-tile"><div class="kpi-val">${((metrics.recall || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">Recall</div></div>
+      <div class="kpi-tile"><div class="kpi-val">${((metrics.f1 || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">F1 Score</div></div>
+      <div class="kpi-tile"><div class="kpi-val">${((metrics.roc_auc || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">ROC-AUC</div></div>
+    `;
+  }
 
-  document.getElementById("branchAuditBars").innerHTML = (data.branch_breakdown || [])
-    .map((b) => {
-      const total = b.total || 1;
-      const uPct = (b.unplaced / total) * 100;
-      const sPct = (b.placed_standard / total) * 100;
-      const dPct = (b.placed_dream / total) * 100;
-      return `
-        <div class="branch-bar-row">
-          <div class="branch-bar-head">
-            <span>${esc(shortBranch(b.branch))}</span>
-            <span class="mono">${b.unplaced} unplaced / ${b.total} total</span>
+  const branchBars = document.getElementById("branchAuditBars");
+  if (branchBars) {
+    branchBars.innerHTML = (data.branch_breakdown || [])
+      .map((b) => {
+        const total = b.total || 1;
+        const uPct = (b.unplaced / total) * 100;
+        const sPct = (b.placed_standard / total) * 100;
+        const dPct = (b.placed_dream / total) * 100;
+        return `
+          <div class="branch-bar-row">
+            <div class="branch-bar-head">
+              <span>${esc(shortBranch(b.branch))}</span>
+              <span class="mono">${b.unplaced} unplaced / ${b.total} total</span>
+            </div>
+            <div class="stacked-bar">
+              <div class="seg-unplaced" style="width:${uPct}%;" title="Unplaced: ${b.unplaced}"></div>
+              <div class="seg-std" style="width:${sPct}%;" title="Placed Standard: ${b.placed_standard}"></div>
+              <div class="seg-dream" style="width:${dPct}%;" title="Placed Dream: ${b.placed_dream}"></div>
+            </div>
           </div>
-          <div class="stacked-bar">
-            <div class="seg-unplaced" style="width:${uPct}%;" title="Unplaced: ${b.unplaced}"></div>
-            <div class="seg-std" style="width:${sPct}%;" title="Placed Standard: ${b.placed_standard}"></div>
-            <div class="seg-dream" style="width:${dPct}%;" title="Placed Dream: ${b.placed_dream}"></div>
-          </div>
-        </div>
-      `;
-    })
-    .join("");
+        `;
+      })
+      .join("");
+  }
 
   const datasets = data.data_audit?.datasets || [];
-  document.getElementById("biasAuditPanel").innerHTML = datasets.length
-    ? datasets
-        .map(
-          (ds) => `
-        <div style="margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border-subtle);">
-          <div><strong>${esc(ds.processed_file)}</strong> (${ds.cleaned_rows.toLocaleString()} cleaned rows)</div>
-          <div style="margin-top: 0.4rem; font-size: 0.78rem; font-weight: 700;">Kept Academic / Merit Features:</div>
-          <div class="audit-pill-wrap">${(ds.kept_merit_columns || []).map((c) => `<span class="pill-kept">${esc(c)}</span>`).join("")}</div>
-          <div style="margin-top: 0.5rem; font-size: 0.78rem; font-weight: 700;">Dropped Sensitive / Non-Merit Columns:</div>
-          <div class="audit-pill-wrap">${(ds.dropped_columns || []).map((c) => `<span class="pill-dropped">${esc(c)}</span>`).join("")}</div>
-        </div>
-      `
-        )
-        .join("")
-    : `<p>Dataset audit metadata not found yet.</p>`;
+  const biasPanel = document.getElementById("biasAuditPanel");
+  if (biasPanel) {
+    biasPanel.innerHTML = datasets.length
+      ? datasets
+          .map(
+            (ds) => `
+          <div style="margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border-subtle);">
+            <div><strong>${esc(ds.processed_file)}</strong> (${ds.cleaned_rows.toLocaleString()} cleaned rows)</div>
+            <div style="margin-top: 0.4rem; font-size: 0.78rem; font-weight: 700;">Kept Academic / Merit Features:</div>
+            <div class="audit-pill-wrap">${(ds.kept_merit_columns || []).map((c) => `<span class="pill-kept">${esc(c)}</span>`).join("")}</div>
+            <div style="margin-top: 0.5rem; font-size: 0.78rem; font-weight: 700;">Dropped Sensitive / Non-Merit Columns:</div>
+            <div class="audit-pill-wrap">${(ds.dropped_columns || []).map((c) => `<span class="pill-dropped">${esc(c)}</span>`).join("")}</div>
+          </div>
+        `
+          )
+          .join("")
+      : `<p>Dataset audit metadata not found yet.</p>`;
+  }
 
   renderRosterTable();
 }
 
 function renderRosterTable() {
   if (!state.auditData) return;
-  const query = document.getElementById("rosterSearchInput").value.trim().toLowerCase();
-  const statusFilter = document.getElementById("rosterStatusFilter").value;
+  const searchInput = document.getElementById("rosterSearchInput");
+  const statusFilterElem = document.getElementById("rosterStatusFilter");
+  const query = searchInput ? searchInput.value.trim().toLowerCase() : "";
+  const statusFilter = statusFilterElem ? statusFilterElem.value : "ALL";
 
   const rows = (state.auditData.roster || []).filter((s) => {
     if (statusFilter !== "ALL" && s.placement_status !== statusFilter) return false;
@@ -532,7 +770,9 @@ function renderRosterTable() {
     return hay.includes(query);
   });
 
-  document.getElementById("rosterTableBody").innerHTML = rows
+  const rosterBody = document.getElementById("rosterTableBody");
+  if (!rosterBody) return;
+  rosterBody.innerHTML = rows
     .map(
       (s) => `
       <tr>
@@ -549,4 +789,7 @@ function renderRosterTable() {
     .join("");
 }
 
-window.addEventListener("DOMContentLoaded", initApp);
+window.addEventListener("DOMContentLoaded", () => {
+  initAuth();
+  initPWA();
+});
