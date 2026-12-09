@@ -3,347 +3,236 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#B84A27">
-  <link rel="manifest" href="/manifest.json">
   <title>Pod-Match AI — Reverse Recruitment & Placement Discovery</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <!-- LOGIN GATE (Shown Before Entering Portal) -->
-  <div id="login-gate" class="login-gate">
-    <div class="login-container">
-      <div class="login-header">
-        <div class="brand-mark" style="margin: 0 auto 0.85rem;">PM</div>
-        <h2>Pod-Match AI</h2>
-        <p class="brand-sub">Mar Baselios College of Engineering and Technology (MBCET)</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">PM</div>
+        <div>
+          <h1 class="brand-title">Pod-Match AI</h1>
+          <p class="brand-sub">MBCET Pod.ai Reverse-Recruitment &amp; Bias-Free Discovery</p>
+        </div>
       </div>
 
-      <div class="login-tabs" role="tablist">
-        <button class="login-tab-btn active" data-role="recruiter" type="button">Company Recruiter</button>
-        <button class="login-tab-btn" data-role="placement_cell" type="button">Placement Cell / CGPU</button>
-        <button class="login-tab-btn" data-role="admin" type="button">College Administration</button>
-      </div>
+      <nav class="nav-tabs" aria-label="Portal Views">
+        <button class="nav-tab active" data-view="recruiter-view" type="button">Recruiter Search</button>
+        <button class="nav-tab" data-view="admin-view" type="button">Placement Cell Audit</button>
+      </nav>
 
-      <div class="form-container">
-        <!-- Recruiter Login Form -->
-        <form id="recruiter-login-form" class="auth-form" data-role-form="recruiter">
-          <div class="input-group">
-            <label for="recruiter-user">Recruiter Email or ID</label>
-            <input type="text" id="recruiter-user" placeholder="e.g. recruiter@techcorp.com" value="recruiter@techcorp.com" required />
-          </div>
-          <div class="input-group">
-            <label for="recruiter-pass">Password</label>
-            <input type="password" id="recruiter-pass" placeholder="Password" value="recruiter123" required />
-          </div>
-          <button type="submit" class="btn-primary" style="width: 100%;">Login as Recruiter</button>
-          <button type="button" id="recruiter-demo-btn" class="btn-demo" style="width: 100%;">⚡ Demo Login (Instant)</button>
-        </form>
-
-        <!-- Placement Cell Login Form -->
-        <form id="placement-login-form" class="auth-form" data-role-form="placement_cell" style="display: none;">
-          <div class="input-group">
-            <label for="placement-user">Placement Officer ID / Email</label>
-            <input type="text" id="placement-user" placeholder="e.g. cgpu@mbcet.edu" value="cgpu@mbcet.edu" required />
-          </div>
-          <div class="input-group">
-            <label for="placement-pass">Password</label>
-            <input type="password" id="placement-pass" placeholder="Password" value="cgpu123" required />
-          </div>
-          <button type="submit" class="btn-primary" style="width: 100%;">Login as Placement Cell</button>
-          <button type="button" id="placement-demo-btn" class="btn-demo" style="width: 100%;">⚡ Demo Login (Instant)</button>
-        </form>
-
-        <!-- Admin Login Form -->
-        <form id="admin-login-form" class="auth-form" data-role-form="admin" style="display: none;">
-          <div class="input-group">
-            <label for="admin-user">Administrator ID / Email</label>
-            <input type="text" id="admin-user" placeholder="e.g. admin@mbcet.edu" value="admin@mbcet.edu" required />
-          </div>
-          <div class="input-group">
-            <label for="admin-pass">Password</label>
-            <input type="password" id="admin-pass" placeholder="Password" value="admin123" required />
-          </div>
-          <button type="submit" class="btn-primary" style="width: 100%;">Login as Administrator</button>
-          <button type="button" id="admin-demo-btn" class="btn-demo" style="width: 100%;">⚡ Demo Login (Instant)</button>
-        </form>
+      <div class="header-status">
+        <span class="status-pill" id="ollamaStatusPill">
+          <span class="status-dot" id="ollamaDot"></span>
+          <span id="ollamaStatusText">Checking AI Engine...</span>
+        </span>
       </div>
     </div>
-  </div>
+  </header>
 
-  <!-- PORTAL SHELL (Hidden Until Login) -->
-  <div id="portal-shell" class="portal-shell" style="display: none;">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="brand">
-          <div class="brand-mark">PM</div>
-          <div>
-            <h1 class="brand-title">Pod-Match AI</h1>
-            <p class="brand-sub">MBCET Pod.ai Reverse-Recruitment &amp; Bias-Free Discovery</p>
-          </div>
+  <main class="container">
+    <!-- RECRUITER SEARCH VIEW -->
+    <section id="recruiter-view" class="view-panel active">
+      <div class="hero-card">
+        <div class="hero-eyebrow">Hybrid AI Discovery &bull; 60% Semantic MiniLM + 40% Merit RF</div>
+        <h2 class="hero-title">Discover Pre-Screened, Anonymized B.Tech Talent by Engineering Depth</h2>
+        <p class="hero-desc">
+          Describe the ideal role, hardware/software stack, and real project capabilities you are hiring for.
+          Pod-Match filters eligible unplaced students strictly by your rules, ranks by semantic + ML fit, and explains the Top 5.
+        </p>
+
+        <div class="prompt-row">
+          <textarea
+            id="jdPrompt"
+            class="jd-textarea"
+            placeholder="e.g., Looking for an Embedded & Edge AI engineer experienced with STM32 or ESP32, RTOS firmware, MQTT telemetry, and TinyML quantization for industrial IoT gateways..."
+          >Looking for an Embedded IoT and Edge AI engineer experienced with STM32 or ESP32 firmware, RTOS, MQTT telemetry, and TinyML or computer vision deployment on edge devices.</textarea>
+          <button id="searchBtn" class="btn-primary" type="button">
+            <span id="searchBtnLabel">Run Pod-Match AI</span>
+          </button>
         </div>
 
-        <nav class="nav-tabs" aria-label="Portal Views" id="navTabsContainer">
-          <button class="nav-tab active" data-view="recruiter-view" type="button">Recruiter Search</button>
-          <button class="nav-tab" data-view="admin-view" type="button" id="adminTabBtn">Placement Cell Audit</button>
-        </nav>
+        <div class="preset-row">
+          <span class="preset-label">Quick Presets:</span>
+          <button class="preset-chip" type="button" data-preset="embedded">Embedded IoT &amp; TinyML</button>
+          <button class="preset-chip" type="button" data-preset="fullstack">Full-Stack &amp; Cloud Backend</button>
+          <button class="preset-chip" type="button" data-preset="genai">Applied AI / RAG / Vision</button>
+          <button class="preset-chip" type="button" data-preset="ev">EV Powertrain &amp; BMS</button>
+          <button class="preset-chip" type="button" data-preset="mech">Robotics, CAD &amp; CFD</button>
+          <button class="preset-chip" type="button" data-preset="civil">BIM &amp; Smart Infrastructure</button>
+        </div>
+      </div>
 
-        <div class="header-right-group">
-          <div class="header-status">
-            <span class="status-pill" id="ollamaStatusPill">
-              <span class="status-dot" id="ollamaDot"></span>
-              <span id="ollamaStatusText">Checking AI Engine...</span>
-            </span>
+      <div class="workspace-grid">
+        <!-- Constraint Rail -->
+        <aside class="filter-card">
+          <div class="filter-header">
+            <h3>Eligibility Constraints</h3>
+            <button id="resetFiltersBtn" class="btn-link" type="button">Reset</button>
           </div>
 
-          <button id="install-pwa-btn" class="install-pwa-btn" style="display: none;" type="button">Install App</button>
+          <div class="filter-group">
+            <div class="filter-label-row">
+              <span>Minimum CGPA</span>
+              <span class="value-badge mono" id="cgpaReadout">6.80</span>
+            </div>
+            <input id="minCgpaSlider" type="range" min="5.5" max="9.5" step="0.05" value="6.80" />
+          </div>
 
-          <div class="profile-container">
-            <button id="profile-btn" class="profile-btn" type="button" aria-expanded="false">
-              <span class="profile-initials" id="profileInitials">CR</span>
-              <div class="profile-btn-text">
-                <span class="profile-name" id="profileNameReadout">Recruiter</span>
-                <span class="profile-role" id="profileRoleReadout">Company Recruiter</span>
-              </div>
-            </button>
+          <div class="filter-group">
+            <div class="filter-label-row">
+              <span>Max Live Backlogs</span>
+              <span class="value-badge mono" id="backlogReadout">0</span>
+            </div>
+            <div class="segmented" id="backlogSegments">
+              <button class="seg-btn active" type="button" data-val="0">0 Only</button>
+              <button class="seg-btn" type="button" data-val="1">&le; 1</button>
+              <button class="seg-btn" type="button" data-val="2">&le; 2</button>
+              <button class="seg-btn" type="button" data-val="3">&le; 3</button>
+            </div>
+          </div>
 
-            <div id="profile-popover" class="profile-popover" style="display: none;">
-              <div class="profile-popover-header">
-                <div class="profile-avatar-large" id="profilePopoverInitials">CR</div>
-                <div>
-                  <div class="profile-popover-name" id="profilePopoverName">Recruiter User</div>
-                  <div class="profile-popover-role" id="profilePopoverRole">Company Recruiter</div>
-                </div>
-              </div>
-              <div class="profile-popover-body">
-                <div class="profile-info-row">
-                  <span class="info-label">Access Scope:</span>
-                  <span class="info-value" id="profilePopoverScope">Recruiter Search Only</span>
-                </div>
-                <div class="profile-info-row">
-                  <span class="info-label">Organization:</span>
-                  <span class="info-value" id="profilePopoverOrg">TechCorp Global</span>
-                </div>
-                <div class="profile-info-row">
-                  <span class="info-label">Email ID:</span>
-                  <span class="info-value mono" id="profilePopoverEmail">recruiter@techcorp.com</span>
-                </div>
-                <div class="profile-info-row">
-                  <span class="info-label">Login Time:</span>
-                  <span class="info-value mono" id="profilePopoverTime">--</span>
-                </div>
-              </div>
-              <div class="profile-popover-footer">
-                <button id="logoutBtn" class="switch-role-btn" type="button">Switch Role / Log Out</button>
-              </div>
+          <div class="filter-group">
+            <div class="filter-label-row">
+              <span>Allowed B.Tech Branches</span>
+              <button id="toggleAllBranchesBtn" class="btn-link" type="button">All / None</button>
+            </div>
+            <div class="branch-list" id="branchChecklist"></div>
+          </div>
+
+          <div class="filter-group" style="margin-bottom: 0;">
+            <div class="filter-label-row">
+              <span>Max Candidates Returned</span>
+            </div>
+            <select id="topKSelect" class="select-input">
+              <option value="10">Top 10 Ranked</option>
+              <option value="20" selected>Top 20 Ranked</option>
+              <option value="50">All Eligible</option>
+            </select>
+          </div>
+        </aside>
+
+        <!-- Results Column -->
+        <div>
+          <div class="funnel-strip" id="funnelStrip">
+            <div class="funnel-box">
+              <div class="funnel-num" id="statTotal">--</div>
+              <div class="funnel-label">Pod Batch Profiles</div>
+            </div>
+            <div class="funnel-box">
+              <div class="funnel-num" id="statUnplaced">--</div>
+              <div class="funnel-label">Unplaced Eligible Pool</div>
+            </div>
+            <div class="funnel-box">
+              <div class="funnel-num" id="statQualified">--</div>
+              <div class="funnel-label">Filter Qualified</div>
+            </div>
+            <div class="funnel-box">
+              <div class="funnel-num" id="statExplainer">--</div>
+              <div class="funnel-label">Top-5 Explainer Mode</div>
+            </div>
+          </div>
+
+          <div class="shortlist-bar" id="shortlistBar" style="display: none;">
+            <div>
+              <strong id="shortlistCountText">0 candidates shortlisted</strong>
+              <span style="font-size: 0.82rem; color: #115e59; margin-left: 0.4rem;">
+                (Ready to share anonymized Pod IDs with Placement Cell)
+              </span>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              <button id="exportShortlistBtn" class="btn-teal" type="button">Export Shortlist JSON</button>
+              <button id="clearShortlistBtn" class="btn-outline" type="button">Clear</button>
+            </div>
+          </div>
+
+          <div id="resultsContainer" class="candidates-list">
+            <div class="empty-state">
+              <h3>Ready to Match Candidates</h3>
+              <p>Click <strong>Run Pod-Match AI</strong> to rank eligible students against your Job Description.</p>
             </div>
           </div>
         </div>
       </div>
-    </header>
+    </section>
 
-    <main class="container">
-      <!-- RECRUITER SEARCH VIEW -->
-      <section id="recruiter-view" class="view-panel active">
-        <div class="hero-card">
-          <div class="hero-eyebrow">Hybrid AI Discovery &bull; 60% Semantic MiniLM + 40% Merit RF</div>
-          <h2 class="hero-title">Discover Pre-Screened, Anonymized B.Tech Talent by Engineering Depth</h2>
-          <p class="hero-desc">
-            Describe the ideal role, hardware/software stack, and real project capabilities you are hiring for.
-            Pod-Match filters eligible unplaced students strictly by your rules, ranks by semantic + ML fit, and explains the Top 5.
-          </p>
-
-          <div class="prompt-row">
-            <textarea
-              id="jdPrompt"
-              class="jd-textarea"
-              placeholder="e.g., Looking for an Embedded & Edge AI engineer experienced with STM32 or ESP32, RTOS firmware, MQTT telemetry, and TinyML quantization for industrial IoT gateways..."
-            >Looking for an Embedded IoT and Edge AI engineer experienced with STM32 or ESP32 firmware, RTOS, MQTT telemetry, and TinyML or computer vision deployment on edge devices.</textarea>
-            <button id="searchBtn" class="btn-primary" type="button">
-              <span id="searchBtnLabel">Run Pod-Match AI</span>
-            </button>
+    <!-- PLACEMENT CELL ADMIN / AUDIT VIEW -->
+    <section id="admin-view" class="view-panel">
+      <div class="admin-grid">
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Cohort Overview (2023&ndash;2027 Pod.ai)</span>
+            <span class="branch-tag mono" id="auditBatchBadge">50 Anonymized Profiles</span>
           </div>
-
-          <div class="preset-row">
-            <span class="preset-label">Quick Presets:</span>
-            <button class="preset-chip" type="button" data-preset="embedded">Embedded IoT &amp; TinyML</button>
-            <button class="preset-chip" type="button" data-preset="fullstack">Full-Stack &amp; Cloud Backend</button>
-            <button class="preset-chip" type="button" data-preset="genai">Applied AI / RAG / Vision</button>
-            <button class="preset-chip" type="button" data-preset="ev">EV Powertrain &amp; BMS</button>
-            <button class="preset-chip" type="button" data-preset="mech">Robotics, CAD &amp; CFD</button>
-            <button class="preset-chip" type="button" data-preset="civil">BIM &amp; Smart Infrastructure</button>
-          </div>
-        </div>
-
-        <div class="workspace-grid">
-          <!-- Constraint Rail -->
-          <aside class="filter-card">
-            <div class="filter-header">
-              <h3>Eligibility Constraints</h3>
-              <button id="resetFiltersBtn" class="btn-link" type="button">Reset</button>
-            </div>
-
-            <div class="filter-group">
-              <div class="filter-label-row">
-                <span>Minimum CGPA</span>
-                <span class="value-badge mono" id="cgpaReadout">6.80</span>
-              </div>
-              <input id="minCgpaSlider" type="range" min="5.5" max="9.5" step="0.05" value="6.80" />
-            </div>
-
-            <div class="filter-group">
-              <div class="filter-label-row">
-                <span>Max Live Backlogs</span>
-                <span class="value-badge mono" id="backlogReadout">0</span>
-              </div>
-              <div class="segmented" id="backlogSegments">
-                <button class="seg-btn active" type="button" data-val="0">0 Only</button>
-                <button class="seg-btn" type="button" data-val="1">&le; 1</button>
-                <button class="seg-btn" type="button" data-val="2">&le; 2</button>
-                <button class="seg-btn" type="button" data-val="3">&le; 3</button>
-              </div>
-            </div>
-
-            <div class="filter-group">
-              <div class="filter-label-row">
-                <span>Allowed B.Tech Branches</span>
-                <button id="toggleAllBranchesBtn" class="btn-link" type="button">All / None</button>
-              </div>
-              <div class="branch-list" id="branchChecklist"></div>
-            </div>
-
-            <div class="filter-group" style="margin-bottom: 0;">
-              <div class="filter-label-row">
-                <span>Max Candidates Returned</span>
-              </div>
-              <select id="topKSelect" class="select-input">
-                <option value="10">Top 10 Ranked</option>
-                <option value="20" selected>Top 20 Ranked</option>
-                <option value="50">All Eligible</option>
-              </select>
-            </div>
-          </aside>
-
-          <!-- Results Column -->
-          <div>
-            <div class="funnel-strip" id="funnelStrip">
-              <div class="funnel-box">
-                <div class="funnel-num" id="statTotal">--</div>
-                <div class="funnel-label">Pod Batch Profiles</div>
-              </div>
-              <div class="funnel-box">
-                <div class="funnel-num" id="statUnplaced">--</div>
-                <div class="funnel-label">Unplaced Eligible Pool</div>
-              </div>
-              <div class="funnel-box">
-                <div class="funnel-num" id="statQualified">--</div>
-                <div class="funnel-label">Filter Qualified</div>
-              </div>
-              <div class="funnel-box">
-                <div class="funnel-num" id="statExplainer">--</div>
-                <div class="funnel-label">Top-5 Explainer Mode</div>
-              </div>
-            </div>
-
-            <div class="shortlist-bar" id="shortlistBar" style="display: none;">
-              <div>
-                <strong id="shortlistCountText">0 candidates shortlisted</strong>
-                <span style="font-size: 0.82rem; color: #115e59; margin-left: 0.4rem;">
-                  (Ready to share anonymized Pod IDs with Placement Cell)
-                </span>
-              </div>
-              <div style="display: flex; gap: 0.5rem;">
-                <button id="exportShortlistBtn" class="btn-teal" type="button">Export Shortlist JSON</button>
-                <button id="clearShortlistBtn" class="btn-outline" type="button">Clear</button>
-              </div>
-            </div>
-
-            <div id="resultsContainer" class="candidates-list">
-              <div class="empty-state">
-                <h3>Ready to Match Candidates</h3>
-                <p>Click <strong>Run Pod-Match AI</strong> to rank eligible students against your Job Description.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- PLACEMENT CELL ADMIN / AUDIT VIEW -->
-      <section id="admin-view" class="view-panel">
-        <div class="admin-grid">
-          <div class="panel-card">
-            <div class="panel-title">
-              <span>Cohort Overview (2023&ndash;2027 Pod.ai)</span>
-              <span class="branch-tag mono" id="auditBatchBadge">50 Anonymized Profiles</span>
-            </div>
-            <div class="metric-grid" id="cohortKpiGrid"></div>
-          </div>
-
-          <div class="panel-card">
-            <div class="panel-title">
-              <span>Tabular ML Fit Scorer</span>
-              <span class="honors-tag mono" id="modelAlgoBadge">RandomForestClassifier</span>
-            </div>
-            <div class="metric-grid" id="modelMetricsGrid"></div>
-          </div>
-        </div>
-
-        <div class="admin-grid">
-          <div class="panel-card">
-            <div class="panel-title">
-              <span>Branch-Wise Placement &amp; Unplaced Pool</span>
-              <span style="font-size: 0.76rem; color: var(--ink-muted);">
-                Coral: Unplaced &bull; Amber: Standard &bull; Teal: Dream
-              </span>
-            </div>
-            <div id="branchAuditBars"></div>
-          </div>
-
-          <div class="panel-card">
-            <div class="panel-title">
-              <span>Bias-Free Feature Governance Audit</span>
-              <span class="badge-placed">PII &amp; Demographics Stripped</span>
-            </div>
-            <div id="biasAuditPanel" style="font-size: 0.85rem; color: var(--ink-secondary);"></div>
-          </div>
+          <div class="metric-grid" id="cohortKpiGrid"></div>
         </div>
 
         <div class="panel-card">
           <div class="panel-title">
-            <span>Anonymized Pod Roster Explorer</span>
-            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-              <input id="rosterSearchInput" class="select-input" style="width: 220px;" placeholder="Filter Pod ID or skill..." />
-              <select id="rosterStatusFilter" class="select-input" style="width: 190px;">
-                <option value="ALL">All Placement Statuses</option>
-                <option value="Unplaced - Eligible">Unplaced - Eligible</option>
-                <option value="Placed - Standard">Placed - Standard</option>
-                <option value="Placed - Dream">Placed - Dream</option>
-              </select>
-            </div>
+            <span>Tabular ML Fit Scorer</span>
+            <span class="honors-tag mono" id="modelAlgoBadge">RandomForestClassifier</span>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Pod ID</th>
-                  <th>Branch</th>
-                  <th>CGPA</th>
-                  <th>Live / Closed BL</th>
-                  <th>Projects / Internships</th>
-                  <th>Top Skills</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody id="rosterTableBody"></tbody>
-            </table>
+          <div class="metric-grid" id="modelMetricsGrid"></div>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Branch-Wise Placement &amp; Unplaced Pool</span>
+            <span style="font-size: 0.76rem; color: var(--ink-muted);">
+              Coral: Unplaced &bull; Amber: Standard &bull; Teal: Dream
+            </span>
+          </div>
+          <div id="branchAuditBars"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-title">
+            <span>Bias-Free Feature Governance Audit</span>
+            <span class="badge-placed">PII &amp; Demographics Stripped</span>
+          </div>
+          <div id="biasAuditPanel" style="font-size: 0.85rem; color: var(--ink-secondary);"></div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>Anonymized Pod Roster Explorer</span>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <input id="rosterSearchInput" class="select-input" style="width: 220px;" placeholder="Filter Pod ID or skill..." />
+            <select id="rosterStatusFilter" class="select-input" style="width: 190px;">
+              <option value="ALL">All Placement Statuses</option>
+              <option value="Unplaced - Eligible">Unplaced - Eligible</option>
+              <option value="Placed - Standard">Placed - Standard</option>
+              <option value="Placed - Dream">Placed - Dream</option>
+            </select>
           </div>
         </div>
-      </section>
-    </main>
-  </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pod ID</th>
+                <th>Branch</th>
+                <th>CGPA</th>
+                <th>Live / Closed BL</th>
+                <th>Projects / Internships</th>
+                <th>Top Skills</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="rosterTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
 
-  <script src="/app.js"></script>
+  <script src="/static/app.js"></script>
 </body>
 </html>
