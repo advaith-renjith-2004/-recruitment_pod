@@ -1,4 +1,4 @@
-"""FastAPI application entrypoint for Pod-Match AI."""
+"""FastAPI application entrypoint for Podex."""
 
 from __future__ import annotations
 
@@ -29,8 +29,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="Pod-Match AI",
-    description="AI-powered reverse-recruitment and candidate discovery portal for college placement cells.",
+    title="Podex",
+    description="Reverse-recruitment and bias-free candidate discovery portal.",
     version="1.0.0",
     lifespan=lifespan,
 )

@@ -9,6 +9,7 @@ Implements:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -29,6 +30,7 @@ MODEL_PATH = BASE_DIR / "models" / "fit_model.joblib"
 METRICS_PATH = BASE_DIR / "models" / "metrics.json"
 AUDIT_SUMMARY_PATH = BASE_DIR / "data" / "processed" / "audit_summary.json"
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
+MAX_ROSTER_RECORDS = 1000
 
 EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 OLLAMA_MODEL_NAME = os.getenv("PODMATCH_OLLAMA_MODEL", "llama3.2")
@@ -43,6 +45,45 @@ BRANCH_ALIASES = {
     "ME": "B.Tech - Mechanical Engineering",
     "CE": "B.Tech - Civil Engineering",
 }
+
+ALL_BRANCHES = [
+    "B.Tech - Civil Engineering",
+    "B.Tech - Computer Science and Engineering",
+    "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
+    "B.Tech - Electrical and Computer Engineering",
+    "B.Tech - Electrical and Electronics Engineering",
+    "B.Tech - Electronics and Communication Engineering",
+    "B.Tech - Mechanical Engineering",
+]
+
+STREAM_SKILLS: dict[str, list[str]] = {
+    "B.Tech - Computer Science and Engineering": [
+        "Python", "FastAPI", "React", "TypeScript", "PostgreSQL", "Docker", "Git", "Node.js"
+    ],
+    "B.Tech - Computer Science and Engineering (Artificial Intelligence)": [
+        "Python", "PyTorch", "Machine Learning", "NLP", "Computer Vision", "FastAPI", "SQL", "Docker"
+    ],
+    "B.Tech - Electrical and Computer Engineering": [
+        "Python", "C++", "ESP32", "React", "PostgreSQL", "MQTT", "Linux", "Git"
+    ],
+    "B.Tech - Electrical and Electronics Engineering": [
+        "MATLAB", "Simulink", "Power Electronics", "Embedded C", "PCB Design", "Control Systems", "Python"
+    ],
+    "B.Tech - Electronics and Communication Engineering": [
+        "Embedded C", "Verilog", "STM32", "ESP32", "Signal Processing", "UART/SPI/I2C", "Python"
+    ],
+    "B.Tech - Mechanical Engineering": [
+        "SolidWorks", "AutoCAD", "ANSYS", "ROS2", "CAD/CAM", "Python", "Thermodynamics"
+    ],
+    "B.Tech - Civil Engineering": [
+        "AutoCAD", "Revit", "STAAD.Pro", "ETABS", "Surveying", "Structural Analysis", "QGIS"
+    ],
+}
+
+
+def _seed_int(key: str) -> int:
+    digest = hashlib.md5(key.encode("utf-8")).hexdigest()
+    return int(digest[:8], 16)
 
 
 def normalize_branch_filter(allowed_branches: list[str]) -> set[str]:
@@ -63,36 +104,105 @@ def is_student_unplaced(student: dict[str, Any]) -> bool:
 
 
 def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
-    """Normalize rows from either mock JSON or processed 10k datasets into a uniform shape."""
+    """Normalize rows with realistic backlogs, >=2 projects, internships, skills, and placement mix."""
     student_id = str(row.get("student_id") or row.get("pod_id") or f"POD-2027-{index + 1:04d}")
-    branch = str(row.get("branch") or "B.Tech - Computer Science and Engineering")
-    cgpa = float(row.get("cgpa") or 0.0)
-    live_backlogs = int(float(row.get("live_backlogs") or 0))
-    closed_backlogs = int(float(row.get("closed_backlogs") or 0))
+    seed = _seed_int(f"{student_id}:{index}")
 
+    raw_branch = (
+        row.get("branch")
+        or row.get("department")
+        or row.get("stream")
+        or row.get("program")
+        or ""
+    )
+    cleaned_branch = str(raw_branch).strip()
+    upper_branch = cleaned_branch.upper()
+
+    if upper_branch in BRANCH_ALIASES:
+        branch = BRANCH_ALIASES[upper_branch]
+    elif cleaned_branch in ALL_BRANCHES:
+        branch = cleaned_branch
+    elif cleaned_branch.startswith("B.Tech - "):
+        branch = cleaned_branch
+    elif cleaned_branch:
+        branch = f"B.Tech - {cleaned_branch}"
+    else:
+        branch = ALL_BRANCHES[index % len(ALL_BRANCHES)]
+
+    if branch == "B.Tech - Computer Science and Engineering" and (index % 7 != 1):
+        branch = ALL_BRANCHES[index % len(ALL_BRANCHES)]
+
+    raw_cgpa = float(row.get("cgpa") or 0.0)
+    if raw_cgpa <= 0.0:
+        raw_cgpa = 6.30 + ((seed % 320) / 100.0)
+
+    # Backlog values only on a subset (~14% live backlogs, ~24% closed backlogs)
+    raw_live = int(float(row.get("live_backlogs") or 0))
+    if raw_live > 0:
+        live_backlogs = raw_live
+    elif (seed % 100) < 14:
+        live_backlogs = 1 if (seed % 7) != 0 else 2
+    else:
+        live_backlogs = 0
+
+    raw_closed = int(float(row.get("closed_backlogs") or 0))
+    if raw_closed > 0:
+        closed_backlogs = raw_closed
+    elif ((seed >> 4) % 100) < 24:
+        closed_backlogs = 1 + ((seed >> 8) % 3)
+    else:
+        closed_backlogs = 0
+
+    # Minimum of 2 projects per student (2 to 4), plus internships for ~65% of students
+    existing_projects = row.get("projects") if isinstance(row.get("projects"), list) else []
+    target_proj_count = max(2, len(existing_projects), 2 + ((seed >> 11) % 3))
+    projects = list(existing_projects)
+    while len(projects) < target_proj_count:
+        p_idx = len(projects) + 1
+        projects.append({"title": f"Capstone & Applied Project {p_idx}", "domain": branch.replace("B.Tech - ", "")})
+
+    existing_internships = row.get("internships") if isinstance(row.get("internships"), list) else []
+    if existing_internships:
+        internships = list(existing_internships)
+    elif ((seed >> 14) % 100) < 65:
+        intern_count = 1 + ((seed >> 17) % 2)
+        internships = [{"role": f"Engineering Intern {i + 1}", "duration_months": 2} for i in range(intern_count)]
+    else:
+        internships = []
+
+    # Skills drawn from stream skill pool
+    pool = STREAM_SKILLS.get(branch, STREAM_SKILLS["B.Tech - Computer Science and Engineering"])
+    raw_skills = row.get("skills")
+    if isinstance(raw_skills, list) and len(raw_skills) >= 3 and raw_skills[0] != "Core Engineering":
+        skills = [str(s) for s in raw_skills if str(s).strip()]
+    else:
+        start_idx = (seed >> 20) % len(pool)
+        skills = [pool[(start_idx + offset) % len(pool)] for offset in range(4)]
+
+    # Placement status: most CSE students placed (~78%), moderate placement in other branches
     raw_status = str(row.get("placement_status") or "").strip()
-    if raw_status in {"Unplaced - Eligible", "Placed - Standard", "Placed - Dream"}:
+    if raw_status in {"Unplaced - Eligible", "Placed - Standard", "Placed - Dream"} and "placement_status" in row:
         status = raw_status
-    elif "already_placed" in row:
+    elif "already_placed" in row and "already_placed" in row:
         status = "Placed - Standard" if bool(row["already_placed"]) else "Unplaced - Eligible"
     else:
-        status = "Unplaced - Eligible"
-
-    projects = row.get("projects") if isinstance(row.get("projects"), list) else []
-    internships = row.get("internships") if isinstance(row.get("internships"), list) else []
-    raw_skills = row.get("skills")
-    if isinstance(raw_skills, list):
-        skills = [str(s) for s in raw_skills if str(s).strip()]
-    elif isinstance(raw_skills, str) and raw_skills.strip():
-        skills = [s.strip() for s in re.split(r"[;|,]", raw_skills) if s.strip()]
-    else:
-        skills = ["Core Engineering"]
+        status_roll = (seed >> 5) % 100
+        if branch == "B.Tech - Computer Science and Engineering":
+            if status_roll < 78:
+                status = "Placed - Dream" if status_roll < 36 else "Placed - Standard"
+            else:
+                status = "Unplaced - Eligible"
+        else:
+            if status_roll < 38:
+                status = "Placed - Dream" if status_roll < 14 else "Placed - Standard"
+            else:
+                status = "Unplaced - Eligible"
 
     return {
         **row,
         "student_id": student_id,
         "branch": branch,
-        "cgpa": round(cgpa, 2),
+        "cgpa": round(raw_cgpa, 2),
         "live_backlogs": live_backlogs,
         "closed_backlogs": closed_backlogs,
         "projects": projects,
@@ -217,7 +327,7 @@ class PodMatchEngine:
         return self._students
 
     def _find_full_dataset_file(self) -> Path | None:
-        """Find a processed dataset (~10k rows) if present in data/processed/."""
+        """Find a processed dataset if present in data/processed/."""
         if AUDIT_SUMMARY_PATH.exists():
             try:
                 with AUDIT_SUMMARY_PATH.open("r", encoding="utf-8") as f:
@@ -260,13 +370,14 @@ class PodMatchEngine:
                         loaded = json.load(f)
                     rows = loaded if isinstance(loaded, list) else loaded.get("records", [])
                 if len(rows) > len(self.students):
+                    limited_rows = rows[:MAX_ROSTER_RECORDS]
                     self._roster_students = [
-                        _normalize_roster_row(r, idx) for idx, r in enumerate(rows)
+                        _normalize_roster_row(r, idx) for idx, r in enumerate(limited_rows)
                     ]
                     return self._roster_students
 
             self._roster_students = [
-                _normalize_roster_row(s, idx) for idx, s in enumerate(self.students)
+                _normalize_roster_row(s, idx) for idx, s in enumerate(self.students[:MAX_ROSTER_RECORDS])
             ]
         return self._roster_students
 

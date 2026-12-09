@@ -1,6 +1,6 @@
 {
-  "name": "Pod-Match AI \u2014 MBCET",
-  "short_name": "Pod-Match AI",
+  "name": "Podex",
+  "short_name": "Podex",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -8,14 +8,10 @@
   "theme_color": "#B84A27",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23B84A27'/%3E%3Ctext x='96' y='118' font-family='Arial, sans-serif' font-size='76' font-weight='bold' text-anchor='middle' fill='%23FFFFFF'%3EPX%3C/text%3E%3C/svg%3E",
       "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }

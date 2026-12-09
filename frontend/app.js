@@ -55,7 +55,7 @@ const PRESETS = {
   },
 };
 
-const SESSION_STORAGE_KEY = "pod_match_ai_session_v1";
+const SESSION_STORAGE_KEY = "podex_session_v1";
 
 const ROLE_CONFIG = {
   recruiter: {
@@ -109,11 +109,11 @@ function shortBranch(branch) {
 }
 
 function getInitials(name) {
-  const parts = String(name || "PM")
+  const parts = String(name || "PX")
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-  if (!parts.length) return "PM";
+  if (!parts.length) return "PX";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
@@ -564,7 +564,7 @@ async function runSearch() {
     `;
   } finally {
     btn.disabled = false;
-    btnLabel.textContent = "Run Pod-Match AI";
+    btnLabel.textContent = "Run Podex";
   }
 }
 
@@ -763,7 +763,7 @@ function exportShortlist() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "pod_match_shortlist.json";
+  a.download = "podex_shortlist.json";
   a.click();
   URL.revokeObjectURL(url);
 }
