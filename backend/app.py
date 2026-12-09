@@ -11,10 +11,35 @@ import uvicorn
 from backend.matcher import PodMatchEngine
 from backend.schemas import ProjectItem, InternshipItem, PublicationItem, MatchRequest, CandidateMatch, MatchResponse
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR / "frontend"
+
 app = FastAPI()
 
 # Mount static files from frontend/ at /
-app.mount("/", StaticFiles(directory="../frontend"), name="frontend")
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+
+@app.get("/sw.js", include_in_schema=False)
+def serve_sw() -> FileResponse:
+    sw_file = FRONTEND_DIR / "sw.js"
+    if not sw_file.exists():
+        raise HTTPException(status_code=404, detail="Service worker not found")
+    return FileResponse(sw_file, headers={"Service-Worker-Allowed": "/"})
+
+@app.get("/manifest.json", include_in_schema=False)
+def serve_manifest() -> FileResponse:
+    manifest_file = FRONTEND_DIR / "manifest.json"
+    if not manifest_file.exists():
+        raise HTTPException(status_code=404, detail="Manifest not found")
+    return FileResponse(manifest_file)
+
+@app.get("/", include_in_schema=False)
+def serve_index() -> FileResponse:
+    index_file = FRONTEND_DIR / "index.html"
+    if not index_file.exists():
+        raise HTTPException(status_code=404, detail="Frontend index.html not found")
+    return FileResponse(index_file)
 
 # CORS configuration
 origins = [

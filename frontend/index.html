@@ -9,80 +9,141 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-mark">PM</div>
-        <div>
-          <h1 class="brand-title">Pod-Match AI</h1>
-          <p class="brand-sub">MBCET Pod.ai Reverse-Recruitment &amp; Bias-Free Discovery</p>
-        </div>
-      </div>
-
-      <nav class="nav-tabs" aria-label="Portal Views">
-        <button class="nav-tab active" data-view="recruiter-view" type="button">Recruiter Search</button>
-        <button class="nav-tab" data-view="admin-view" type="button">Placement Cell Audit</button>
-      </nav>
-
-      <div class="header-status">
-        <span class="status-pill" id="ollamaStatusPill">
-          <span class="status-dot" id="ollamaDot"></span>
-          <span id="ollamaStatusText">Checking AI Engine...</span>
-        </span>
-      </div>
-
-      <div id="profile-btn" class="profile-btn" style="display: none;">
-        <span class="profile-initials">AB</span>
-        <span class="profile-name">Admin</span>
-        <span class="profile-role">Admin</span>
-      </div>
-
-      <div id="profile-popover" class="profile-popover" style="display: none;">
-        <div class="profile-info">
-          <div class="profile-name">Admin</div>
-          <div class="profile-role">Admin</div>
-          <div class="profile-scope">College Administration</div>
-          <div class="profile-institution">MBCET</div>
-          <div class="profile-email">admin@mbcet.edu</div>
-          <div class="profile-id">admin123</div>
-          <div class="profile-login-time">2023-10-01 12:00 PM</div>
-        </div>
-        <button class="switch-role-btn">Switch Role / Log Out</button>
-      </div>
-
-      <button id="install-pwa-btn" class="install-pwa-btn" style="display: none;">Install App</button>
-    </div>
-  </header>
-
+  <!-- LOGIN GATE (Shown Before Entering Portal) -->
   <div id="login-gate" class="login-gate">
     <div class="login-container">
-      <h2>Pod-Match AI — Mar Baselios College of Engineering and Technology (MBCET)</h2>
-      <div class="tab-container">
-        <button class="tab-btn active" data-tab="recruiter">Company Recruiter</button>
-        <button class="tab-btn" data-tab="admin">College Placement Cell / CGPU</button>
-        <button class="tab-btn" data-tab="admin">College Administration</button>
+      <div class="login-header">
+        <div class="brand-mark" style="margin: 0 auto 0.85rem;">PM</div>
+        <h2>Pod-Match AI</h2>
+        <p class="brand-sub">Mar Baselios College of Engineering and Technology (MBCET)</p>
       </div>
+
+      <div class="login-tabs" role="tablist">
+        <button class="login-tab-btn active" data-role="recruiter" type="button">Company Recruiter</button>
+        <button class="login-tab-btn" data-role="placement_cell" type="button">Placement Cell / CGPU</button>
+        <button class="login-tab-btn" data-role="admin" type="button">College Administration</button>
+      </div>
+
       <div class="form-container">
-        <form id="recruiter-form" class="form" style="display: block;">
-          <input type="email" id="recruiter-email" placeholder="ID/Email" required />
-          <input type="password" id="recruiter-password" placeholder="Password" required />
-          <button type="submit" class="btn-primary">Login</button>
-          <button type="button" class="btn-demo">Demo Login</button>
+        <!-- Recruiter Login Form -->
+        <form id="recruiter-login-form" class="auth-form" data-role-form="recruiter">
+          <div class="input-group">
+            <label for="recruiter-user">Recruiter Email or ID</label>
+            <input type="text" id="recruiter-user" placeholder="e.g. recruiter@techcorp.com" value="recruiter@techcorp.com" required />
+          </div>
+          <div class="input-group">
+            <label for="recruiter-pass">Password</label>
+            <input type="password" id="recruiter-pass" placeholder="Password" value="recruiter123" required />
+          </div>
+          <button type="submit" class="btn-primary" style="width: 100%;">Login as Recruiter</button>
+          <button type="button" id="recruiter-demo-btn" class="btn-demo" style="width: 100%;">⚡ Demo Login (Instant)</button>
         </form>
-        <form id="admin-form" class="form" style="display: none;">
-          <input type="email" id="admin-email" placeholder="ID/Email" required />
-          <input type="password" id="admin-password" placeholder="Password" required />
-          <button type="submit" class="btn-primary">Login</button>
-          <button type="button" class="btn-demo">Demo Login</button>
+
+        <!-- Placement Cell Login Form -->
+        <form id="placement-login-form" class="auth-form" data-role-form="placement_cell" style="display: none;">
+          <div class="input-group">
+            <label for="placement-user">Placement Officer ID / Email</label>
+            <input type="text" id="placement-user" placeholder="e.g. cgpu@mbcet.edu" value="cgpu@mbcet.edu" required />
+          </div>
+          <div class="input-group">
+            <label for="placement-pass">Password</label>
+            <input type="password" id="placement-pass" placeholder="Password" value="cgpu123" required />
+          </div>
+          <button type="submit" class="btn-primary" style="width: 100%;">Login as Placement Cell</button>
+          <button type="button" id="placement-demo-btn" class="btn-demo" style="width: 100%;">⚡ Demo Login (Instant)</button>
+        </form>
+
+        <!-- Admin Login Form -->
+        <form id="admin-login-form" class="auth-form" data-role-form="admin" style="display: none;">
+          <div class="input-group">
+            <label for="admin-user">Administrator ID / Email</label>
+            <input type="text" id="admin-user" placeholder="e.g. admin@mbcet.edu" value="admin@mbcet.edu" required />
+          </div>
+          <div class="input-group">
+            <label for="admin-pass">Password</label>
+            <input type="password" id="admin-pass" placeholder="Password" value="admin123" required />
+          </div>
+          <button type="submit" class="btn-primary" style="width: 100%;">Login as Administrator</button>
+          <button type="button" id="admin-demo-btn" class="btn-demo" style="width: 100%;">⚡ Demo Login (Instant)</button>
         </form>
       </div>
     </div>
   </div>
 
+  <!-- PORTAL SHELL (Hidden Until Login) -->
   <div id="portal-shell" class="portal-shell" style="display: none;">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark">PM</div>
+          <div>
+            <h1 class="brand-title">Pod-Match AI</h1>
+            <p class="brand-sub">MBCET Pod.ai Reverse-Recruitment &amp; Bias-Free Discovery</p>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Portal Views" id="navTabsContainer">
+          <button class="nav-tab active" data-view="recruiter-view" type="button">Recruiter Search</button>
+          <button class="nav-tab" data-view="admin-view" type="button" id="adminTabBtn">Placement Cell Audit</button>
+        </nav>
+
+        <div class="header-right-group">
+          <div class="header-status">
+            <span class="status-pill" id="ollamaStatusPill">
+              <span class="status-dot" id="ollamaDot"></span>
+              <span id="ollamaStatusText">Checking AI Engine...</span>
+            </span>
+          </div>
+
+          <button id="install-pwa-btn" class="install-pwa-btn" style="display: none;" type="button">Install App</button>
+
+          <div class="profile-container">
+            <button id="profile-btn" class="profile-btn" type="button" aria-expanded="false">
+              <span class="profile-initials" id="profileInitials">CR</span>
+              <div class="profile-btn-text">
+                <span class="profile-name" id="profileNameReadout">Recruiter</span>
+                <span class="profile-role" id="profileRoleReadout">Company Recruiter</span>
+              </div>
+            </button>
+
+            <div id="profile-popover" class="profile-popover" style="display: none;">
+              <div class="profile-popover-header">
+                <div class="profile-avatar-large" id="profilePopoverInitials">CR</div>
+                <div>
+                  <div class="profile-popover-name" id="profilePopoverName">Recruiter User</div>
+                  <div class="profile-popover-role" id="profilePopoverRole">Company Recruiter</div>
+                </div>
+              </div>
+              <div class="profile-popover-body">
+                <div class="profile-info-row">
+                  <span class="info-label">Access Scope:</span>
+                  <span class="info-value" id="profilePopoverScope">Recruiter Search Only</span>
+                </div>
+                <div class="profile-info-row">
+                  <span class="info-label">Organization:</span>
+                  <span class="info-value" id="profilePopoverOrg">TechCorp Global</span>
+                </div>
+                <div class="profile-info-row">
+                  <span class="info-label">Email ID:</span>
+                  <span class="info-value mono" id="profilePopoverEmail">recruiter@techcorp.com</span>
+                </div>
+                <div class="profile-info-row">
+                  <span class="info-label">Login Time:</span>
+                  <span class="info-value mono" id="profilePopoverTime">--</span>
+                </div>
+              </div>
+              <div class="profile-popover-footer">
+                <button id="logoutBtn" class="switch-role-btn" type="button">Switch Role / Log Out</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
     <main class="container">
       <!-- RECRUITER SEARCH VIEW -->
       <section id="recruiter-view" class="view-panel active">
@@ -283,6 +344,6 @@
     </main>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>
