@@ -55,12 +55,44 @@ const PRESETS = {
   },
 };
 
+const SESSION_STORAGE_KEY = "pod_match_ai_session_v1";
+
+const ROLE_CONFIG = {
+  recruiter: {
+    role: "recruiter",
+    roleLabel: "Company Recruiter",
+    defaultName: "Arjun Nair",
+    defaultOrg: "Infospica Talent & Engineering",
+    defaultEmail: "talent@infospica.com",
+    scope: "Recruiter Search & Shortlist Export Only",
+  },
+  placement: {
+    role: "placement",
+    roleLabel: "College Placement Cell / CGPU",
+    defaultName: "Placement Cell Coordinator",
+    defaultOrg: "MBCET — Career Guidance & Placement Unit",
+    defaultEmail: "cgpu.coord@mbcet.ac.in",
+    scope: "Full Portal: Recruiter Search + Placement Cell Audit",
+  },
+  admin: {
+    role: "admin",
+    roleLabel: "College Administration",
+    defaultName: "Dean / Institutional Oversight",
+    defaultOrg: "Mar Baselios College of Engineering and Technology",
+    defaultEmail: "dean.placements@mbcet.ac.in",
+    scope: "Executive Governance & Institutional Audit",
+  },
+};
+
 const state = {
   branches: [],
   maxLiveBacklogs: 0,
   shortlisted: new Map(),
   lastCandidates: [],
   auditData: null,
+  session: null,
+  deferredInstallPrompt: null,
+  portalInitialized: false,
 };
 
 function esc(val) {
@@ -76,29 +108,311 @@ function shortBranch(branch) {
   return branch.replace("B.Tech - ", "");
 }
 
-async function initApp() {
-  bindTabs();
-  bindControls();
-  await Promise.all([loadHealth(), loadMetadata()]);
-  await runSearch();
+function getInitials(name) {
+  const parts = String(name || "PM")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return "PM";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function bindTabs() {
+function formatIdentityName(identifier, fallbackName) {
+  const clean = String(identifier || "").trim();
+  if (!clean) return fallbackName;
+  const local = clean.includes("@") ? clean.split("@")[0] : clean;
+  const words = local
+    .replace(/[._-]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length) return fallbackName;
+  return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+
+function readStoredSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !ROLE_CONFIG[parsed.role]) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function saveSession(role, identifier, isDemo = false) {
+  const cfg = ROLE_CONFIG[role] || ROLE_CONFIG.recruiter;
+  const emailOrId = (identifier || cfg.defaultEmail).trim() || cfg.defaultEmail;
+  const displayName = isDemo
+    ? cfg.defaultName
+    : formatIdentityName(emailOrId, cfg.defaultName);
+
+  const sessionObj = {
+    role: cfg.role,
+    roleLabel: cfg.roleLabel,
+    name: displayName,
+    org: cfg.defaultOrg,
+    email: emailOrId,
+    scope: cfg.scope,
+    loginTime: new Date().toLocaleString("en-IN", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }),
+  };
+
+  state.session = sessionObj;
+  try {
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessionObj));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return sessionObj;
+}
+
+function clearSession() {
+  state.session = null;
+  try {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function setActiveLoginTab(role) {
+  document.querySelectorAll(".login-tab").forEach((tab) => {
+    const isMatch = tab.dataset.role === role;
+    tab.classList.toggle("active", isMatch);
+    tab.setAttribute("aria-selected", String(isMatch));
+  });
+  document.querySelectorAll(".login-form").forEach((form) => {
+    const isMatch = form.dataset.rolePanel === role;
+    form.classList.toggle("active", isMatch);
+    form.classList.toggle("hidden", !isMatch);
+  });
+}
+
+function switchPortalView(viewId) {
+  const isRecruiter = state.session?.role === "recruiter";
+  const targetView = isRecruiter ? "recruiter-view" : viewId;
+
+  document.querySelectorAll(".nav-tab").forEach((b) => {
+    b.classList.toggle("active", b.dataset.view === targetView);
+  });
+  document.querySelectorAll(".view-panel").forEach((p) => {
+    p.classList.toggle("active", p.id === targetView);
+  });
+
+  if (targetView === "admin-view" && !state.auditData) {
+    loadAdminAudit();
+  }
+}
+
+function applyRoleAccessAndProfile(session) {
+  const initials = getInitials(session.name);
+  const avatarEl = document.getElementById("profileAvatar");
+  const nameEl = document.getElementById("profileBtnName");
+  const roleEl = document.getElementById("profileBtnRole");
+
+  if (avatarEl) avatarEl.textContent = initials;
+  if (nameEl) nameEl.textContent = session.name;
+  if (roleEl) roleEl.textContent = session.roleLabel;
+
+  const popAvatar = document.getElementById("popoverAvatar");
+  const popName = document.getElementById("popoverName");
+  const popRole = document.getElementById("popoverRole");
+  const popScope = document.getElementById("popoverScope");
+  const popOrg = document.getElementById("popoverOrg");
+  const popEmail = document.getElementById("popoverEmail");
+  const popTime = document.getElementById("popoverLoginTime");
+
+  if (popAvatar) popAvatar.textContent = initials;
+  if (popName) popName.textContent = session.name;
+  if (popRole) popRole.textContent = session.roleLabel;
+  if (popScope) popScope.textContent = session.scope;
+  if (popOrg) popOrg.textContent = session.org;
+  if (popEmail) popEmail.textContent = session.email;
+  if (popTime) popTime.textContent = session.loginTime || "--";
+
+  const adminTab = document.getElementById("navAdminTab");
+  if (adminTab) {
+    if (session.role === "recruiter") {
+      adminTab.classList.add("hidden");
+      switchPortalView("recruiter-view");
+    } else {
+      adminTab.classList.remove("hidden");
+      switchPortalView("admin-view");
+    }
+  }
+}
+
+function closeProfilePopover() {
+  const popover = document.getElementById("profile-popover");
+  const btn = document.getElementById("profile-btn");
+  if (popover) popover.classList.add("hidden");
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+async function enterPortal(session) {
+  const gate = document.getElementById("login-gate");
+  const shell = document.getElementById("portal-shell");
+  if (gate) gate.classList.add("hidden");
+  if (shell) shell.classList.remove("hidden");
+  closeProfilePopover();
+
+  applyRoleAccessAndProfile(session);
+
+  if (!state.portalInitialized) {
+    state.portalInitialized = true;
+    bindPortalControls();
+    await Promise.all([loadHealth(), loadMetadata()]);
+    await runSearch();
+  }
+}
+
+function showLoginGate(preferredRole) {
+  closeProfilePopover();
+  const gate = document.getElementById("login-gate");
+  const shell = document.getElementById("portal-shell");
+  if (shell) shell.classList.add("hidden");
+  if (gate) gate.classList.remove("hidden");
+  if (preferredRole && ROLE_CONFIG[preferredRole]) {
+    setActiveLoginTab(preferredRole);
+  }
+}
+
+function bindLoginAndProfileShell() {
+  document.querySelectorAll(".login-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      setActiveLoginTab(tab.dataset.role);
+    });
+  });
+
+  const formMap = {
+    recruiter: { formId: "loginFormRecruiter", inputId: "recruiterEmailInput" },
+    placement: { formId: "loginFormPlacement", inputId: "placementEmailInput" },
+    admin: { formId: "loginFormAdmin", inputId: "adminEmailInput" },
+  };
+
+  Object.entries(formMap).forEach(([role, cfg]) => {
+    const form = document.getElementById(cfg.formId);
+    if (!form) return;
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inputEl = document.getElementById(cfg.inputId);
+      const session = saveSession(role, inputEl ? inputEl.value : "", false);
+      enterPortal(session);
+    });
+  });
+
+  document.querySelectorAll("[data-demo-role]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const role = btn.dataset.demoRole;
+      const cfg = ROLE_CONFIG[role];
+      const session = saveSession(role, cfg ? cfg.defaultEmail : "", true);
+      enterPortal(session);
+    });
+  });
+
+  const profileBtn = document.getElementById("profile-btn");
+  const profilePopover = document.getElementById("profile-popover");
+  if (profileBtn && profilePopover) {
+    profileBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = profilePopover.classList.contains("hidden");
+      profilePopover.classList.toggle("hidden", !willOpen);
+      profileBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!profilePopover.classList.contains("hidden")) {
+        const wrap = document.querySelector(".profile-menu-wrap");
+        if (wrap && !wrap.contains(e.target)) {
+          closeProfilePopover();
+        }
+      }
+    });
+  }
+
+  const logoutBtn = document.getElementById("logoutBtn");
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", () => {
+      const prevRole = state.session?.role || "recruiter";
+      clearSession();
+      showLoginGate(prevRole);
+    });
+  }
+}
+
+function registerPwaSupport() {
+  const installBtn = document.getElementById("install-pwa-btn");
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    state.deferredInstallPrompt = e;
+    if (installBtn) {
+      installBtn.classList.remove("hidden");
+    }
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener("click", async () => {
+      const promptEvent = state.deferredInstallPrompt;
+      if (!promptEvent) return;
+      promptEvent.prompt();
+      try {
+        await promptEvent.userChoice;
+      } finally {
+        state.deferredInstallPrompt = null;
+        installBtn.classList.add("hidden");
+      }
+    });
+  }
+
+  window.addEventListener("appinstalled", () => {
+    state.deferredInstallPrompt = null;
+    if (installBtn) {
+      installBtn.classList.add("hidden");
+    }
+  });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {
+        // Service worker registration optional in non-secure or dev contexts
+      });
+    });
+  }
+}
+
+async function initApp() {
+  bindLoginAndProfileShell();
+  registerPwaSupport();
+
+  const existing = readStoredSession();
+  if (existing) {
+    await enterPortal(existing);
+  } else {
+    showLoginGate("recruiter");
+  }
+}
+
+function bindPortalControls() {
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      document.querySelectorAll(".nav-tab").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".view-panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
       const viewId = btn.dataset.view;
-      document.getElementById(viewId).classList.add("active");
+      if (state.session?.role === "recruiter" && viewId === "admin-view") {
+        return;
+      }
+      switchPortalView(viewId);
       if (viewId === "admin-view" && !state.auditData) {
         await loadAdminAudit();
       }
     });
   });
-}
 
-function bindControls() {
   const slider = document.getElementById("minCgpaSlider");
   const readout = document.getElementById("cgpaReadout");
   slider.addEventListener("input", () => {
@@ -303,22 +617,22 @@ function renderCandidates(candidates) {
 
       const internshipsHtml = (c.internships || []).length
         ? c.internships
-            .map(
-              (intern) => `
+          .map(
+            (intern) => `
             <div style="font-size: 0.82rem; margin-bottom: 0.45rem;">
               <strong>${esc(intern.role)}</strong> &bull; ${esc(intern.company_type)} (${intern.duration_months} mo)
               <div style="color: var(--ink-secondary);">${esc(intern.summary)}</div>
             </div>
           `
-            )
-            .join("")
+          )
+          .join("")
         : `<div style="font-size: 0.82rem; color: var(--ink-muted);">No formal internships logged — strong academic/project portfolio.</div>`;
 
       const pubsHtml = (c.publications || []).length
         ? `<div style="margin-top: 0.55rem; font-size: 0.82rem;">
             <strong>Publications:</strong> ${c.publications
-              .map((pub) => `${esc(pub.title)} (${esc(pub.venue)}, ${pub.year})`)
-              .join("; ")}
+          .map((pub) => `${esc(pub.title)} (${esc(pub.venue)}, ${pub.year})`)
+          .join("; ")}
            </div>`
         : "";
 
@@ -503,8 +817,8 @@ async function loadAdminAudit() {
   const datasets = data.data_audit?.datasets || [];
   document.getElementById("biasAuditPanel").innerHTML = datasets.length
     ? datasets
-        .map(
-          (ds) => `
+      .map(
+        (ds) => `
         <div style="margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border-subtle);">
           <div><strong>${esc(ds.processed_file)}</strong> (${ds.cleaned_rows.toLocaleString()} cleaned rows)</div>
           <div style="margin-top: 0.4rem; font-size: 0.78rem; font-weight: 700;">Kept Academic / Merit Features:</div>
@@ -513,8 +827,8 @@ async function loadAdminAudit() {
           <div class="audit-pill-wrap">${(ds.dropped_columns || []).map((c) => `<span class="pill-dropped">${esc(c)}</span>`).join("")}</div>
         </div>
       `
-        )
-        .join("")
+      )
+      .join("")
     : `<p>Dataset audit metadata not found yet.</p>`;
 
   renderRosterTable();

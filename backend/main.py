@@ -54,6 +54,26 @@ def serve_index() -> FileResponse:
     return FileResponse(index_file)
 
 
+@app.get("/sw.js", include_in_schema=False)
+def serve_sw() -> FileResponse:
+    sw_file = FRONTEND_DIR / "sw.js"
+    if not sw_file.exists():
+        raise HTTPException(status_code=404, detail="Service worker not found")
+    return FileResponse(
+        sw_file,
+        media_type="application/javascript",
+        headers={"Service-Worker-Allowed": "/"},
+    )
+
+
+@app.get("/manifest.json", include_in_schema=False)
+def serve_manifest() -> FileResponse:
+    manifest_file = FRONTEND_DIR / "manifest.json"
+    if not manifest_file.exists():
+        raise HTTPException(status_code=404, detail="Manifest not found")
+    return FileResponse(manifest_file, media_type="application/manifest+json")
+
+
 @app.get("/api/health")
 def health_check() -> dict[str, object]:
     ollama_model = engine.resolve_ollama_model(timeout=1.0)
