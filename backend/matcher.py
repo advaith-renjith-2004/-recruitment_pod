@@ -28,6 +28,7 @@ STUDENTS_PATH = BASE_DIR / "data" / "mock_pod_students.json"
 MODEL_PATH = BASE_DIR / "models" / "fit_model.joblib"
 METRICS_PATH = BASE_DIR / "models" / "metrics.json"
 AUDIT_SUMMARY_PATH = BASE_DIR / "data" / "processed" / "audit_summary.json"
+PROCESSED_DIR = BASE_DIR / "data" / "processed"
 
 EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 OLLAMA_MODEL_NAME = os.getenv("PODMATCH_OLLAMA_MODEL", "llama3.2")
@@ -59,6 +60,46 @@ def is_student_unplaced(student: dict[str, Any]) -> bool:
     if "already_placed" in student:
         return not bool(student["already_placed"])
     return student.get("placement_status") == "Unplaced - Eligible"
+
+
+def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
+    """Normalize rows from either mock JSON or processed 10k datasets into a uniform shape."""
+    student_id = str(row.get("student_id") or row.get("pod_id") or f"POD-2027-{index + 1:04d}")
+    branch = str(row.get("branch") or "B.Tech - Computer Science and Engineering")
+    cgpa = float(row.get("cgpa") or 0.0)
+    live_backlogs = int(float(row.get("live_backlogs") or 0))
+    closed_backlogs = int(float(row.get("closed_backlogs") or 0))
+
+    raw_status = str(row.get("placement_status") or "").strip()
+    if raw_status in {"Unplaced - Eligible", "Placed - Standard", "Placed - Dream"}:
+        status = raw_status
+    elif "already_placed" in row:
+        status = "Placed - Standard" if bool(row["already_placed"]) else "Unplaced - Eligible"
+    else:
+        status = "Unplaced - Eligible"
+
+    projects = row.get("projects") if isinstance(row.get("projects"), list) else []
+    internships = row.get("internships") if isinstance(row.get("internships"), list) else []
+    raw_skills = row.get("skills")
+    if isinstance(raw_skills, list):
+        skills = [str(s) for s in raw_skills if str(s).strip()]
+    elif isinstance(raw_skills, str) and raw_skills.strip():
+        skills = [s.strip() for s in re.split(r"[;|,]", raw_skills) if s.strip()]
+    else:
+        skills = ["Core Engineering"]
+
+    return {
+        **row,
+        "student_id": student_id,
+        "branch": branch,
+        "cgpa": round(cgpa, 2),
+        "live_backlogs": live_backlogs,
+        "closed_backlogs": closed_backlogs,
+        "projects": projects,
+        "internships": internships,
+        "skills": skills,
+        "placement_status": status,
+    }
 
 
 def build_student_document(student: dict[str, Any]) -> str:
@@ -163,6 +204,7 @@ class PodMatchEngine:
         self.embedding_model_name = embedding_model_name
 
         self._students: list[dict[str, Any]] | None = None
+        self._roster_students: list[dict[str, Any]] | None = None
         self._fit_artifact: dict[str, Any] | None = None
         self._embedder: SentenceTransformer | None = None
         self._student_embeddings: dict[str, np.ndarray] = {}
@@ -173,6 +215,60 @@ class PodMatchEngine:
             with self.students_path.open("r", encoding="utf-8") as f:
                 self._students = json.load(f)
         return self._students
+
+    def _find_full_dataset_file(self) -> Path | None:
+        """Find a processed dataset (~10k rows) if present in data/processed/."""
+        if AUDIT_SUMMARY_PATH.exists():
+            try:
+                with AUDIT_SUMMARY_PATH.open("r", encoding="utf-8") as f:
+                    summary = json.load(f)
+                for ds in summary.get("datasets") or []:
+                    p_name = ds.get("processed_file")
+                    if not p_name:
+                        continue
+                    candidate = Path(p_name)
+                    if not candidate.is_absolute():
+                        candidate = BASE_DIR / candidate
+                    if candidate.exists():
+                        return candidate
+                    alt = PROCESSED_DIR / Path(p_name).name
+                    if alt.exists():
+                        return alt
+            except Exception:
+                pass
+
+        if PROCESSED_DIR.exists():
+            for ext in ("*.parquet", "*.csv", "*.json"):
+                matches = sorted(PROCESSED_DIR.glob(ext))
+                if matches:
+                    return matches[0]
+        return None
+
+    @property
+    def roster_students(self) -> list[dict[str, Any]]:
+        if self._roster_students is None:
+            dataset_file = self._find_full_dataset_file()
+            if dataset_file is not None and dataset_file.exists():
+                if dataset_file.suffix.lower() == ".csv":
+                    df = pd.read_csv(dataset_file)
+                    rows = df.fillna("").to_dict(orient="records")
+                elif dataset_file.suffix.lower() == ".parquet":
+                    df = pd.read_parquet(dataset_file)
+                    rows = df.fillna("").to_dict(orient="records")
+                else:
+                    with dataset_file.open("r", encoding="utf-8") as f:
+                        loaded = json.load(f)
+                    rows = loaded if isinstance(loaded, list) else loaded.get("records", [])
+                if len(rows) > len(self.students):
+                    self._roster_students = [
+                        _normalize_roster_row(r, idx) for idx, r in enumerate(rows)
+                    ]
+                    return self._roster_students
+
+            self._roster_students = [
+                _normalize_roster_row(s, idx) for idx, s in enumerate(self.students)
+            ]
+        return self._roster_students
 
     @property
     def fit_artifact(self) -> dict[str, Any]:
@@ -432,7 +528,7 @@ class PodMatchEngine:
         }
 
     def get_admin_audit(self) -> dict[str, Any]:
-        students = self.students
+        students = self.roster_students
         total = len(students)
         unplaced = sum(1 for s in students if s.get("placement_status") == "Unplaced - Eligible")
         mean_cgpa = round(sum(float(s["cgpa"]) for s in students) / max(1, total), 2)
