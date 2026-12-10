@@ -482,25 +482,30 @@ function bindPortalControls() {
 }
 
 async function loadHealth() {
+  const dot = document.getElementById("ollamaDot");
+  const txt = document.getElementById("ollamaStatusText");
   try {
     const res = await fetch("/api/health");
+    if (!res.ok) throw new Error("Health endpoint unavailable");
     const data = await res.json();
-    const dot = document.getElementById("ollamaDot");
-    const txt = document.getElementById("ollamaStatusText");
     if (data.ollama_available) {
-      dot.classList.add("online");
-      txt.textContent = `Ollama ${data.ollama_model || "llama3.2"} Ready`;
+      if (dot) dot.classList.add("online");
+      if (txt) txt.textContent = `Ollama ${data.ollama_model || "llama3.2"} Ready`;
     } else {
-      dot.classList.remove("online");
-      txt.textContent = "Ollama Offline (Fallback Active)";
+      if (dot) dot.classList.remove("online");
+      if (txt) txt.textContent = "Serverless Fallback Active";
     }
   } catch {
-    document.getElementById("ollamaStatusText").textContent = "Backend Connected";
+    if (dot) dot.classList.remove("online");
+    if (txt) txt.textContent = "Backend Status Unavailable";
   }
 }
 
 async function loadMetadata() {
   const res = await fetch("/api/metadata");
+  if (!res.ok) {
+    throw new Error(`Metadata request failed (${res.status})`);
+  }
   const data = await res.json();
   state.branches = data.branches || [];
   const container = document.getElementById("branchChecklist");
@@ -544,8 +549,8 @@ async function runSearch() {
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
-      const err = await res.json();
-      throw new Error(err.detail || "Search failed");
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Search failed (${res.status})`);
     }
     const data = await res.json();
     document.getElementById("statTotal").textContent = data.total_students;
@@ -770,6 +775,9 @@ function exportShortlist() {
 
 async function loadAdminAudit() {
   const res = await fetch("/api/admin/audit");
+  if (!res.ok) {
+    throw new Error(`Audit request failed (${res.status})`);
+  }
   const data = await res.json();
   state.auditData = data;
 

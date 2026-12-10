@@ -1,28 +1,46 @@
-"""Hybrid AI Matching Engine for Pod-Match AI.
+"""Hybrid AI Matching Engine for Podex.
 
 Implements:
 1. Deterministic eligibility filtering (CGPA, live backlogs, branch, unplaced status).
-2. Hugging Face sentence-transformers ('all-MiniLM-L6-v2') semantic similarity ranking.
+2. Semantic similarity ranking (all-MiniLM-L6-v2 when available, with safe fallback on serverless).
 3. Hybrid scoring: 60% normalized semantic similarity + 40% tabular ML model probability.
-4. Top-5 recruiter fit explanations via local Ollama ('llama3.2') with rule-based fallback.
+4. Top-5 recruiter fit explanations via Ollama ('llama3.2') when configured, with rule-based fallback.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import joblib
 import numpy as np
-import ollama
 import pandas as pd
-from sentence_transformers import SentenceTransformer
 
 from ml.train_scorer import student_to_features
+
+IS_VERCEL = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+
+if IS_VERCEL:
+    os.environ.setdefault("HF_HOME", "/tmp/hf_cache")
+    os.environ.setdefault("SENTENCE_TRANSFORMERS_HOME", "/tmp/st_cache")
+    os.environ.setdefault("TORCH_HOME", "/tmp/torch_cache")
+    os.environ.setdefault("MPLCONFIGDIR", "/tmp/mpl_cache")
+
+try:
+    import ollama  # type: ignore
+except Exception:
+    ollama = None  # type: ignore
+
+try:
+    from sentence_transformers import SentenceTransformer  # type: ignore
+except Exception:
+    SentenceTransformer = None  # type: ignore
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STUDENTS_PATH = BASE_DIR / "data" / "mock_pod_students.json"
@@ -136,7 +154,6 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
     if raw_cgpa <= 0.0:
         raw_cgpa = 6.30 + ((seed % 320) / 100.0)
 
-    # Backlog values only on a subset (~14% live backlogs, ~24% closed backlogs)
     raw_live = int(float(row.get("live_backlogs") or 0))
     if raw_live > 0:
         live_backlogs = raw_live
@@ -153,7 +170,6 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
     else:
         closed_backlogs = 0
 
-    # Minimum of 2 projects per student (2 to 4), plus internships for ~65% of students
     existing_projects = row.get("projects") if isinstance(row.get("projects"), list) else []
     target_proj_count = max(2, len(existing_projects), 2 + ((seed >> 11) % 3))
     projects = list(existing_projects)
@@ -170,7 +186,6 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
     else:
         internships = []
 
-    # Skills drawn from stream skill pool
     pool = STREAM_SKILLS.get(branch, STREAM_SKILLS["B.Tech - Computer Science and Engineering"])
     raw_skills = row.get("skills")
     if isinstance(raw_skills, list) and len(raw_skills) >= 3 and raw_skills[0] != "Core Engineering":
@@ -179,11 +194,10 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
         start_idx = (seed >> 20) % len(pool)
         skills = [pool[(start_idx + offset) % len(pool)] for offset in range(4)]
 
-    # Placement status: most CSE students placed (~78%), moderate placement in other branches
     raw_status = str(row.get("placement_status") or "").strip()
     if raw_status in {"Unplaced - Eligible", "Placed - Standard", "Placed - Dream"} and "placement_status" in row:
         status = raw_status
-    elif "already_placed" in row and "already_placed" in row:
+    elif "already_placed" in row:
         status = "Placed - Standard" if bool(row["already_placed"]) else "Unplaced - Eligible"
     else:
         status_roll = (seed >> 5) % 100
@@ -246,13 +260,34 @@ def _tokenize(text: str) -> set[str]:
     return {t for t in re.findall(r"[a-zA-Z0-9+#.-]{2,}", text.lower())}
 
 
+def _lexical_similarity_score(student_doc: str, job_description: str) -> float:
+    """Lightweight cosine token-overlap similarity in [0, 100] when transformer weights aren't loaded."""
+    jd_tokens = [t for t in re.findall(r"[a-zA-Z0-9+#.-]{2,}", job_description.lower())]
+    doc_tokens = [t for t in re.findall(r"[a-zA-Z0-9+#.-]{2,}", student_doc.lower())]
+    if not jd_tokens or not doc_tokens:
+        return 25.0
+
+    jd_counts = Counter(jd_tokens)
+    doc_counts = Counter(doc_tokens)
+    common = set(jd_counts.keys()) & set(doc_counts.keys())
+    dot = sum(jd_counts[t] * doc_counts[t] for t in common)
+    jd_norm = math.sqrt(sum(v * v for v in jd_counts.values()))
+    doc_norm = math.sqrt(sum(v * v for v in doc_counts.values()))
+    if jd_norm == 0.0 or doc_norm == 0.0:
+        return 25.0
+
+    cos_sim = dot / (jd_norm * doc_norm)
+    scaled = min(100.0, max(10.0, (cos_sim / 0.35) * 100.0))
+    return round(float(scaled), 2)
+
+
 def build_fallback_explanation(
     student: dict[str, Any],
     job_description: str,
     semantic_score: float,
     tabular_score: float,
 ) -> list[str]:
-    """Generate a high-signal 2-bullet explanation when local Ollama is offline."""
+    """Generate a high-signal 2-bullet explanation when Ollama is unavailable."""
     jd_tokens = _tokenize(job_description)
     skills = student.get("skills") or []
     matched_skills = [s for s in skills if _tokenize(s) & jd_tokens]
@@ -301,7 +336,7 @@ def parse_ollama_bullets(raw_text: str) -> list[str]:
 
 
 class PodMatchEngine:
-    """Singleton-style matching engine managing data, embeddings, tabular model, and Ollama."""
+    """Matching engine managing data, semantic scoring, tabular model, and optional Ollama."""
 
     def __init__(
         self,
@@ -316,14 +351,19 @@ class PodMatchEngine:
         self._students: list[dict[str, Any]] | None = None
         self._roster_students: list[dict[str, Any]] | None = None
         self._fit_artifact: dict[str, Any] | None = None
-        self._embedder: SentenceTransformer | None = None
+        self._embedder: Any | None = None
+        self._embedder_failed: bool = False
         self._student_embeddings: dict[str, np.ndarray] = {}
 
     @property
     def students(self) -> list[dict[str, Any]]:
         if self._students is None:
-            with self.students_path.open("r", encoding="utf-8") as f:
-                self._students = json.load(f)
+            if not self.students_path.exists():
+                self._students = []
+            else:
+                with self.students_path.open("r", encoding="utf-8") as f:
+                    data = json.load(f)
+                self._students = data if isinstance(data, list) else data.get("records", [])
         return self._students
 
     def _find_full_dataset_file(self) -> Path | None:
@@ -359,22 +399,25 @@ class PodMatchEngine:
         if self._roster_students is None:
             dataset_file = self._find_full_dataset_file()
             if dataset_file is not None and dataset_file.exists():
-                if dataset_file.suffix.lower() == ".csv":
-                    df = pd.read_csv(dataset_file)
-                    rows = df.fillna("").to_dict(orient="records")
-                elif dataset_file.suffix.lower() == ".parquet":
-                    df = pd.read_parquet(dataset_file)
-                    rows = df.fillna("").to_dict(orient="records")
-                else:
-                    with dataset_file.open("r", encoding="utf-8") as f:
-                        loaded = json.load(f)
-                    rows = loaded if isinstance(loaded, list) else loaded.get("records", [])
-                if len(rows) > len(self.students):
-                    limited_rows = rows[:MAX_ROSTER_RECORDS]
-                    self._roster_students = [
-                        _normalize_roster_row(r, idx) for idx, r in enumerate(limited_rows)
-                    ]
-                    return self._roster_students
+                try:
+                    if dataset_file.suffix.lower() == ".csv":
+                        df = pd.read_csv(dataset_file)
+                        rows = df.fillna("").to_dict(orient="records")
+                    elif dataset_file.suffix.lower() == ".parquet":
+                        df = pd.read_parquet(dataset_file)
+                        rows = df.fillna("").to_dict(orient="records")
+                    else:
+                        with dataset_file.open("r", encoding="utf-8") as f:
+                            loaded = json.load(f)
+                        rows = loaded if isinstance(loaded, list) else loaded.get("records", [])
+                    if len(rows) > len(self.students):
+                        limited_rows = rows[:MAX_ROSTER_RECORDS]
+                        self._roster_students = [
+                            _normalize_roster_row(r, idx) for idx, r in enumerate(limited_rows)
+                        ]
+                        return self._roster_students
+                except Exception:
+                    pass
 
             self._roster_students = [
                 _normalize_roster_row(s, idx) for idx, s in enumerate(self.students[:MAX_ROSTER_RECORDS])
@@ -382,75 +425,57 @@ class PodMatchEngine:
         return self._roster_students
 
     @property
-    def fit_artifact(self) -> dict[str, Any]:
+    def fit_artifact(self) -> dict[str, Any] | None:
         if self._fit_artifact is None:
             if not self.model_path.exists():
-                raise FileNotFoundError(
-                    f"Trained model not found at {self.model_path}. Run 'python ml/train_scorer.py' first."
-                )
-            self._fit_artifact = joblib.load(self.model_path)
+                return None
+            try:
+                self._fit_artifact = joblib.load(self.model_path)
+            except Exception:
+                return None
         return self._fit_artifact
 
     @property
-    def embedder(self) -> SentenceTransformer:
+    def embedder(self) -> Any | None:
+        if IS_VERCEL or SentenceTransformer is None or self._embedder_failed:
+            return None
         if self._embedder is None:
-            self._embedder = SentenceTransformer(self.embedding_model_name)
+            try:
+                self._embedder = SentenceTransformer(self.embedding_model_name)
+            except Exception:
+                self._embedder_failed = True
+                return None
         return self._embedder
 
     def warmup_embeddings(self) -> None:
+        emb = self.embedder
+        if emb is None:
+            return
         missing = [s for s in self.students if s["student_id"] not in self._student_embeddings]
         if not missing:
             return
-        docs = [build_student_document(s) for s in missing]
-        vecs = self.embedder.encode(docs, normalize_embeddings=True, show_progress_bar=False)
-        for s, vec in zip(missing, vecs):
-            self._student_embeddings[s["student_id"]] = np.asarray(vec, dtype=np.float32)
-
-    def _find_ollama_exe(self) -> str | None:
-        import shutil
-
-        on_path = shutil.which("ollama")
-        if on_path:
-            return on_path
-        win_default = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe"
-        if win_default.exists():
-            return str(win_default)
-        return None
+        try:
+            docs = [build_student_document(s) for s in missing]
+            vecs = emb.encode(docs, normalize_embeddings=True, show_progress_bar=False)
+            for s, vec in zip(missing, vecs):
+                self._student_embeddings[s["student_id"]] = np.asarray(vec, dtype=np.float32)
+        except Exception:
+            self._embedder_failed = True
 
     def ensure_ollama_running(self) -> bool:
-        """Start local Ollama server if installed on Windows/PATH and not yet listening."""
-        if self.resolve_ollama_model(timeout=1.0) is not None:
-            return True
-        exe = self._find_ollama_exe()
-        if not exe:
+        """Never spawn background processes on Vercel serverless."""
+        if IS_VERCEL or ollama is None:
             return False
-        try:
-            import subprocess
-            import time
-
-            creationflags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
-                subprocess, "CREATE_NO_WINDOW", 0
-            )
-            subprocess.Popen(
-                [exe, "serve"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=creationflags,
-            )
-            for _ in range(6):
-                time.sleep(0.5)
-                if self.resolve_ollama_model(timeout=1.0) is not None:
-                    return True
-        except Exception:
-            pass
-        return False
+        return self.resolve_ollama_model(timeout=1.0) is not None
 
     def resolve_ollama_model(self, timeout: float = 1.5) -> str | None:
+        if IS_VERCEL or ollama is None:
+            return None
         try:
             client = ollama.Client(timeout=timeout)
             tags = client.list()
-            models = getattr(tags, "models", None) or tags.get("models", [])
-            names = [str(getattr(m, "model", None) or m.get("name", "")) for m in models]
+            models = getattr(tags, "models", None) or (tags.get("models", []) if isinstance(tags, dict) else [])
+            names = [str(getattr(m, "model", None) or (m.get("name", "") if isinstance(m, dict) else "")) for m in models]
             names = [n for n in names if n]
             if not names:
                 return None
@@ -486,31 +511,54 @@ class PodMatchEngine:
         return eligible
 
     def score_tabular_fit(self, candidates: list[dict[str, Any]]) -> list[float]:
-        """Score candidates with the trained scikit-learn fit model (0–100)."""
+        """Score candidates with the trained scikit-learn fit model (0–100), with heuristic fallback."""
         if not candidates:
             return []
-        feature_cols = self.fit_artifact["feature_columns"]
-        pipeline = self.fit_artifact["pipeline"]
-        X = pd.DataFrame([student_to_features(s) for s in candidates])[feature_cols]
-        probs = pipeline.predict_proba(X)[:, 1]
-        return [round(float(p * 100.0), 2) for p in probs]
+        artifact = self.fit_artifact
+        if artifact and "feature_columns" in artifact and "pipeline" in artifact:
+            try:
+                feature_cols = artifact["feature_columns"]
+                pipeline = artifact["pipeline"]
+                X = pd.DataFrame([student_to_features(s) for s in candidates])[feature_cols]
+                probs = pipeline.predict_proba(X)[:, 1]
+                return [round(float(p * 100.0), 2) for p in probs]
+            except Exception:
+                pass
+
+        scores: list[float] = []
+        for s in candidates:
+            cgpa = float(s.get("cgpa", 0.0))
+            live_bl = int(s.get("live_backlogs", 0))
+            proj_count = len(s.get("projects") or [])
+            intern_count = len(s.get("internships") or [])
+            raw = (cgpa / 10.0) * 65.0 + min(proj_count, 4) * 5.0 + min(intern_count, 2) * 7.5 - (live_bl * 10.0)
+            scores.append(round(min(100.0, max(0.0, raw)), 2))
+        return scores
 
     def score_semantic_similarity(
         self, candidates: list[dict[str, Any]], job_description: str
     ) -> list[float]:
-        """Step 2: Cosine similarity via all-MiniLM-L6-v2 normalized to 0–100."""
+        """Step 2: Semantic similarity normalized to 0–100."""
         if not candidates:
             return []
-        self.warmup_embeddings()
-        query_vec = np.asarray(
-            self.embedder.encode([job_description], normalize_embeddings=True, show_progress_bar=False)[0],
-            dtype=np.float32,
-        )
-        cand_mat = np.vstack([self._student_embeddings[s["student_id"]] for s in candidates])
-        cos_sims = cand_mat @ query_vec
-        # Calibrate typical MiniLM cosine similarity range [0.05, 0.65] -> [0, 100]
-        scaled = np.clip(((cos_sims - 0.05) / 0.60) * 100.0, 0.0, 100.0)
-        return [round(float(v), 2) for v in scaled]
+
+        emb = self.embedder
+        if emb is not None:
+            try:
+                self.warmup_embeddings()
+                if all(s["student_id"] in self._student_embeddings for s in candidates):
+                    query_vec = np.asarray(
+                        emb.encode([job_description], normalize_embeddings=True, show_progress_bar=False)[0],
+                        dtype=np.float32,
+                    )
+                    cand_mat = np.vstack([self._student_embeddings[s["student_id"]] for s in candidates])
+                    cos_sims = cand_mat @ query_vec
+                    scaled = np.clip(((cos_sims - 0.05) / 0.60) * 100.0, 0.0, 100.0)
+                    return [round(float(v), 2) for v in scaled]
+            except Exception:
+                self._embedder_failed = True
+
+        return [_lexical_similarity_score(build_student_document(s), job_description) for s in candidates]
 
     def generate_ollama_explanation(
         self,
@@ -520,31 +568,33 @@ class PodMatchEngine:
         tabular_score: float,
         model_name: str | None = None,
     ) -> tuple[list[str], str]:
-        """Step 4: Generate 2-bullet explanation via Ollama llama3.2, with rule-based fallback."""
-        active_model = model_name or self.resolve_ollama_model(timeout=1.0) or OLLAMA_MODEL_NAME
-        profile_summary = build_student_document(student)
-        prompt = (
-            "You are an AI assistant for a college placement cell. "
-            "Write exactly 2 concise bullet points (starting with '- ') explaining why anonymized candidate "
-            f"{student['student_id']} (CGPA {student['cgpa']}, Live Backlogs {student['live_backlogs']}) "
-            "fits the recruiter's Job Description. Mention specific projects or skills from the profile.\n\n"
-            f"Job Description:\n{job_description}\n\n"
-            f"Candidate Profile:\n{profile_summary}"
-        )
-        try:
-            client = ollama.Client(timeout=25.0)
-            resp = client.chat(
-                model=active_model,
-                messages=[{"role": "user", "content": prompt}],
-                keep_alive="10m",
-                options={"num_predict": 140, "temperature": 0.2},
-            )
-            content = resp["message"]["content"] if isinstance(resp, dict) else resp.message.content
-            bullets = parse_ollama_bullets(content)
-            if len(bullets) >= 2:
-                return bullets[:2], f"ollama:{active_model}"
-        except Exception:
-            pass
+        """Step 4: Generate 2-bullet explanation via Ollama when available, with rule-based fallback."""
+        if not IS_VERCEL and ollama is not None:
+            active_model = model_name or self.resolve_ollama_model(timeout=1.0)
+            if active_model:
+                profile_summary = build_student_document(student)
+                prompt = (
+                    "You are an AI assistant for a college placement cell. "
+                    "Write exactly 2 concise bullet points (starting with '- ') explaining why anonymized candidate "
+                    f"{student['student_id']} (CGPA {student['cgpa']}, Live Backlogs {student['live_backlogs']}) "
+                    "fits the recruiter's Job Description. Mention specific projects or skills from the profile.\n\n"
+                    f"Job Description:\n{job_description}\n\n"
+                    f"Candidate Profile:\n{profile_summary}"
+                )
+                try:
+                    client = ollama.Client(timeout=25.0)
+                    resp = client.chat(
+                        model=active_model,
+                        messages=[{"role": "user", "content": prompt}],
+                        keep_alive="10m",
+                        options={"num_predict": 140, "temperature": 0.2},
+                    )
+                    content = resp["message"]["content"] if isinstance(resp, dict) else resp.message.content
+                    bullets = parse_ollama_bullets(content)
+                    if len(bullets) >= 2:
+                        return bullets[:2], f"ollama:{active_model}"
+                except Exception:
+                    pass
 
         return (
             build_fallback_explanation(student, job_description, semantic_score, tabular_score),
@@ -562,7 +612,6 @@ class PodMatchEngine:
         total_students = len(self.students)
         unplaced_students = sum(1 for s in self.students if is_student_unplaced(s))
 
-        # Step 1: Deterministic eligibility filter
         eligible = self.filter_eligible_students(
             min_cgpa=min_cgpa,
             max_live_backlogs=max_live_backlogs,
@@ -578,7 +627,6 @@ class PodMatchEngine:
                 "candidates": [],
             }
 
-        # Step 2 & 3: Semantic (60%) + Tabular (40%) Hybrid Score
         sem_scores = self.score_semantic_similarity(eligible, job_description)
         tab_scores = self.score_tabular_fit(eligible)
 
@@ -601,8 +649,6 @@ class PodMatchEngine:
         )
         top_records = scored_records[:top_k]
 
-        # Step 4: Explain ONLY Top 5 candidates via Ollama (or fallback if offline)
-        self.ensure_ollama_running()
         active_model = self.resolve_ollama_model()
         ollama_used = False
         for rank_idx, rec in enumerate(top_records, start=1):
@@ -666,13 +712,19 @@ class PodMatchEngine:
 
         model_metrics: dict[str, Any] = {}
         if METRICS_PATH.exists():
-            with METRICS_PATH.open("r", encoding="utf-8") as f:
-                model_metrics = json.load(f)
+            try:
+                with METRICS_PATH.open("r", encoding="utf-8") as f:
+                    model_metrics = json.load(f)
+            except Exception:
+                model_metrics = {}
 
         data_audit: dict[str, Any] = {}
         if AUDIT_SUMMARY_PATH.exists():
-            with AUDIT_SUMMARY_PATH.open("r", encoding="utf-8") as f:
-                data_audit = json.load(f)
+            try:
+                with AUDIT_SUMMARY_PATH.open("r", encoding="utf-8") as f:
+                    data_audit = json.load(f)
+            except Exception:
+                data_audit = {}
 
         return {
             "cohort": {
