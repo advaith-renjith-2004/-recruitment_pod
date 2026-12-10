@@ -21,10 +21,12 @@ engine = PodMatchEngine()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Preload model & start local Ollama service if installed
     _ = engine.students
     _ = engine.fit_artifact
-    engine.ensure_ollama_running()
+    try:
+        engine.ensure_ollama_running()
+    except Exception:
+        pass
     yield
 
 
