@@ -56,6 +56,7 @@ const PRESETS = {
 };
 
 const SESSION_STORAGE_KEY = "podex_session_v1";
+const DEFAULT_COLLEGE_DOMAIN = "mbcet.ac.in";
 
 const ROLE_CONFIG = {
   recruiter: {
@@ -106,6 +107,22 @@ function esc(val) {
 
 function shortBranch(branch) {
   return String(branch || "").replace("B.Tech - ", "");
+}
+
+function deriveCollegeId(student) {
+  const explicit = String(student?.college_id || "").trim().toUpperCase();
+  if (explicit) return explicit;
+  const podId = String(student?.student_id || "POD-2027-0001").trim().toUpperCase();
+  const digits = podId.match(/\d+/g);
+  const num = digits ? Number(digits[digits.length - 1]) : 1;
+  return `B23EE${(2000 + (num % 8000)).toString().padStart(4, "0")}`;
+}
+
+function deriveCollegeEmail(student) {
+  const explicit = String(student?.email || student?.college_email || "").trim();
+  if (explicit && explicit.includes("@")) return explicit;
+  const cid = deriveCollegeId(student).toLowerCase().replace(/[^a-z0-9]+/g, ".");
+  return `${cid || "student"}@${DEFAULT_COLLEGE_DOMAIN}`;
 }
 
 function normalizeBranchForInput(branch) {
@@ -528,7 +545,7 @@ function populateStudentEntryForm(student) {
 
   if (feedbackEl) {
     feedbackEl.style.color = "var(--ink-secondary)";
-    feedbackEl.textContent = `Loaded ${student.student_id} for editing. Click "Save to Database" to update Firestore.`;
+    feedbackEl.textContent = `Loaded ${student.student_id} (${deriveCollegeId(student)}) for editing. Click "Save to Database" to update Firestore.`;
   }
   document.getElementById("studentEntryCard")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -723,6 +740,8 @@ function renderCandidates(candidates) {
     .map((c) => {
       const isTop5 = c.rank <= 5;
       const isShortlisted = state.shortlisted.has(c.student_id);
+      const collegeId = deriveCollegeId(c);
+      const collegeEmail = deriveCollegeEmail(c);
       const semSpark = (c.semester_cgpa || [])
         .map((g, i) => `S${i + 1}:${g.toFixed(1)}`)
         .join(" ");
@@ -788,8 +807,12 @@ function renderCandidates(candidates) {
             <div class="candidate-id-row">
               <span class="rank-pill ${isTop5 ? "top" : ""}">#${c.rank}</span>
               <span class="pod-id mono">${esc(c.student_id)}</span>
+              <span class="branch-tag mono">College ID: ${esc(collegeId)}</span>
               <span class="branch-tag">${esc(shortBranch(c.branch))}</span>
               ${c.honors_or_minor ? `<span class="honors-tag">${esc(c.honors_or_minor)}</span>` : ""}
+            </div>
+            <div style="margin-top: 0.3rem; font-size: 0.78rem; color: var(--ink-secondary);">
+              <strong>College Email:</strong> <a href="mailto:${esc(collegeEmail)}" class="mono">${esc(collegeEmail)}</a>
             </div>
             <div class="metrics-row">
               <span class="metric-chip">CGPA: <strong class="mono">${c.cgpa.toFixed(2)}</strong></span>
@@ -890,6 +913,8 @@ function updateShortlistBar() {
 function exportShortlist() {
   const payload = [...state.shortlisted.values()].map((c) => ({
     student_id: c.student_id,
+    college_id: deriveCollegeId(c),
+    email: deriveCollegeEmail(c),
     branch: c.branch,
     cgpa: c.cgpa,
     live_backlogs: c.live_backlogs,
@@ -1082,19 +1107,43 @@ function renderRosterTable() {
   const statusFilter = document.getElementById("rosterStatusFilter").value;
   const roster = state.auditData.roster || [];
 
+  const tableEl = document.getElementById("rosterTableBody")?.closest("table");
+  if (tableEl) {
+    const headerRow = tableEl.querySelector("thead tr");
+    if (headerRow) {
+      headerRow.innerHTML = `
+        <th>Pod ID</th>
+        <th>College ID</th>
+        <th>Email ID</th>
+        <th>Branch</th>
+        <th>CGPA</th>
+        <th>Live / Closed BL</th>
+        <th>Projects / Internships</th>
+        <th>Top Skills</th>
+        <th>Status</th>
+      `;
+    }
+  }
+
   const rows = roster.filter((s) => {
     if (statusFilter !== "ALL" && s.placement_status !== statusFilter) return false;
     if (!query) return true;
-    const hay = `${s.student_id} ${s.branch} ${(s.skills || []).join(" ")}`.toLowerCase();
+    const cid = deriveCollegeId(s);
+    const email = deriveCollegeEmail(s);
+    const hay = `${s.student_id} ${cid} ${email} ${s.branch} ${(s.skills || []).join(" ")}`.toLowerCase();
     return hay.includes(query);
   });
 
   const tbody = document.getElementById("rosterTableBody");
   tbody.innerHTML = rows
-    .map(
-      (s) => `
+    .map((s) => {
+      const cid = deriveCollegeId(s);
+      const email = deriveCollegeEmail(s);
+      return `
       <tr data-edit-pod="${esc(s.student_id)}" style="cursor: pointer;" title="Click to load ${esc(s.student_id)} into form">
         <td class="mono"><strong>${esc(s.student_id)}</strong></td>
+        <td class="mono">${esc(cid)}</td>
+        <td class="mono"><a href="mailto:${esc(email)}" onclick="event.stopPropagation();">${esc(email)}</a></td>
         <td>${esc(shortBranch(s.branch))}</td>
         <td class="mono">${Number(s.cgpa || 0).toFixed(2)}</td>
         <td class="mono">${s.live_backlogs ?? 0} / ${s.closed_backlogs ?? 0}</td>
@@ -1102,8 +1151,8 @@ function renderRosterTable() {
         <td>${(s.skills || []).slice(0, 4).map(esc).join(", ")}</td>
         <td><span class="${s.placement_status === "Unplaced - Eligible" ? "badge-unplaced" : "badge-placed"}">${esc(s.placement_status)}</span></td>
       </tr>
-    `
-    )
+    `;
+    })
     .join("");
 
   tbody.querySelectorAll("[data-edit-pod]").forEach((tr) => {

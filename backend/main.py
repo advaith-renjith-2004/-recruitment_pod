@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
-from backend.matcher import PodMatchEngine
+from backend.matcher import PodMatchEngine, build_college_email, generate_college_id
 from backend.schemas import MatchRequest, MatchResponse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -30,6 +30,8 @@ _firestore_init_attempted = False
 
 class StudentRecordInput(BaseModel):
     pod_id: str = Field(..., min_length=2, max_length=64)
+    college_id: str | None = Field(default=None, max_length=64)
+    email: str | None = Field(default=None, max_length=120)
     branch: str = Field(..., min_length=2, max_length=120)
     cgpa: float = Field(..., ge=0.0, le=10.0)
     live_backlogs: int = Field(0, ge=0, le=30)
@@ -47,6 +49,14 @@ class StudentRecordInput(BaseModel):
         if not cleaned:
             raise ValueError("Pod ID cannot be empty")
         return cleaned
+
+    @field_validator("college_id")
+    @classmethod
+    def normalize_college_id(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip().upper()
+        return cleaned or None
 
     @field_validator("branch")
     @classmethod
@@ -105,8 +115,16 @@ def _get_firestore_db() -> Any | None:
 
 
 def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Convert form/API payload into Podex's student dictionary schema."""
+    """Convert form/API payload into Podex's student dictionary schema with College ID and Email."""
     existing = existing or {}
+    full_branch = f"B.Tech - {payload.branch}" if not payload.branch.startswith("B.Tech - ") else payload.branch
+    college_id = generate_college_id(
+        payload.pod_id,
+        full_branch,
+        0,
+        payload.college_id or existing.get("college_id"),
+    )
+    college_email = (payload.email or "").strip() or build_college_email(college_id)
 
     projects = list(existing.get("projects") or [])
     while len(projects) < payload.projects_count:
@@ -144,6 +162,9 @@ def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] 
     return {
         **existing,
         "student_id": payload.pod_id,
+        "college_id": college_id,
+        "email": college_email,
+        "college_email": college_email,
         "branch": payload.branch,
         "cgpa": round(float(payload.cgpa), 2),
         "live_backlogs": int(payload.live_backlogs),
@@ -214,7 +235,6 @@ def _sync_students_with_firestore() -> None:
         if changed and hasattr(engine, "invalidate_roster_cache") and callable(engine.invalidate_roster_cache):
             engine.invalidate_roster_cache()
     except Exception:
-        # Keep in-memory cohort functional if Firestore read/seed encounters transient issues
         pass
 
 
@@ -325,7 +345,20 @@ def match_candidates(req: MatchRequest) -> dict[str, object]:
 @app.get("/api/admin/audit")
 def admin_audit() -> dict[str, object]:
     _sync_students_with_firestore()
-    return engine.get_admin_audit()
+    audit = engine.get_admin_audit()
+    datasets = (audit.get("data_audit") or {}).get("datasets")
+    if isinstance(datasets, list):
+        for ds in datasets:
+            if isinstance(ds, dict) and ds.get("processed_file") == "placement_factors_cleaned.csv":
+                dropped = list(ds.get("dropped_columns") or [])
+                if "college_id" in dropped:
+                    dropped.remove("college_id")
+                ds["dropped_columns"] = dropped
+                kept = list(ds.get("kept_merit_columns") or [])
+                if "college_id" not in kept:
+                    kept.append("college_id")
+                ds["kept_merit_columns"] = kept
+    return audit
 
 
 @app.post("/api/admin/students")

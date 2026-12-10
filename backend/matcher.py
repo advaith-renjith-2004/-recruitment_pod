@@ -52,6 +52,7 @@ MAX_ROSTER_RECORDS = 1000
 
 EMBEDDING_MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 OLLAMA_MODEL_NAME = os.getenv("PODMATCH_OLLAMA_MODEL", "llama3.2")
+COLLEGE_EMAIL_DOMAIN = os.getenv("PODEX_COLLEGE_EMAIL_DOMAIN", "mbcet.ac.in")
 
 BRANCH_ALIASES = {
     "CSE": "B.Tech - Computer Science and Engineering",
@@ -104,6 +105,36 @@ def _seed_int(key: str) -> int:
     return int(digest[:8], 16)
 
 
+def generate_college_id(student_id: str, branch: str, index: int, raw_college_id: Any = None) -> str:
+    """Return a clean College ID (e.g., B23EE2113) for a student."""
+    explicit = str(raw_college_id or "").strip().upper()
+    if explicit and explicit.upper() not in {"NAN", "NONE", "NULL", "-"}:
+        return explicit
+
+    branch_code_map = {
+        "B.Tech - Computer Science and Engineering": "CS",
+        "B.Tech - Computer Science and Engineering (Artificial Intelligence)": "AI",
+        "B.Tech - Electrical and Computer Engineering": "EL",
+        "B.Tech - Electrical and Electronics Engineering": "EE",
+        "B.Tech - Electronics and Communication Engineering": "EC",
+        "B.Tech - Mechanical Engineering": "ME",
+        "B.Tech - Civil Engineering": "CE",
+    }
+    b_code = branch_code_map.get(branch, "EE")
+    digits_match = re.findall(r"\d+", str(student_id))
+    num_part = int(digits_match[-1]) if digits_match else (index + 1)
+    return f"B23{b_code}{2000 + (num_part % 8000):04d}"
+
+
+def build_college_email(college_id: str, domain: str = COLLEGE_EMAIL_DOMAIN) -> str:
+    """Generate a institutional email ID from a College ID."""
+    slug = re.sub(r"[^a-z0-9]+", ".", str(college_id or "").strip().lower()).strip(".")
+    if not slug:
+        slug = "student"
+    clean_domain = str(domain or "mbcet.ac.in").strip().lstrip("@")
+    return f"{slug}@{clean_domain}"
+
+
 def normalize_branch_filter(allowed_branches: list[str]) -> set[str]:
     resolved: set[str] = set()
     for item in allowed_branches:
@@ -122,7 +153,7 @@ def is_student_unplaced(student: dict[str, Any]) -> bool:
 
 
 def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
-    """Normalize rows with realistic backlogs, >=2 projects, internships, skills, and placement mix."""
+    """Normalize rows with College ID, Email ID, realistic backlogs, projects, internships, and skills."""
     student_id = str(row.get("student_id") or row.get("pod_id") or f"POD-2027-{index + 1:04d}")
     seed = _seed_int(f"{student_id}:{index}")
 
@@ -149,6 +180,10 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
 
     if branch == "B.Tech - Computer Science and Engineering" and (index % 7 != 1):
         branch = ALL_BRANCHES[index % len(ALL_BRANCHES)]
+
+    college_id = generate_college_id(student_id, branch, index, row.get("college_id"))
+    raw_email = str(row.get("email") or row.get("college_email") or "").strip()
+    college_email = raw_email if "@" in raw_email else build_college_email(college_id)
 
     raw_cgpa = float(row.get("cgpa") or 0.0)
     if raw_cgpa <= 0.0:
@@ -227,11 +262,17 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
     semester_cgpa = row.get("semester_cgpa")
     if not isinstance(semester_cgpa, list) or not semester_cgpa:
         base_g = max(5.5, min(9.9, raw_cgpa))
-        semester_cgpa = [round(max(5.0, min(10.0, base_g + (((i - 2) * 0.08) if ((seed + i) % 2 == 0) else ((2 - i) * 0.06)))), 2) for i in range(6)]
+        semester_cgpa = [
+            round(max(5.0, min(10.0, base_g + (((i - 2) * 0.08) if ((seed + i) % 2 == 0) else ((2 - i) * 0.06)))), 2)
+            for i in range(6)
+        ]
 
     return {
         **row,
         "student_id": student_id,
+        "college_id": college_id,
+        "email": college_email,
+        "college_email": college_email,
         "branch": branch,
         "cgpa": round(raw_cgpa, 2),
         "live_backlogs": live_backlogs,
@@ -246,7 +287,7 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
 
 
 def _expand_to_thousand(base_records: list[dict[str, Any]], target_count: int = MAX_ROSTER_RECORDS) -> list[dict[str, Any]]:
-    """Expand seed or file records up to target_count (1,000) with deterministic Pod IDs."""
+    """Expand seed or file records up to target_count (1,000) with deterministic Pod IDs, College IDs, and Emails."""
     if not base_records:
         base_records = [{"student_id": f"POD-2027-{i + 1:04d}"} for i in range(50)]
 
@@ -270,8 +311,11 @@ def _expand_to_thousand(base_records: list[dict[str, Any]], target_count: int = 
         cloned = dict(template)
         cloned.pop("placement_status", None)
         cloned.pop("already_placed", None)
+        cloned.pop("college_id", None)
+        cloned.pop("email", None)
+        cloned.pop("college_email", None)
         cloned["student_id"] = candidate_id
-        cloned["cgpa"] = 0.0  # Let _normalize_roster_row vary CGPA deterministically per seed
+        cloned["cgpa"] = 0.0
         cloned["live_backlogs"] = 0
         cloned["closed_backlogs"] = 0
         cloned["projects"] = []
@@ -494,7 +538,6 @@ class PodMatchEngine:
             if not base_rows:
                 base_rows = list(self.students)
             else:
-                # Merge any explicit overrides/additions from self.students (e.g. Firestore edits)
                 overrides_by_id = {
                     str(s.get("student_id")): s
                     for s in self.students
