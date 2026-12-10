@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import importlib
 import json
 import os
 from pathlib import Path
@@ -68,7 +69,7 @@ class StudentRecordInput(BaseModel):
 
 
 def _get_firestore_db() -> Any | None:
-    """Initialize and cache Firestore client when credentials are available."""
+    """Initialize and cache Firestore client when credentials and firebase-admin are available."""
     global _firestore_client, _firestore_init_attempted
     if _firestore_client is not None:
         return _firestore_client
@@ -82,21 +83,22 @@ def _get_firestore_db() -> Any | None:
         return None
 
     try:
-        import firebase_admin
-        from firebase_admin import credentials, firestore
+        firebase_admin = importlib.import_module("firebase_admin")
+        credentials_mod = importlib.import_module("firebase_admin.credentials")
+        firestore_mod = importlib.import_module("firebase_admin.firestore")
 
         if not firebase_admin._apps:
             if raw_json:
                 if raw_json.startswith("{"):
                     cred_dict = json.loads(raw_json)
-                    cred = credentials.Certificate(cred_dict)
+                    cred = credentials_mod.Certificate(cred_dict)
                 else:
-                    cred = credentials.Certificate(raw_json)
+                    cred = credentials_mod.Certificate(raw_json)
             else:
-                cred = credentials.Certificate(cred_path)
+                cred = credentials_mod.Certificate(cred_path)
             firebase_admin.initialize_app(cred)
 
-        _firestore_client = firestore.client()
+        _firestore_client = firestore_mod.client()
         return _firestore_client
     except Exception:
         return None
@@ -150,6 +152,7 @@ def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] 
         "internships": internships,
         "skills": skills,
         "placement_status": payload.status,
+        "already_placed": payload.status != "Unplaced - Eligible",
         "honors_or_minor": existing.get("honors_or_minor"),
         "publications": existing.get("publications") or [],
         "certifications_and_workshops": existing.get("certifications_and_workshops") or [],
@@ -160,7 +163,7 @@ def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] 
 
 
 def _upsert_in_memory_student(record: dict[str, Any]) -> None:
-    """Update or insert student record in engine.students and index maps if present."""
+    """Update or insert student record in engine.students and invalidate cached roster."""
     students = engine.students
     pod_id = record["student_id"]
     replaced = False
@@ -174,6 +177,9 @@ def _upsert_in_memory_student(record: dict[str, Any]) -> None:
 
     if hasattr(engine, "students_by_id") and isinstance(engine.students_by_id, dict):
         engine.students_by_id[pod_id] = record
+
+    if hasattr(engine, "invalidate_roster_cache") and callable(engine.invalidate_roster_cache):
+        engine.invalidate_roster_cache()
 
 
 def _sync_students_with_firestore() -> None:
@@ -195,6 +201,7 @@ def _sync_students_with_firestore() -> None:
             batch.commit()
             return
 
+        changed = False
         for doc in docs:
             data = doc.to_dict() or {}
             pod_id = str(data.get("student_id") or doc.id).strip().upper()
@@ -202,6 +209,10 @@ def _sync_students_with_firestore() -> None:
                 continue
             data["student_id"] = pod_id
             _upsert_in_memory_student(data)
+            changed = True
+
+        if changed and hasattr(engine, "invalidate_roster_cache") and callable(engine.invalidate_roster_cache):
+            engine.invalidate_roster_cache()
     except Exception:
         # Keep in-memory cohort functional if Firestore read/seed encounters transient issues
         pass

@@ -175,14 +175,26 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
     projects = list(existing_projects)
     while len(projects) < target_proj_count:
         p_idx = len(projects) + 1
-        projects.append({"title": f"Capstone & Applied Project {p_idx}", "domain": branch.replace("B.Tech - ", "")})
+        projects.append({
+            "title": f"Capstone & Applied Project {p_idx}",
+            "domain": branch.replace("B.Tech - ", ""),
+            "description": f"Applied engineering implementation in {branch.replace('B.Tech - ', '')} (build #{p_idx}).",
+        })
 
     existing_internships = row.get("internships") if isinstance(row.get("internships"), list) else []
     if existing_internships:
         internships = list(existing_internships)
     elif ((seed >> 14) % 100) < 65:
         intern_count = 1 + ((seed >> 17) % 2)
-        internships = [{"role": f"Engineering Intern {i + 1}", "duration_months": 2} for i in range(intern_count)]
+        internships = [
+            {
+                "role": f"Engineering Intern {i + 1}",
+                "company_type": "Industry / R&D",
+                "duration_months": 2,
+                "summary": f"Hands-on technical internship in {branch.replace('B.Tech - ', '')}.",
+            }
+            for i in range(intern_count)
+        ]
     else:
         internships = []
 
@@ -212,6 +224,11 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
             else:
                 status = "Unplaced - Eligible"
 
+    semester_cgpa = row.get("semester_cgpa")
+    if not isinstance(semester_cgpa, list) or not semester_cgpa:
+        base_g = max(5.5, min(9.9, raw_cgpa))
+        semester_cgpa = [round(max(5.0, min(10.0, base_g + (((i - 2) * 0.08) if ((seed + i) % 2 == 0) else ((2 - i) * 0.06)))), 2) for i in range(6)]
+
     return {
         **row,
         "student_id": student_id,
@@ -223,7 +240,49 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
         "internships": internships,
         "skills": skills,
         "placement_status": status,
+        "already_placed": status != "Unplaced - Eligible",
+        "semester_cgpa": semester_cgpa,
     }
+
+
+def _expand_to_thousand(base_records: list[dict[str, Any]], target_count: int = MAX_ROSTER_RECORDS) -> list[dict[str, Any]]:
+    """Expand seed or file records up to target_count (1,000) with deterministic Pod IDs."""
+    if not base_records:
+        base_records = [{"student_id": f"POD-2027-{i + 1:04d}"} for i in range(50)]
+
+    normalized_base = [_normalize_roster_row(r, idx) for idx, r in enumerate(base_records)]
+    if len(normalized_base) >= target_count:
+        return normalized_base[:target_count]
+
+    expanded: list[dict[str, Any]] = list(normalized_base)
+    seen_ids = {str(r.get("student_id")) for r in expanded}
+    base_len = len(normalized_base)
+
+    idx = len(expanded)
+    while len(expanded) < target_count:
+        template = normalized_base[idx % base_len]
+        candidate_id = f"POD-2027-{idx + 1:04d}"
+        while candidate_id in seen_ids:
+            idx += 1
+            candidate_id = f"POD-2027-{idx + 1:04d}"
+        seen_ids.add(candidate_id)
+
+        cloned = dict(template)
+        cloned.pop("placement_status", None)
+        cloned.pop("already_placed", None)
+        cloned["student_id"] = candidate_id
+        cloned["cgpa"] = 0.0  # Let _normalize_roster_row vary CGPA deterministically per seed
+        cloned["live_backlogs"] = 0
+        cloned["closed_backlogs"] = 0
+        cloned["projects"] = []
+        cloned["internships"] = []
+        cloned["skills"] = []
+        cloned["semester_cgpa"] = []
+
+        expanded.append(_normalize_roster_row(cloned, idx))
+        idx += 1
+
+    return expanded[:target_count]
 
 
 def build_student_document(student: dict[str, Any]) -> str:
@@ -348,6 +407,7 @@ class PodMatchEngine:
         self.model_path = model_path
         self.embedding_model_name = embedding_model_name
 
+        self._seed_students: list[dict[str, Any]] | None = None
         self._students: list[dict[str, Any]] | None = None
         self._roster_students: list[dict[str, Any]] | None = None
         self._fit_artifact: dict[str, Any] | None = None
@@ -355,16 +415,31 @@ class PodMatchEngine:
         self._embedder_failed: bool = False
         self._student_embeddings: dict[str, np.ndarray] = {}
 
-    @property
-    def students(self) -> list[dict[str, Any]]:
-        if self._students is None:
+    def invalidate_roster_cache(self) -> None:
+        """Reset cached cohort/roster lists after external/Firestore updates."""
+        self._roster_students = None
+
+    def _load_seed_students(self) -> list[dict[str, Any]]:
+        if self._seed_students is None:
             if not self.students_path.exists():
-                self._students = []
+                self._seed_students = []
             else:
                 with self.students_path.open("r", encoding="utf-8") as f:
                     data = json.load(f)
-                self._students = data if isinstance(data, list) else data.get("records", [])
+                self._seed_students = data if isinstance(data, list) else data.get("records", [])
+        return self._seed_students
+
+    @property
+    def students(self) -> list[dict[str, Any]]:
+        if self._students is None:
+            seed_rows = self._load_seed_students()
+            self._students = _expand_to_thousand(seed_rows, target_count=MAX_ROSTER_RECORDS)
         return self._students
+
+    @students.setter
+    def students(self, value: list[dict[str, Any]]) -> None:
+        self._students = value
+        self._roster_students = None
 
     def _find_full_dataset_file(self) -> Path | None:
         """Find a processed dataset if present in data/processed/."""
@@ -397,6 +472,7 @@ class PodMatchEngine:
     @property
     def roster_students(self) -> list[dict[str, Any]]:
         if self._roster_students is None:
+            base_rows: list[dict[str, Any]] = []
             dataset_file = self._find_full_dataset_file()
             if dataset_file is not None and dataset_file.exists():
                 try:
@@ -410,18 +486,34 @@ class PodMatchEngine:
                         with dataset_file.open("r", encoding="utf-8") as f:
                             loaded = json.load(f)
                         rows = loaded if isinstance(loaded, list) else loaded.get("records", [])
-                    if len(rows) > len(self.students):
-                        limited_rows = rows[:MAX_ROSTER_RECORDS]
-                        self._roster_students = [
-                            _normalize_roster_row(r, idx) for idx, r in enumerate(limited_rows)
-                        ]
-                        return self._roster_students
+                    if rows:
+                        base_rows = rows[:MAX_ROSTER_RECORDS]
                 except Exception:
-                    pass
+                    base_rows = []
 
-            self._roster_students = [
-                _normalize_roster_row(s, idx) for idx, s in enumerate(self.students[:MAX_ROSTER_RECORDS])
-            ]
+            if not base_rows:
+                base_rows = list(self.students)
+            else:
+                # Merge any explicit overrides/additions from self.students (e.g. Firestore edits)
+                overrides_by_id = {
+                    str(s.get("student_id")): s
+                    for s in self.students
+                    if s.get("updated_at") or s.get("student_id") not in {
+                        str(r.get("student_id") or r.get("pod_id")) for r in base_rows
+                    }
+                }
+                merged: list[dict[str, Any]] = []
+                seen: set[str] = set()
+                for r in base_rows:
+                    sid = str(r.get("student_id") or r.get("pod_id") or "")
+                    seen.add(sid)
+                    merged.append(overrides_by_id.get(sid, r))
+                for sid, s in overrides_by_id.items():
+                    if sid not in seen:
+                        merged.append(s)
+                base_rows = merged[:MAX_ROSTER_RECORDS]
+
+            self._roster_students = _expand_to_thousand(base_rows, target_count=MAX_ROSTER_RECORDS)
         return self._roster_students
 
     @property
@@ -688,6 +780,8 @@ class PodMatchEngine:
         students = self.roster_students
         total = len(students)
         unplaced = sum(1 for s in students if s.get("placement_status") == "Unplaced - Eligible")
+        placed_standard = sum(1 for s in students if s.get("placement_status") == "Placed - Standard")
+        placed_dream = sum(1 for s in students if s.get("placement_status") == "Placed - Dream")
         mean_cgpa = round(sum(float(s["cgpa"]) for s in students) / max(1, total), 2)
         zero_bl = sum(1 for s in students if int(s["live_backlogs"]) == 0)
 
@@ -730,6 +824,8 @@ class PodMatchEngine:
             "cohort": {
                 "total_students": total,
                 "unplaced_eligible": unplaced,
+                "placed_standard": placed_standard,
+                "placed_dream": placed_dream,
                 "placed_total": total - unplaced,
                 "mean_cgpa": mean_cgpa,
                 "zero_backlog_pct": round((zero_bl / max(1, total)) * 100, 1),

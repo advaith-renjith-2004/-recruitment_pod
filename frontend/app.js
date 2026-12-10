@@ -907,6 +907,86 @@ function exportShortlist() {
   URL.revokeObjectURL(url);
 }
 
+function buildCohortPieSvg(unplaced, standard, dream) {
+  const total = Math.max(0, Number(unplaced || 0) + Number(standard || 0) + Number(dream || 0));
+  if (total === 0) {
+    return `<div style="font-size:0.8rem;color:var(--ink-muted);padding:1rem 0;">No cohort records available.</div>`;
+  }
+
+  const slices = [
+    { label: "Unplaced - Eligible", count: Number(unplaced || 0), color: "#c85a32" },
+    { label: "Placed - Standard", count: Number(standard || 0), color: "#d97706" },
+    { label: "Placed - Dream", count: Number(dream || 0), color: "#0f766e" },
+  ];
+
+  const cx = 56;
+  const cy = 56;
+  const r = 42;
+  let cumulativeAngle = -90;
+
+  const paths = slices
+    .filter((s) => s.count > 0)
+    .map((s) => {
+      const pct = s.count / total;
+      if (pct >= 0.9999) {
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${s.color}"><title>${esc(s.label)}: ${s.count} (100%)</title></circle>`;
+      }
+      const startAngle = cumulativeAngle;
+      const sweep = pct * 360;
+      const endAngle = startAngle + sweep;
+      cumulativeAngle = endAngle;
+
+      const startRad = (startAngle * Math.PI) / 180;
+      const endRad = (endAngle * Math.PI) / 180;
+      const x1 = cx + r * Math.cos(startRad);
+      const y1 = cy + r * Math.sin(startRad);
+      const x2 = cx + r * Math.cos(endRad);
+      const y2 = cy + r * Math.sin(endRad);
+      const largeArc = sweep > 180 ? 1 : 0;
+
+      const d = `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+      return `<path d="${d}" fill="${s.color}"><title>${esc(s.label)}: ${s.count} (${(pct * 100).toFixed(1)}%)</title></path>`;
+    })
+    .join("");
+
+  const placedTotal = Number(standard || 0) + Number(dream || 0);
+  const placedPct = ((placedTotal / total) * 100).toFixed(1);
+
+  const legendRows = slices
+    .map((s) => {
+      const pct = ((s.count / total) * 100).toFixed(1);
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;font-size:0.78rem;margin-bottom:0.35rem;">
+          <span style="display:inline-flex;align-items:center;gap:0.4rem;color:var(--ink-secondary);">
+            <span style="width:9px;height:9px;border-radius:50%;background:${s.color};display:inline-block;flex-shrink:0;"></span>
+            <span>${esc(s.label)}</span>
+          </span>
+          <span class="mono" style="font-weight:600;color:var(--ink-primary);">${s.count} <span style="color:var(--ink-muted);font-weight:400;">(${pct}%)</span></span>
+        </div>
+      `;
+    })
+    .join("");
+
+  return `
+    <div style="margin-top:0.85rem;padding-top:0.75rem;border-top:1px solid var(--border-subtle);display:grid;grid-template-columns:116px 1fr;gap:0.9rem;align-items:center;">
+      <div style="position:relative;width:112px;height:112px;margin:0 auto;">
+        <svg viewBox="0 0 112 112" width="112" height="112" role="img" aria-label="Cohort Placement Status Pie Chart">
+          ${paths}
+          <circle cx="${cx}" cy="${cy}" r="22" fill="var(--surface-card, #ffffff)" />
+          <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink-primary, #1f2937)">${placedPct}%</text>
+          <text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="7.5" fill="var(--ink-muted, #6b7280)">Placed</text>
+        </svg>
+      </div>
+      <div>
+        <div style="font-size:0.74rem;font-weight:700;color:var(--ink-secondary);margin-bottom:0.4rem;">
+          Placement Distribution (${total} Profiles)
+        </div>
+        ${legendRows}
+      </div>
+    </div>
+  `;
+}
+
 async function loadAdminAudit() {
   const res = await fetch("/api/admin/audit");
   if (!res.ok) {
@@ -915,18 +995,44 @@ async function loadAdminAudit() {
   const data = await res.json();
   state.auditData = data;
 
-  const cohort = data.cohort;
+  const cohort = data.cohort || {};
+  const roster = data.roster || [];
+  const totalStudents = Number(cohort.total_students ?? roster.length ?? 0);
+  const unplacedCount = Number(
+    cohort.unplaced_eligible ??
+    roster.filter((s) => String(s.placement_status || "").toLowerCase().includes("unplaced")).length
+  );
+  const standardCount = Number(
+    cohort.placed_standard ??
+    roster.filter((s) => s.placement_status === "Placed - Standard").length
+  );
+  const dreamCount = Number(
+    cohort.placed_dream ??
+    roster.filter((s) => s.placement_status === "Placed - Dream").length
+  );
+
   const batchBadge = document.getElementById("auditBatchBadge");
   if (batchBadge) {
-    batchBadge.textContent = `${cohort.total_students} Anonymized Profiles`;
+    batchBadge.textContent = `${totalStudents} Anonymized Profiles`;
   }
 
   document.getElementById("cohortKpiGrid").innerHTML = `
-    <div class="kpi-tile"><div class="kpi-val">${cohort.total_students}</div><div class="kpi-lbl">Total Profiles</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${cohort.unplaced_eligible}</div><div class="kpi-lbl">Unplaced Eligible</div></div>
+    <div class="kpi-tile"><div class="kpi-val">${totalStudents}</div><div class="kpi-lbl">Total Profiles</div></div>
+    <div class="kpi-tile"><div class="kpi-val">${unplacedCount}</div><div class="kpi-lbl">Unplaced Eligible</div></div>
     <div class="kpi-tile"><div class="kpi-val">${Number(cohort.mean_cgpa || 0).toFixed(2)}</div><div class="kpi-lbl">Mean CGPA</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${cohort.zero_backlog_pct}%</div><div class="kpi-lbl">Zero Live BL</div></div>
+    <div class="kpi-tile"><div class="kpi-val">${cohort.zero_backlog_pct ?? 0}%</div><div class="kpi-lbl">Zero Live BL</div></div>
   `;
+
+  const cohortCard = document.getElementById("cohortKpiGrid")?.closest(".panel-card");
+  if (cohortCard) {
+    const existingChart = document.getElementById("cohortPieChartWrap");
+    if (existingChart) existingChart.remove();
+
+    const chartDiv = document.createElement("div");
+    chartDiv.id = "cohortPieChartWrap";
+    chartDiv.innerHTML = buildCohortPieSvg(unplacedCount, standardCount, dreamCount);
+    cohortCard.appendChild(chartDiv);
+  }
 
   document.getElementById("branchAuditBars").innerHTML = (data.branch_breakdown || [])
     .map((b) => {
