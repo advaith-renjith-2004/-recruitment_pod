@@ -7,3 +7,6 @@ data/processed/*.csv
 .DS_Store
 Thumbs.db
 .aider*
+
+firebase-service-account.json
+*firebase-adminsdk*.json
