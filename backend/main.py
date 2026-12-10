@@ -3,26 +3,215 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+import json
+import os
 from pathlib import Path
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field, field_validator
 
 from backend.matcher import PodMatchEngine
 from backend.schemas import MatchRequest, MatchResponse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
+FIRESTORE_COLLECTION = "students"
 
 engine = PodMatchEngine()
+_firestore_client: Any | None = None
+_firestore_init_attempted = False
+
+
+class StudentRecordInput(BaseModel):
+    pod_id: str = Field(..., min_length=2, max_length=64)
+    branch: str = Field(..., min_length=2, max_length=120)
+    cgpa: float = Field(..., ge=0.0, le=10.0)
+    live_backlogs: int = Field(0, ge=0, le=30)
+    closed_backlogs: int = Field(0, ge=0, le=50)
+    projects_count: int = Field(0, ge=0, le=50)
+    internships_count: int = Field(0, ge=0, le=30)
+    top_skills: list[str] = Field(default_factory=list)
+    status: Literal["Unplaced - Eligible", "Placed - Standard", "Placed - Dream"] = "Unplaced - Eligible"
+    updated_by: str | None = Field(default=None, max_length=120)
+
+    @field_validator("pod_id")
+    @classmethod
+    def normalize_pod_id(cls, value: str) -> str:
+        cleaned = value.strip().upper()
+        if not cleaned:
+            raise ValueError("Pod ID cannot be empty")
+        return cleaned
+
+    @field_validator("branch")
+    @classmethod
+    def normalize_branch(cls, value: str) -> str:
+        cleaned = value.strip()
+        if cleaned.startswith("B.Tech - "):
+            cleaned = cleaned.replace("B.Tech - ", "", 1).strip()
+        return cleaned
+
+    @field_validator("top_skills", mode="before")
+    @classmethod
+    def parse_skills(cls, value: Any) -> list[str]:
+        if isinstance(value, str):
+            items = [part.strip() for part in value.split(",")]
+        elif isinstance(value, list):
+            items = [str(part).strip() for part in value]
+        else:
+            items = []
+        return [item for item in items if item]
+
+
+def _get_firestore_db() -> Any | None:
+    """Initialize and cache Firestore client when credentials are available."""
+    global _firestore_client, _firestore_init_attempted
+    if _firestore_client is not None:
+        return _firestore_client
+    if _firestore_init_attempted:
+        return None
+    _firestore_init_attempted = True
+
+    raw_json = (os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON") or "").strip()
+    cred_path = (os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or "").strip()
+    if not raw_json and not cred_path:
+        return None
+
+    try:
+        import firebase_admin
+        from firebase_admin import credentials, firestore
+
+        if not firebase_admin._apps:
+            if raw_json:
+                if raw_json.startswith("{"):
+                    cred_dict = json.loads(raw_json)
+                    cred = credentials.Certificate(cred_dict)
+                else:
+                    cred = credentials.Certificate(raw_json)
+            else:
+                cred = credentials.Certificate(cred_path)
+            firebase_admin.initialize_app(cred)
+
+        _firestore_client = firestore.client()
+        return _firestore_client
+    except Exception:
+        return None
+
+
+def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Convert form/API payload into Podex's student dictionary schema."""
+    existing = existing or {}
+
+    projects = list(existing.get("projects") or [])
+    while len(projects) < payload.projects_count:
+        idx = len(projects) + 1
+        projects.append(
+            {
+                "title": f"Academic / Capstone Project #{idx}",
+                "domain": payload.branch,
+                "description": f"Built using {', '.join(payload.top_skills[:4]) or 'core engineering stack'}.",
+            }
+        )
+    if len(projects) > payload.projects_count:
+        projects = projects[: payload.projects_count]
+
+    internships = list(existing.get("internships") or [])
+    while len(internships) < payload.internships_count:
+        idx = len(internships) + 1
+        internships.append(
+            {
+                "role": f"Engineering Intern #{idx}",
+                "company_type": "Industry / R&D",
+                "duration_months": 2,
+                "summary": f"Applied {', '.join(payload.top_skills[:3]) or 'domain skills'} in {payload.branch}.",
+            }
+        )
+    if len(internships) > payload.internships_count:
+        internships = internships[: payload.internships_count]
+
+    semester_cgpa = existing.get("semester_cgpa")
+    if not isinstance(semester_cgpa, list) or not semester_cgpa:
+        semester_cgpa = [round(max(5.0, min(10.0, payload.cgpa)), 2)] * 6
+
+    skills = payload.top_skills or list(existing.get("skills") or [])
+
+    return {
+        **existing,
+        "student_id": payload.pod_id,
+        "branch": payload.branch,
+        "cgpa": round(float(payload.cgpa), 2),
+        "live_backlogs": int(payload.live_backlogs),
+        "closed_backlogs": int(payload.closed_backlogs),
+        "projects": projects,
+        "internships": internships,
+        "skills": skills,
+        "placement_status": payload.status,
+        "honors_or_minor": existing.get("honors_or_minor"),
+        "publications": existing.get("publications") or [],
+        "certifications_and_workshops": existing.get("certifications_and_workshops") or [],
+        "semester_cgpa": semester_cgpa,
+        "updated_by": payload.updated_by or existing.get("updated_by") or "cgpu@mbcet.ac.in",
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def _upsert_in_memory_student(record: dict[str, Any]) -> None:
+    """Update or insert student record in engine.students and index maps if present."""
+    students = engine.students
+    pod_id = record["student_id"]
+    replaced = False
+    for i, item in enumerate(students):
+        if item.get("student_id") == pod_id:
+            students[i] = {**item, **record}
+            replaced = True
+            break
+    if not replaced:
+        students.append(record)
+
+    if hasattr(engine, "students_by_id") and isinstance(engine.students_by_id, dict):
+        engine.students_by_id[pod_id] = record
+
+
+def _sync_students_with_firestore() -> None:
+    """Sync student cohort from Firestore if connected; seed empty collection on first run."""
+    db = _get_firestore_db()
+    if db is None:
+        return
+
+    try:
+        docs = list(db.collection(FIRESTORE_COLLECTION).stream())
+        if not docs and engine.students:
+            batch = db.batch()
+            for student in engine.students:
+                sid = str(student.get("student_id") or "").strip()
+                if not sid:
+                    continue
+                ref = db.collection(FIRESTORE_COLLECTION).document(sid)
+                batch.set(ref, student, merge=True)
+            batch.commit()
+            return
+
+        for doc in docs:
+            data = doc.to_dict() or {}
+            pod_id = str(data.get("student_id") or doc.id).strip().upper()
+            if not pod_id:
+                continue
+            data["student_id"] = pod_id
+            _upsert_in_memory_student(data)
+    except Exception:
+        # Keep in-memory cohort functional if Firestore read/seed encounters transient issues
+        pass
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     _ = engine.students
     _ = engine.fit_artifact
+    _sync_students_with_firestore()
     try:
         engine.ensure_ollama_running()
     except Exception:
@@ -90,6 +279,7 @@ def health_check() -> dict[str, object]:
     return {
         "status": "ok",
         "student_count": len(engine.students),
+        "firestore_connected": _get_firestore_db() is not None,
         "model_loaded": engine.model_path.exists(),
         "ollama_available": ollama_model is not None,
         "ollama_model": ollama_model,
@@ -98,18 +288,20 @@ def health_check() -> dict[str, object]:
 
 @app.get("/api/metadata")
 def get_metadata() -> dict[str, object]:
+    _sync_students_with_firestore()
     branches = sorted({s["branch"] for s in engine.students})
     cgpas = [float(s["cgpa"]) for s in engine.students]
     return {
         "branches": branches,
-        "min_cgpa": min(cgpas),
-        "max_cgpa": max(cgpas),
+        "min_cgpa": min(cgpas) if cgpas else 0.0,
+        "max_cgpa": max(cgpas) if cgpas else 10.0,
         "total_students": len(engine.students),
     }
 
 
 @app.post("/api/match", response_model=MatchResponse)
 def match_candidates(req: MatchRequest) -> dict[str, object]:
+    _sync_students_with_firestore()
     return engine.match_candidates(
         job_description=req.job_description,
         min_cgpa=req.min_cgpa,
@@ -121,4 +313,34 @@ def match_candidates(req: MatchRequest) -> dict[str, object]:
 
 @app.get("/api/admin/audit")
 def admin_audit() -> dict[str, object]:
+    _sync_students_with_firestore()
     return engine.get_admin_audit()
+
+
+@app.post("/api/admin/students")
+def upsert_student(payload: StudentRecordInput) -> dict[str, object]:
+    _sync_students_with_firestore()
+    existing = next(
+        (s for s in engine.students if str(s.get("student_id", "")).upper() == payload.pod_id),
+        None,
+    )
+    record = _build_student_record(payload, existing=existing)
+
+    db = _get_firestore_db()
+    if db is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Firestore is not configured. Set FIREBASE_SERVICE_ACCOUNT_JSON or GOOGLE_APPLICATION_CREDENTIALS.",
+        )
+
+    try:
+        db.collection(FIRESTORE_COLLECTION).document(payload.pod_id).set(record, merge=True)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to write to Firestore: {exc}") from exc
+
+    _upsert_in_memory_student(record)
+    return {
+        "status": "saved",
+        "student_id": payload.pod_id,
+        "student": record,
+    }

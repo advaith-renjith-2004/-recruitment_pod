@@ -64,8 +64,8 @@
       <!-- Placement Cell / CGPU Login Panel -->
       <form id="loginFormPlacement" class="login-form hidden" data-role-panel="placement">
         <div class="login-role-note">
-          <strong>CGPU Coordinator Access:</strong> View cohort placement readiness, ML fit scoring metrics, branch
-          pools, and bias-free governance audits.
+          <strong>CGPU Coordinator Access:</strong> Manage cohort student records, update placement statuses, and audit
+          branch readiness and bias-free compliance.
         </div>
         <label class="login-label" for="placementEmailInput">MBCET CGPU Email / Staff ID</label>
         <input id="placementEmailInput" class="login-input" type="text" placeholder="cgpu@mbcet.ac.in"
@@ -84,8 +84,8 @@
       <!-- College Administration Login Panel -->
       <form id="loginFormAdmin" class="login-form hidden" data-role-panel="admin">
         <div class="login-role-note">
-          <strong>Institutional Governance Access:</strong> Executive oversight of batch placement analytics, branch
-          metrics, and PII-stripped compliance audits.
+          <strong>Institutional Governance Access:</strong> Executive oversight of batch placement analytics, student
+          pod entries, and PII-stripped compliance audits.
         </div>
         <label class="login-label" for="adminEmailInput">Administration Email / Official ID</label>
         <input id="adminEmailInput" class="login-input" type="text" placeholder="admin@mbcet.ac.in"
@@ -309,12 +309,114 @@
             <div class="metric-grid" id="cohortKpiGrid"></div>
           </div>
 
-          <div class="panel-card">
+          <!-- STUDENT POD ENTRY / UPDATE FORM (CGPU & ADMINISTRATION) -->
+          <div class="panel-card" id="studentEntryCard">
             <div class="panel-title">
-              <span>Tabular ML Fit Scorer</span>
-              <span class="honors-tag mono" id="modelAlgoBadge">RandomForestClassifier</span>
+              <span>Student Pod Entry &amp; Record Update</span>
+              <span class="branch-tag mono">Firestore Sync</span>
             </div>
-            <div class="metric-grid" id="modelMetricsGrid"></div>
+
+            <form id="studentEntryForm"
+              style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem 0.75rem; align-items: end;">
+              <div>
+                <label for="entryPodId"
+                  style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 0.25rem;">
+                  Pod ID
+                </label>
+                <input id="entryPodId" name="pod_id" class="select-input mono" type="text"
+                  placeholder="e.g., POD-2027-051" required style="width: 100%;" />
+              </div>
+
+              <div>
+                <label for="entryBranch"
+                  style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 0.25rem;">
+                  Branch
+                </label>
+                <select id="entryBranch" name="branch" class="select-input" required style="width: 100%;">
+                  <option value="Civil Engineering">Civil Engineering</option>
+                  <option value="Computer Science and Engineering">Computer Science and Engineering</option>
+                  <option value="Computer Science and Engineering (Artificial Intelligence)">CSE (Artificial
+                    Intelligence)</option>
+                  <option value="Electrical and Computer Engineering" selected>Electrical and Computer Engineering
+                  </option>
+                  <option value="Electrical and Electronics Engineering">Electrical and Electronics Engineering</option>
+                  <option value="Electronics and Communication Engineering">Electronics and Communication Engineering
+                  </option>
+                  <option value="Mechanical Engineering">Mechanical Engineering</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="entryCgpa"
+                  style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 0.25rem;">
+                  CGPA
+                </label>
+                <input id="entryCgpa" name="cgpa" class="select-input mono" type="number" min="0" max="10" step="0.01"
+                  placeholder="8.45" required style="width: 100%;" />
+              </div>
+
+              <div>
+                <label
+                  style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 0.25rem;">
+                  Live / Closed BL
+                </label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+                  <input id="entryLiveBl" name="live_backlogs" class="select-input mono" type="number" min="0" max="20"
+                    value="0" placeholder="Live" title="Live Backlogs" required style="width: 100%;" />
+                  <input id="entryClosedBl" name="closed_backlogs" class="select-input mono" type="number" min="0"
+                    max="30" value="0" placeholder="Closed" title="Closed Backlogs" required style="width: 100%;" />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 0.25rem;">
+                  Projects / Internships
+                </label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem;">
+                  <input id="entryProjects" name="projects_count" class="select-input mono" type="number" min="0"
+                    max="30" value="2" placeholder="Proj" title="Projects Count" required style="width: 100%;" />
+                  <input id="entryInternships" name="internships_count" class="select-input mono" type="number" min="0"
+                    max="20" value="1" placeholder="Intern" title="Internships Count" required style="width: 100%;" />
+                </div>
+              </div>
+
+              <div>
+                <label for="entryStatus"
+                  style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 0.25rem;">
+                  Status
+                </label>
+                <select id="entryStatus" name="status" class="select-input" required style="width: 100%;">
+                  <option value="Unplaced - Eligible" selected>Unplaced - Eligible</option>
+                  <option value="Placed - Standard">Placed - Standard</option>
+                  <option value="Placed - Dream">Placed - Dream</option>
+                </select>
+              </div>
+
+              <div style="grid-column: 1 / -1;">
+                <label for="entrySkills"
+                  style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--ink-secondary); margin-bottom: 0.25rem;">
+                  Top Skills (comma-separated)
+                </label>
+                <input id="entrySkills" name="top_skills" class="select-input" type="text"
+                  placeholder="Python, FastAPI, ESP32, Machine Learning" required style="width: 100%;" />
+              </div>
+
+              <div
+                style="grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 0.15rem;">
+                <span id="studentEntryFeedback" style="font-size: 0.78rem; color: var(--ink-muted);">
+                  Entering an existing Pod ID updates that student in Firestore.
+                </span>
+                <div style="display: flex; gap: 0.5rem;">
+                  <button type="reset" class="btn-outline"
+                    style="padding: 0.45rem 0.85rem; font-size: 0.82rem;">Clear</button>
+                  <button type="submit" id="saveStudentBtn" class="btn-primary"
+                    style="padding: 0.45rem 1rem; font-size: 0.82rem;">
+                    Save to Database
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
 

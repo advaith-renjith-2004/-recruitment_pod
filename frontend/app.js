@@ -105,7 +105,17 @@ function esc(val) {
 }
 
 function shortBranch(branch) {
-  return branch.replace("B.Tech - ", "");
+  return String(branch || "").replace("B.Tech - ", "");
+}
+
+function normalizeBranchForInput(branch) {
+  const clean = shortBranch(branch).trim();
+  const select = document.getElementById("entryBranch");
+  if (!select) return clean;
+  const match = [...select.options].find(
+    (opt) => opt.value === clean || opt.value === branch
+  );
+  return match ? match.value : clean;
 }
 
 function getInitials(name) {
@@ -479,6 +489,130 @@ function bindPortalControls() {
 
   document.getElementById("rosterSearchInput").addEventListener("input", renderRosterTable);
   document.getElementById("rosterStatusFilter").addEventListener("change", renderRosterTable);
+
+  const entryForm = document.getElementById("studentEntryForm");
+  if (entryForm) {
+    entryForm.addEventListener("submit", handleStudentEntrySubmit);
+    entryForm.addEventListener("reset", () => {
+      const feedback = document.getElementById("studentEntryFeedback");
+      if (feedback) {
+        feedback.style.color = "var(--ink-muted)";
+        feedback.textContent = "Entering an existing Pod ID updates that student in Firestore.";
+      }
+    });
+  }
+}
+
+function populateStudentEntryForm(student) {
+  if (!student) return;
+  const podIdEl = document.getElementById("entryPodId");
+  const branchEl = document.getElementById("entryBranch");
+  const cgpaEl = document.getElementById("entryCgpa");
+  const liveBlEl = document.getElementById("entryLiveBl");
+  const closedBlEl = document.getElementById("entryClosedBl");
+  const projEl = document.getElementById("entryProjects");
+  const internEl = document.getElementById("entryInternships");
+  const skillsEl = document.getElementById("entrySkills");
+  const statusEl = document.getElementById("entryStatus");
+  const feedbackEl = document.getElementById("studentEntryFeedback");
+
+  if (podIdEl) podIdEl.value = student.student_id || "";
+  if (branchEl) branchEl.value = normalizeBranchForInput(student.branch);
+  if (cgpaEl) cgpaEl.value = Number(student.cgpa ?? 0).toFixed(2);
+  if (liveBlEl) liveBlEl.value = Number(student.live_backlogs ?? 0);
+  if (closedBlEl) closedBlEl.value = Number(student.closed_backlogs ?? 0);
+  if (projEl) projEl.value = Array.isArray(student.projects) ? student.projects.length : Number(student.projects_count ?? 0);
+  if (internEl) internEl.value = Array.isArray(student.internships) ? student.internships.length : Number(student.internships_count ?? 0);
+  if (skillsEl) skillsEl.value = Array.isArray(student.skills) ? student.skills.join(", ") : String(student.top_skills || "");
+  if (statusEl && student.placement_status) statusEl.value = student.placement_status;
+
+  if (feedbackEl) {
+    feedbackEl.style.color = "var(--ink-secondary)";
+    feedbackEl.textContent = `Loaded ${student.student_id} for editing. Click "Save to Database" to update Firestore.`;
+  }
+  document.getElementById("studentEntryCard")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function handleStudentEntrySubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById("saveStudentBtn");
+  const feedback = document.getElementById("studentEntryFeedback");
+
+  const podId = document.getElementById("entryPodId").value.trim().toUpperCase();
+  const branch = document.getElementById("entryBranch").value.trim();
+  const cgpa = Number(document.getElementById("entryCgpa").value);
+  const liveBacklogs = Number(document.getElementById("entryLiveBl").value);
+  const closedBacklogs = Number(document.getElementById("entryClosedBl").value);
+  const projectsCount = Number(document.getElementById("entryProjects").value);
+  const internshipsCount = Number(document.getElementById("entryInternships").value);
+  const topSkills = document
+    .getElementById("entrySkills")
+    .value.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const status = document.getElementById("entryStatus").value.trim();
+
+  if (!podId || Number.isNaN(cgpa) || cgpa < 0 || cgpa > 10 || !topSkills.length) {
+    if (feedback) {
+      feedback.style.color = "#b91c1c";
+      feedback.textContent = "Please provide a valid Pod ID, CGPA (0–10), and at least one skill.";
+    }
+    return;
+  }
+
+  const payload = {
+    pod_id: podId,
+    branch,
+    cgpa,
+    live_backlogs: liveBacklogs,
+    closed_backlogs: closedBacklogs,
+    projects_count: projectsCount,
+    internships_count: internshipsCount,
+    top_skills: topSkills,
+    status,
+    updated_by: state.session?.email || "cgpu@mbcet.ac.in",
+  };
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+  }
+  if (feedback) {
+    feedback.style.color = "var(--ink-muted)";
+    feedback.textContent = `Saving ${podId} to Firestore...`;
+  }
+
+  try {
+    const res = await fetch("/api/admin/students", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Failed to save record (${res.status})`);
+    }
+    const saved = await res.json();
+
+    state.auditData = null;
+    await loadAdminAudit();
+    await runSearch();
+
+    if (feedback) {
+      feedback.style.color = "#0f766e";
+      feedback.textContent = `Saved ${saved.student_id || podId} (${status}) to Firestore database.`;
+    }
+  } catch (err) {
+    if (feedback) {
+      feedback.style.color = "#b91c1c";
+      feedback.textContent = err.message || "Error saving student record to database.";
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Save to Database";
+    }
+  }
 }
 
 async function loadHealth() {
@@ -782,22 +916,16 @@ async function loadAdminAudit() {
   state.auditData = data;
 
   const cohort = data.cohort;
+  const batchBadge = document.getElementById("auditBatchBadge");
+  if (batchBadge) {
+    batchBadge.textContent = `${cohort.total_students} Anonymized Profiles`;
+  }
+
   document.getElementById("cohortKpiGrid").innerHTML = `
     <div class="kpi-tile"><div class="kpi-val">${cohort.total_students}</div><div class="kpi-lbl">Total Profiles</div></div>
     <div class="kpi-tile"><div class="kpi-val">${cohort.unplaced_eligible}</div><div class="kpi-lbl">Unplaced Eligible</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${cohort.mean_cgpa.toFixed(2)}</div><div class="kpi-lbl">Mean CGPA</div></div>
+    <div class="kpi-tile"><div class="kpi-val">${Number(cohort.mean_cgpa || 0).toFixed(2)}</div><div class="kpi-lbl">Mean CGPA</div></div>
     <div class="kpi-tile"><div class="kpi-val">${cohort.zero_backlog_pct}%</div><div class="kpi-lbl">Zero Live BL</div></div>
-  `;
-
-  const m = data.model_metrics || {};
-  const metrics = m.metrics || {};
-  document.getElementById("modelAlgoBadge").textContent = m.model_type || "RandomForestClassifier";
-  document.getElementById("modelMetricsGrid").innerHTML = `
-    <div class="kpi-tile"><div class="kpi-val">${((metrics.accuracy || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">Accuracy</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${((metrics.precision || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">Precision</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${((metrics.recall || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">Recall</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${((metrics.f1 || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">F1 Score</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${((metrics.roc_auc || 0) * 100).toFixed(1)}%</div><div class="kpi-lbl">ROC-AUC</div></div>
   `;
 
   document.getElementById("branchAuditBars").innerHTML = (data.branch_breakdown || [])
@@ -828,7 +956,7 @@ async function loadAdminAudit() {
       .map(
         (ds) => `
         <div style="margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border-subtle);">
-          <div><strong>${esc(ds.processed_file)}</strong> (${ds.cleaned_rows.toLocaleString()} cleaned rows)</div>
+          <div><strong>${esc(ds.processed_file)}</strong> (${Number(ds.cleaned_rows || 0).toLocaleString()} cleaned rows)</div>
           <div style="margin-top: 0.4rem; font-size: 0.78rem; font-weight: 700;">Kept Academic / Merit Features:</div>
           <div class="audit-pill-wrap">${(ds.kept_merit_columns || []).map((c) => `<span class="pill-kept">${esc(c)}</span>`).join("")}</div>
           <div style="margin-top: 0.5rem; font-size: 0.78rem; font-weight: 700;">Dropped Sensitive / Non-Merit Columns:</div>
@@ -846,29 +974,41 @@ function renderRosterTable() {
   if (!state.auditData) return;
   const query = document.getElementById("rosterSearchInput").value.trim().toLowerCase();
   const statusFilter = document.getElementById("rosterStatusFilter").value;
+  const roster = state.auditData.roster || [];
 
-  const rows = (state.auditData.roster || []).filter((s) => {
+  const rows = roster.filter((s) => {
     if (statusFilter !== "ALL" && s.placement_status !== statusFilter) return false;
     if (!query) return true;
     const hay = `${s.student_id} ${s.branch} ${(s.skills || []).join(" ")}`.toLowerCase();
     return hay.includes(query);
   });
 
-  document.getElementById("rosterTableBody").innerHTML = rows
+  const tbody = document.getElementById("rosterTableBody");
+  tbody.innerHTML = rows
     .map(
       (s) => `
-      <tr>
+      <tr data-edit-pod="${esc(s.student_id)}" style="cursor: pointer;" title="Click to load ${esc(s.student_id)} into form">
         <td class="mono"><strong>${esc(s.student_id)}</strong></td>
         <td>${esc(shortBranch(s.branch))}</td>
-        <td class="mono">${s.cgpa.toFixed(2)}</td>
-        <td class="mono">${s.live_backlogs} / ${s.closed_backlogs}</td>
-        <td class="mono">${s.projects.length}P / ${s.internships.length}I</td>
+        <td class="mono">${Number(s.cgpa || 0).toFixed(2)}</td>
+        <td class="mono">${s.live_backlogs ?? 0} / ${s.closed_backlogs ?? 0}</td>
+        <td class="mono">${(s.projects || []).length}P / ${(s.internships || []).length}I</td>
         <td>${(s.skills || []).slice(0, 4).map(esc).join(", ")}</td>
         <td><span class="${s.placement_status === "Unplaced - Eligible" ? "badge-unplaced" : "badge-placed"}">${esc(s.placement_status)}</span></td>
       </tr>
     `
     )
     .join("");
+
+  tbody.querySelectorAll("[data-edit-pod]").forEach((tr) => {
+    tr.addEventListener("click", () => {
+      const podId = tr.dataset.editPod;
+      const student = roster.find((item) => item.student_id === podId);
+      if (student) {
+        populateStudentEntryForm(student);
+      }
+    });
+  });
 }
 
 window.addEventListener("DOMContentLoaded", initApp);
