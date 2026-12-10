@@ -1,22 +1,23 @@
-# Pod-Match AI
+# Podex
 
-A local reverse-recruitment portal built for college placement cells (modeled around MBCET's Pod.ai setup). Instead of making recruiters manually dig through hundreds of PDFs or filter solely by CGPA, they can type what kind of engineer they're looking for, set hard eligibility cutoffs, and get a ranked shortlist of anonymized unplaced students with short explanations for the top 5.
+A bias-free reverse-recruitment and candidate discovery portal built for college placement cells (modeled around MBCET's Career Guidance & Placement Unit workflow). Instead of making recruiters dig through hundreds of resumes or filter solely by CGPA, they can describe the engineer they need, set hard eligibility cutoffs, and get a ranked shortlist of anonymized unplaced students—complete with role-based access, PWA support, and top-5 fit explanations.
 
-## How it works
+## What's Inside
 
-- **Eligibility first:** Filters out already-placed students and applies strict cutoffs on minimum CGPA, live backlogs, and allowed branches before any ranking runs.
-- **Hybrid ranking (60/40):** Combines `all-MiniLM-L6-v2` cosine similarity over each student's projects, internships, skills, and publications (60%) with a `RandomForestClassifier` trained on merit-only Kaggle placement data (40%).
-- **Bias checks:** `data/fetch_data.py` pulls the Kaggle datasets and strips demographic/sensitive columns (`age`, `gender`, `university_tier`, `iq`, IDs) before training. Student profiles in `data/mock_pod_students.json` use anonymized `POD-2027-XXX` IDs with zero personal details.
-- **Local explanations:** Uses Ollama (`llama3.2`) to summarize why the top 5 candidates fit the job prompt, and falls back to a rule-based summary if Ollama isn't running locally.
-- **Admin Audit tab:** Shows cohort stats, branch-wise placement counts, model metrics (`models/metrics.json`), dropped vs. kept dataset columns, and a searchable student roster.
+- **Role-Based Portal & PWA:** Supports separate login views for Company Recruiters, Placement Cell Coordinators (CGPU), and College Administration, packaged as an installable Progressive Web App (`manifest.json` + `sw.js`).
+- **Eligibility First:** Filters out already-placed students and enforces strict cutoffs on minimum CGPA, live backlogs, and allowed branches across all seven B.Tech streams before ranking begins.
+- **Hybrid Ranking (60/40):** Combines semantic similarity over projects, internships, skills, and publications (60%, using `all-MiniLM-L6-v2` locally with a lightweight lexical fallback in serverless environments) with a merit-trained `RandomForestClassifier` (40%).
+- **Bias & Privacy Checks:** Strips demographic and sensitive columns (`age`, `gender`, `university_tier`, `iq`, personal IDs) during data preparation and keeps candidate profiles anonymized (`POD-2027-XXXX`).
+- **Top-5 Fit Explanations:** Uses local Ollama (`llama3.2`) when running locally and automatically switches to a rule-based summary on cloud/serverless deployments.
+- **Placement Cell Audit View:** Displays cohort stats (capped at 1,000 roster records for fast loading), branch-wise placement breakdowns, model metrics (`models/metrics.json`), kept vs. dropped columns, and a searchable student roster.
 
-## Setup & Run
+## Local Setup & Run
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
 
-# Generate 50 anonymized B.Tech student profiles
+# Generate anonymized B.Tech student profiles
 .\.venv\Scripts\python data\generate_mock_pod.py
 
 # Download & clean the Kaggle training datasets
@@ -28,8 +29,5 @@ python -m venv .venv
 # Run tests
 .\.venv\Scripts\pytest -v
 
-# Start the portal
+# Start the portal locally
 .\.venv\Scripts\uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
-
-Open `http://127.0.0.1:8000` in your browser. If you have Ollama installed locally with `llama3.2` pulled (`ollama pull llama3.2`), the top-5 explanations will use it automatically; otherwise the built-in fallback handles them.
