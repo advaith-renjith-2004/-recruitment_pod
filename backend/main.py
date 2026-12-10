@@ -76,6 +76,14 @@ def serve_manifest() -> FileResponse:
     return FileResponse(manifest_file, media_type="application/manifest+json")
 
 
+@app.get("/favicon.png", include_in_schema=False)
+def serve_favicon() -> FileResponse:
+    favicon_file = FRONTEND_DIR / "favicon.png"
+    if not favicon_file.exists():
+        raise HTTPException(status_code=404, detail="Favicon not found")
+    return FileResponse(favicon_file, media_type="image/png")
+
+
 @app.get("/api/health")
 def health_check() -> dict[str, object]:
     ollama_model = engine.resolve_ollama_model(timeout=1.0)
