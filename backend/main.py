@@ -23,10 +23,35 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 FIRESTORE_COLLECTION = "students"
 
+# Replace these placeholder values with your actual Firebase service account JSON fields.
+# Rotate/delete this key in Firebase Console after testing.
+HARDCODED_SERVICE_ACCOUNT_INFO: dict[str, Any] = {
+    "type": "service_account",
+    "project_id": "recruitment-pod",
+    "private_key_id": "PASTE_PRIVATE_KEY_ID",
+    "private_key": "-----BEGIN PRIVATE KEY-----\nPASTE_PRIVATE_KEY_HERE\n-----END PRIVATE KEY-----\n",
+    "client_email": "firebase-adminsdk-fbsvc@recruitment-pod.iam.gserviceaccount.com",
+    "client_id": "PASTE_CLIENT_ID",
+    "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+    "token_uri": "https://oauth2.googleapis.com/token",
+    "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+    "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40recruitment-pod.iam.gserviceaccount.com",
+}
+
 engine = PodMatchEngine()
 _firestore_client: Any | None = None
 _firestore_init_attempted = False
 _firestore_last_error: str | None = None
+
+
+def _has_valid_hardcoded_creds() -> bool:
+    pk = str(HARDCODED_SERVICE_ACCOUNT_INFO.get("private_key") or "").strip()
+    return (
+        bool(HARDCODED_SERVICE_ACCOUNT_INFO.get("project_id"))
+        and bool(HARDCODED_SERVICE_ACCOUNT_INFO.get("client_email"))
+        and "BEGIN PRIVATE KEY" in pk
+        and "PASTE_PRIVATE_KEY_HERE" not in pk
+    )
 
 
 class StudentRecordInput(BaseModel):
@@ -80,7 +105,7 @@ class StudentRecordInput(BaseModel):
 
 
 def _get_firestore_db() -> Any | None:
-    """Initialize and cache Firestore client when credentials and firebase-admin are available."""
+    """Initialize and cache Firestore client using hardcoded credentials or env/local fallbacks."""
     global _firestore_client, _firestore_init_attempted, _firestore_last_error
     if _firestore_client is not None:
         return _firestore_client
@@ -98,7 +123,11 @@ def _get_firestore_db() -> Any | None:
         firestore_mod = importlib.import_module("firebase_admin.firestore")
 
         if not firebase_admin._apps:
-            if raw_json:
+            if _has_valid_hardcoded_creds():
+                cred_dict = dict(HARDCODED_SERVICE_ACCOUNT_INFO)
+                cred_dict["private_key"] = str(cred_dict["private_key"]).replace("\\n", "\n")
+                cred = credentials_mod.Certificate(cred_dict)
+            elif raw_json:
                 if raw_json.startswith("{"):
                     cred_dict = json.loads(raw_json)
                     if cred_dict.get("private_key"):
@@ -111,9 +140,7 @@ def _get_firestore_db() -> Any | None:
             elif local_json_path.exists():
                 cred = credentials_mod.Certificate(str(local_json_path))
             else:
-                _firestore_last_error = (
-                    "No FIREBASE_SERVICE_ACCOUNT_JSON, GOOGLE_APPLICATION_CREDENTIALS, or local JSON file found."
-                )
+                _firestore_last_error = "No hardcoded credentials, env vars, or local JSON file found."
                 return None
             firebase_admin.initialize_app(cred)
 
