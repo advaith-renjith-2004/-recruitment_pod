@@ -468,8 +468,8 @@ function bindPortalControls() {
 
   const slider = document.getElementById("minCgpaSlider");
   const readout = document.getElementById("cgpaReadout");
-  slider.addEventListener("input", () => {
-    readout.textContent = Number(slider.value).toFixed(2);
+  slider?.addEventListener("input", () => {
+    if (readout) readout.textContent = Number(slider.value).toFixed(2);
     scheduleSearch(160);
   });
 
@@ -478,12 +478,13 @@ function bindPortalControls() {
       document.querySelectorAll("#backlogSegments .seg-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.maxLiveBacklogs = Number(btn.dataset.val);
-      document.getElementById("backlogReadout").textContent = String(state.maxLiveBacklogs);
+      const blReadout = document.getElementById("backlogReadout");
+      if (blReadout) blReadout.textContent = String(state.maxLiveBacklogs);
       runSearch();
     });
   });
 
-  document.getElementById("toggleAllBranchesBtn").addEventListener("click", () => {
+  document.getElementById("toggleAllBranchesBtn")?.addEventListener("click", () => {
     const boxes = [...document.querySelectorAll(".branch-checkbox")];
     const allChecked = boxes.every((b) => b.checked);
     boxes.forEach((b) => {
@@ -492,19 +493,22 @@ function bindPortalControls() {
     runSearch();
   });
 
-  document.getElementById("resetFiltersBtn").addEventListener("click", () => {
-    document.getElementById("jdPrompt").value = "";
-    slider.value = "0.00";
-    readout.textContent = "0.00";
+  document.getElementById("resetFiltersBtn")?.addEventListener("click", () => {
+    const jdEl = document.getElementById("jdPrompt");
+    if (jdEl) jdEl.value = "";
+    if (slider) slider.value = "0.00";
+    if (readout) readout.textContent = "0.00";
     state.maxLiveBacklogs = 10;
-    document.getElementById("backlogReadout").textContent = "10";
+    const blReadout = document.getElementById("backlogReadout");
+    if (blReadout) blReadout.textContent = "10";
     document.querySelectorAll("#backlogSegments .seg-btn").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.val) === 10);
     });
     document.querySelectorAll(".branch-checkbox").forEach((b) => {
       b.checked = true;
     });
-    document.getElementById("topKSelect").value = "0";
+    const topKEl = document.getElementById("topKSelect");
+    if (topKEl) topKEl.value = "0";
     runSearch();
   });
 
@@ -532,11 +536,13 @@ function bindPortalControls() {
     chip.addEventListener("click", () => {
       const preset = PRESETS[chip.dataset.preset];
       if (!preset) return;
-      document.getElementById("jdPrompt").value = preset.jd;
-      slider.value = preset.cgpa.toFixed(2);
-      readout.textContent = preset.cgpa.toFixed(2);
+      const jdEl = document.getElementById("jdPrompt");
+      if (jdEl) jdEl.value = preset.jd;
+      if (slider) slider.value = preset.cgpa.toFixed(2);
+      if (readout) readout.textContent = preset.cgpa.toFixed(2);
       state.maxLiveBacklogs = preset.backlogs;
-      document.getElementById("backlogReadout").textContent = String(preset.backlogs);
+      const blReadout = document.getElementById("backlogReadout");
+      if (blReadout) blReadout.textContent = String(preset.backlogs);
       document.querySelectorAll("#backlogSegments .seg-btn").forEach((b) => {
         b.classList.toggle("active", Number(b.dataset.val) === preset.backlogs);
       });
@@ -547,16 +553,16 @@ function bindPortalControls() {
     });
   });
 
-  document.getElementById("searchBtn").addEventListener("click", runSearch);
-  document.getElementById("exportShortlistBtn").addEventListener("click", exportShortlist);
-  document.getElementById("clearShortlistBtn").addEventListener("click", () => {
+  document.getElementById("searchBtn")?.addEventListener("click", runSearch);
+  document.getElementById("exportShortlistBtn")?.addEventListener("click", exportShortlist);
+  document.getElementById("clearShortlistBtn")?.addEventListener("click", () => {
     state.shortlisted.clear();
     updateShortlistBar();
     renderCandidates(state.lastCandidates);
   });
 
-  document.getElementById("rosterSearchInput").addEventListener("input", renderRosterTable);
-  document.getElementById("rosterStatusFilter").addEventListener("change", renderRosterTable);
+  document.getElementById("rosterSearchInput")?.addEventListener("input", renderRosterTable);
+  document.getElementById("rosterStatusFilter")?.addEventListener("change", renderRosterTable);
 
   const entryForm = document.getElementById("studentEntryForm");
   if (entryForm) {
@@ -714,6 +720,7 @@ async function loadMetadata() {
   const data = await res.json();
   state.branches = data.branches || [];
   const container = document.getElementById("branchChecklist");
+  if (!container) return;
   container.innerHTML = state.branches
     .map(
       (b) => `
@@ -735,13 +742,14 @@ async function loadMetadata() {
 async function runSearch() {
   const btn = document.getElementById("searchBtn");
   const btnLabel = document.getElementById("searchBtnLabel");
-  const jd = document.getElementById("jdPrompt").value.trim();
+  const jd = document.getElementById("jdPrompt")?.value.trim() || "";
 
   const branchBoxes = [...document.querySelectorAll(".branch-checkbox")];
   const checkedBranches = branchBoxes.filter((b) => b.checked).map((b) => b.value);
 
   if (branchBoxes.length > 0 && checkedBranches.length === 0) {
-    document.getElementById("statQualified").textContent = "0";
+    const qualEl = document.getElementById("statQualified");
+    if (qualEl) qualEl.textContent = "0";
     state.lastCandidates = [];
     renderCandidates([]);
     return;
@@ -749,14 +757,14 @@ async function runSearch() {
 
   const payload = {
     job_description: jd,
-    min_cgpa: Number(document.getElementById("minCgpaSlider").value),
+    min_cgpa: Number(document.getElementById("minCgpaSlider")?.value ?? 0),
     max_live_backlogs: state.maxLiveBacklogs,
     allowed_branches: checkedBranches,
-    top_k: Number(document.getElementById("topKSelect").value),
+    top_k: Number(document.getElementById("topKSelect")?.value ?? 0),
   };
 
-  btn.disabled = true;
-  btnLabel.textContent = jd ? "Matching..." : "Loading Roster...";
+  if (btn) btn.disabled = true;
+  if (btnLabel) btnLabel.textContent = jd ? "Matching..." : "Loading Roster...";
 
   try {
     const res = await fetch("/api/match", {
@@ -769,32 +777,43 @@ async function runSearch() {
       throw new Error(err.detail || `Search failed (${res.status})`);
     }
     const data = await res.json();
-    document.getElementById("statTotal").textContent = data.total_students ?? data.total_profiles ?? 0;
-    document.getElementById("statUnplaced").textContent = data.unplaced_students ?? data.unplaced_eligible_pool ?? 0;
-    document.getElementById("statQualified").textContent = data.eligible_students ?? data.qualified_count ?? 0;
-    document.getElementById("statExplainer").textContent = data.cloud_llm_configured
-      ? "Cloud LLM"
-      : data.ollama_used
-        ? "Ollama 3.2"
-        : "Domain + Merit";
+    const totalEl = document.getElementById("statTotal");
+    const unplacedEl = document.getElementById("statUnplaced");
+    const qualEl = document.getElementById("statQualified");
+    const expEl = document.getElementById("statExplainer");
+
+    if (totalEl) totalEl.textContent = data.total_students ?? data.total_profiles ?? 0;
+    if (unplacedEl) unplacedEl.textContent = data.unplaced_students ?? data.unplaced_eligible_pool ?? 0;
+    if (qualEl) qualEl.textContent = data.eligible_students ?? data.qualified_count ?? 0;
+    if (expEl) {
+      expEl.textContent = data.cloud_llm_configured
+        ? "Cloud LLM"
+        : data.ollama_used
+          ? "Ollama 3.2"
+          : "Domain + Merit";
+    }
 
     state.lastCandidates = data.candidates || [];
     renderCandidates(state.lastCandidates);
   } catch (err) {
-    document.getElementById("resultsContainer").innerHTML = `
-      <div class="empty-state">
-        <h3>Unable to Run Match</h3>
-        <p>${esc(err.message)}</p>
-      </div>
-    `;
+    const container = document.getElementById("resultsContainer");
+    if (container) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <h3>Unable to Run Match</h3>
+          <p>${esc(err.message)}</p>
+        </div>
+      `;
+    }
   } finally {
-    btn.disabled = false;
-    btnLabel.textContent = "Run Podex";
+    if (btn) btn.disabled = false;
+    if (btnLabel) btnLabel.textContent = "Run Podex";
   }
 }
 
 function renderCandidates(candidates) {
   const container = document.getElementById("resultsContainer");
+  if (!container) return;
   if (!candidates.length) {
     container.innerHTML = `
       <div class="empty-state">
@@ -962,7 +981,7 @@ function renderCandidates(candidates) {
     btn.addEventListener("click", () => {
       const id = btn.dataset.toggleDrawer;
       const drawer = document.getElementById(`drawer-${id}`);
-      const isOpen = drawer.classList.toggle("open");
+      const isOpen = drawer?.classList.toggle("open");
       btn.textContent = isOpen ? "Hide Projects & Internships" : "Inspect Projects & Internships";
     });
   });
@@ -989,8 +1008,9 @@ function renderCandidates(candidates) {
 function updateShortlistBar() {
   const bar = document.getElementById("shortlistBar");
   const count = state.shortlisted.size;
-  bar.style.display = count > 0 ? "flex" : "none";
-  document.getElementById("shortlistCountText").textContent = `${count} candidate${count === 1 ? "" : "s"} shortlisted`;
+  if (bar) bar.style.display = count > 0 ? "flex" : "none";
+  const countEl = document.getElementById("shortlistCountText");
+  if (countEl) countEl.textContent = `${count} candidate${count === 1 ? "" : "s"} shortlisted`;
 }
 
 function exportShortlist() {
@@ -1096,98 +1116,125 @@ function buildCohortPieSvg(unplaced, standard, dream) {
 }
 
 async function loadAdminAudit() {
-  const res = await fetch("/api/admin/audit");
-  if (!res.ok) {
-    throw new Error(`Audit request failed (${res.status})`);
-  }
-  const data = await res.json();
-  state.auditData = data;
+  const tbody = document.getElementById("rosterTableBody");
+  try {
+    const res = await fetch("/api/admin/audit");
+    if (!res.ok) {
+      const errBody = await res.text().catch(() => "");
+      throw new Error(`Audit request failed (${res.status}) ${errBody.slice(0, 140)}`);
+    }
+    const data = await res.json();
+    state.auditData = data;
 
-  const cohort = data.cohort || {};
-  const roster = data.roster || data.students || [];
-  const totalStudents = Number(cohort.total_students ?? cohort.total_profiles ?? roster.length ?? 0);
-  const unplacedCount = Number(
-    cohort.unplaced_eligible ??
-    roster.filter((s) => String(s.placement_status || "").toLowerCase().includes("unplaced")).length
-  );
-  const standardCount = Number(
-    cohort.placed_standard ??
-    roster.filter((s) => s.placement_status === "Placed - Standard").length
-  );
-  const dreamCount = Number(
-    cohort.placed_dream ??
-    roster.filter((s) => s.placement_status === "Placed - Dream").length
-  );
+    const cohort = data.cohort || {};
+    const roster = Array.isArray(data.roster)
+      ? data.roster
+      : Array.isArray(data.students)
+        ? data.students
+        : [];
+    const totalStudents = Number(cohort.total_students ?? cohort.total_profiles ?? roster.length ?? 0);
+    const unplacedCount = Number(
+      cohort.unplaced_eligible ??
+      roster.filter((s) => String(s.placement_status || "").toLowerCase().includes("unplaced")).length
+    );
+    const standardCount = Number(
+      cohort.placed_standard ??
+      roster.filter((s) => s.placement_status === "Placed - Standard").length
+    );
+    const dreamCount = Number(
+      cohort.placed_dream ??
+      roster.filter((s) => s.placement_status === "Placed - Dream").length
+    );
 
-  const batchBadge = document.getElementById("auditBatchBadge");
-  if (batchBadge) {
-    batchBadge.textContent = `${totalStudents} Anonymized Profiles`;
-  }
+    const batchBadge = document.getElementById("auditBatchBadge");
+    if (batchBadge) {
+      batchBadge.textContent = `${totalStudents} Anonymized Profiles`;
+    }
 
-  document.getElementById("cohortKpiGrid").innerHTML = `
-    <div class="kpi-tile"><div class="kpi-val">${totalStudents}</div><div class="kpi-lbl">Total Profiles</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${unplacedCount}</div><div class="kpi-lbl">Unplaced Eligible</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${Number(cohort.mean_cgpa || 0).toFixed(2)}</div><div class="kpi-lbl">Mean CGPA</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${cohort.zero_backlog_pct ?? cohort.zero_live_backlogs_pct ?? 0}%</div><div class="kpi-lbl">Zero Live BL</div></div>
-  `;
-
-  const cohortCard = document.getElementById("cohortKpiGrid")?.closest(".panel-card");
-  if (cohortCard) {
-    const existingChart = document.getElementById("cohortPieChartWrap");
-    if (existingChart) existingChart.remove();
-
-    const chartDiv = document.createElement("div");
-    chartDiv.id = "cohortPieChartWrap";
-    chartDiv.innerHTML = buildCohortPieSvg(unplacedCount, standardCount, dreamCount);
-    cohortCard.appendChild(chartDiv);
-  }
-
-  document.getElementById("branchAuditBars").innerHTML = (data.branch_breakdown || [])
-    .map((b) => {
-      const total = b.total || 1;
-      const uPct = (b.unplaced / total) * 100;
-      const sPct = (b.placed_standard / total) * 100;
-      const dPct = (b.placed_dream / total) * 100;
-      return `
-        <div class="branch-bar-row">
-          <div class="branch-bar-head">
-            <span>${esc(shortBranch(b.branch))}</span>
-            <span class="mono">${b.unplaced} unplaced / ${b.total} total</span>
-          </div>
-          <div class="stacked-bar">
-            <div class="seg-unplaced" style="width:${uPct}%;" title="Unplaced: ${b.unplaced}"></div>
-            <div class="seg-std" style="width:${sPct}%;" title="Placed Standard: ${b.placed_standard}"></div>
-            <div class="seg-dream" style="width:${dPct}%;" title="Placed Dream: ${b.placed_dream}"></div>
-          </div>
-        </div>
+    const kpiGrid = document.getElementById("cohortKpiGrid");
+    if (kpiGrid) {
+      kpiGrid.innerHTML = `
+        <div class="kpi-tile"><div class="kpi-val">${totalStudents}</div><div class="kpi-lbl">Total Profiles</div></div>
+        <div class="kpi-tile"><div class="kpi-val">${unplacedCount}</div><div class="kpi-lbl">Unplaced Eligible</div></div>
+        <div class="kpi-tile"><div class="kpi-val">${Number(cohort.mean_cgpa || 0).toFixed(2)}</div><div class="kpi-lbl">Mean CGPA</div></div>
+        <div class="kpi-tile"><div class="kpi-val">${cohort.zero_backlog_pct ?? cohort.zero_live_backlogs_pct ?? 0}%</div><div class="kpi-lbl">Zero Live BL</div></div>
       `;
-    })
-    .join("");
+    }
 
-  const datasets = data.data_audit?.datasets || [];
-  document.getElementById("biasAuditPanel").innerHTML = datasets.length
-    ? datasets
-      .map(
-        (ds) => `
-        <div style="margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border-subtle);">
-          <div><strong>${esc(ds.processed_file)}</strong> (${Number(ds.cleaned_rows || 0).toLocaleString()} cleaned rows)</div>
-          <div style="margin-top: 0.4rem; font-size: 0.78rem; font-weight: 700;">Kept Academic / Merit Features:</div>
-          <div class="audit-pill-wrap">${(ds.kept_merit_columns || []).map((c) => `<span class="pill-kept">${esc(c)}</span>`).join("")}</div>
-          <div style="margin-top: 0.5rem; font-size: 0.78rem; font-weight: 700;">Dropped Sensitive / Non-Merit Columns:</div>
-          <div class="audit-pill-wrap">${(ds.dropped_columns || []).map((c) => `<span class="pill-dropped">${esc(c)}</span>`).join("")}</div>
-        </div>
-      `
-      )
-      .join("")
-    : `<p>Dataset audit metadata not found yet.</p>`;
+    const cohortCard = document.getElementById("cohortKpiGrid")?.closest(".panel-card");
+    if (cohortCard) {
+      const existingChart = document.getElementById("cohortPieChartWrap");
+      if (existingChart) existingChart.remove();
 
-  renderRosterTable();
+      const chartDiv = document.createElement("div");
+      chartDiv.id = "cohortPieChartWrap";
+      chartDiv.innerHTML = buildCohortPieSvg(unplacedCount, standardCount, dreamCount);
+      cohortCard.appendChild(chartDiv);
+    }
+
+    const branchBars = document.getElementById("branchAuditBars");
+    if (branchBars) {
+      branchBars.innerHTML = (data.branch_breakdown || [])
+        .map((b) => {
+          const total = b.total || 1;
+          const uPct = (b.unplaced / total) * 100;
+          const sPct = (b.placed_standard / total) * 100;
+          const dPct = (b.placed_dream / total) * 100;
+          return `
+            <div class="branch-bar-row">
+              <div class="branch-bar-head">
+                <span>${esc(shortBranch(b.branch))}</span>
+                <span class="mono">${b.unplaced} unplaced / ${b.total} total</span>
+              </div>
+              <div class="stacked-bar">
+                <div class="seg-unplaced" style="width:${uPct}%;" title="Unplaced: ${b.unplaced}"></div>
+                <div class="seg-std" style="width:${sPct}%;" title="Placed Standard: ${b.placed_standard}"></div>
+                <div class="seg-dream" style="width:${dPct}%;" title="Placed Dream: ${b.placed_dream}"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    const datasets = data.data_audit?.datasets || [];
+    const biasPanel = document.getElementById("biasAuditPanel");
+    if (biasPanel) {
+      biasPanel.innerHTML = datasets.length
+        ? datasets
+          .map(
+            (ds) => `
+            <div style="margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border-subtle);">
+              <div><strong>${esc(ds.processed_file)}</strong> (${Number(ds.cleaned_rows || 0).toLocaleString()} cleaned rows)</div>
+              <div style="margin-top: 0.4rem; font-size: 0.78rem; font-weight: 700;">Kept Academic / Merit Features:</div>
+              <div class="audit-pill-wrap">${(ds.kept_merit_columns || []).map((c) => `<span class="pill-kept">${esc(c)}</span>`).join("")}</div>
+              <div style="margin-top: 0.5rem; font-size: 0.78rem; font-weight: 700;">Dropped Sensitive / Non-Merit Columns:</div>
+              <div class="audit-pill-wrap">${(ds.dropped_columns || []).map((c) => `<span class="pill-dropped">${esc(c)}</span>`).join("")}</div>
+            </div>
+          `
+          )
+          .join("")
+        : `<p>Dataset audit metadata not found yet.</p>`;
+    }
+
+    renderRosterTable();
+  } catch (err) {
+    if (tbody) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="9" style="padding: 1rem; color: #b91c1c; font-size: 0.85rem;">
+            Could not load roster: ${esc(err.message)}
+          </td>
+        </tr>
+      `;
+    }
+  }
 }
 
 function renderRosterTable() {
   if (!state.auditData) return;
-  const query = document.getElementById("rosterSearchInput").value.trim().toLowerCase();
-  const statusFilter = document.getElementById("rosterStatusFilter").value;
+  const query = document.getElementById("rosterSearchInput")?.value.trim().toLowerCase() || "";
+  const statusFilter = document.getElementById("rosterStatusFilter")?.value || "ALL";
   const roster = state.auditData.roster || state.auditData.students || [];
 
   const tableEl = document.getElementById("rosterTableBody")?.closest("table");
@@ -1218,6 +1265,7 @@ function renderRosterTable() {
   });
 
   const tbody = document.getElementById("rosterTableBody");
+  if (!tbody) return;
   tbody.innerHTML = rows
     .map((s) => {
       const cid = deriveCollegeId(s);
