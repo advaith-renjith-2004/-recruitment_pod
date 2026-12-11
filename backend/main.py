@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-import os
 from pathlib import Path
+import shutil
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
@@ -20,11 +20,12 @@ from backend.schemas import MatchRequest, MatchResponse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
+TMP_DIR = Path("/tmp")
 
 engine = PodMatchEngine()
 
 
-def _resolve_csv_path() -> Path:
+def _source_csv_path() -> Path:
     candidates = [
         BASE_DIR / "data" / "placement_factors_cleaned.csv",
         BASE_DIR / "placement_factors_cleaned.csv",
@@ -35,7 +36,36 @@ def _resolve_csv_path() -> Path:
     return candidates[0]
 
 
-CSV_PATH = _resolve_csv_path()
+def _is_writable_path(path: Path) -> bool:
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        probe = path.parent / f".write_test_{os_pid()}"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return True
+    except Exception:
+        return False
+
+
+def os_pid() -> int:
+    import os
+
+    return os.getpid()
+
+
+def _resolve_writable_csv_path() -> Path:
+    source = _source_csv_path()
+    if _is_writable_path(source):
+        return source
+
+    tmp_csv = TMP_DIR / "podex_data" / source.name
+    tmp_csv.parent.mkdir(parents=True, exist_ok=True)
+    if source.exists() and not tmp_csv.exists():
+        shutil.copy2(source, tmp_csv)
+    return tmp_csv
+
+
+CSV_PATH = _resolve_writable_csv_path()
 
 
 class StudentRecordInput(BaseModel):
@@ -178,8 +208,8 @@ def _upsert_in_memory_student(record: dict[str, Any]) -> None:
 
 
 def _append_or_update_csv(record: dict[str, Any]) -> Path:
-    """Append a new student row or update an existing row in the training/cohort CSV."""
-    target_path = CSV_PATH
+    """Append a new student row or update an existing row in the writable CSV."""
+    target_path = _resolve_writable_csv_path()
     target_path.parent.mkdir(parents=True, exist_ok=True)
 
     row_values: dict[str, Any] = {
@@ -293,11 +323,12 @@ def serve_favicon() -> FileResponse:
 @app.get("/api/health")
 def health_check() -> dict[str, object]:
     ollama_model = engine.resolve_ollama_model(timeout=1.0)
+    active_csv = _resolve_writable_csv_path()
     return {
         "status": "ok",
         "student_count": len(engine.students),
-        "csv_path": str(CSV_PATH),
-        "csv_exists": CSV_PATH.exists(),
+        "csv_path": str(active_csv),
+        "csv_exists": active_csv.exists(),
         "model_loaded": engine.model_path.exists(),
         "ollama_available": ollama_model is not None,
         "ollama_model": ollama_model,
