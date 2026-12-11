@@ -89,8 +89,7 @@ def _get_firestore_db() -> Any | None:
 
     raw_json = (os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON") or "").strip()
     cred_path = (os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or "").strip()
-    if not raw_json and not cred_path:
-        return None
+    local_json_path = BASE_DIR / "firebase-service-account.json"
 
     try:
         firebase_admin = importlib.import_module("firebase_admin")
@@ -101,11 +100,17 @@ def _get_firestore_db() -> Any | None:
             if raw_json:
                 if raw_json.startswith("{"):
                     cred_dict = json.loads(raw_json)
+                    if cred_dict.get("private_key"):
+                        cred_dict["private_key"] = str(cred_dict["private_key"]).replace("\\n", "\n")
                     cred = credentials_mod.Certificate(cred_dict)
                 else:
                     cred = credentials_mod.Certificate(raw_json)
-            else:
+            elif cred_path:
                 cred = credentials_mod.Certificate(cred_path)
+            elif local_json_path.exists():
+                cred = credentials_mod.Certificate(str(local_json_path))
+            else:
+                return None
             firebase_admin.initialize_app(cred)
 
         _firestore_client = firestore_mod.client()
