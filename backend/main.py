@@ -26,6 +26,7 @@ FIRESTORE_COLLECTION = "students"
 engine = PodMatchEngine()
 _firestore_client: Any | None = None
 _firestore_init_attempted = False
+_firestore_last_error: str | None = None
 
 
 class StudentRecordInput(BaseModel):
@@ -80,7 +81,7 @@ class StudentRecordInput(BaseModel):
 
 def _get_firestore_db() -> Any | None:
     """Initialize and cache Firestore client when credentials and firebase-admin are available."""
-    global _firestore_client, _firestore_init_attempted
+    global _firestore_client, _firestore_init_attempted, _firestore_last_error
     if _firestore_client is not None:
         return _firestore_client
     if _firestore_init_attempted:
@@ -110,12 +111,17 @@ def _get_firestore_db() -> Any | None:
             elif local_json_path.exists():
                 cred = credentials_mod.Certificate(str(local_json_path))
             else:
+                _firestore_last_error = (
+                    "No FIREBASE_SERVICE_ACCOUNT_JSON, GOOGLE_APPLICATION_CREDENTIALS, or local JSON file found."
+                )
                 return None
             firebase_admin.initialize_app(cred)
 
         _firestore_client = firestore_mod.client()
+        _firestore_last_error = None
         return _firestore_client
-    except Exception:
+    except Exception as exc:
+        _firestore_last_error = f"{type(exc).__name__}: {exc}"
         return None
 
 
@@ -312,10 +318,12 @@ def serve_favicon() -> FileResponse:
 @app.get("/api/health")
 def health_check() -> dict[str, object]:
     ollama_model = engine.resolve_ollama_model(timeout=1.0)
+    db = _get_firestore_db()
     return {
         "status": "ok",
         "student_count": len(engine.students),
-        "firestore_connected": _get_firestore_db() is not None,
+        "firestore_connected": db is not None,
+        "firestore_error": None if db is not None else _firestore_last_error,
         "model_loaded": engine.model_path.exists(),
         "ollama_available": ollama_model is not None,
         "ollama_model": ollama_model,
