@@ -1,55 +1,61 @@
-"""Pydantic request and response schemas for Pod-Match AI."""
+"""Pydantic request and response models for Podex."""
 
 from __future__ import annotations
-
-from typing import Optional
 
 from pydantic import BaseModel, Field
 
 
+class MatchRequest(BaseModel):
+    job_description: str = Field(
+        ...,
+        min_length=2,
+        max_length=4000,
+        description="Role, skills, projects, or domain prompt to match against eligible student profiles.",
+    )
+    min_cgpa: float = Field(0.0, ge=0.0, le=10.0)
+    max_live_backlogs: int = Field(0, ge=0, le=20)
+    allowed_branches: list[str] = Field(default_factory=list)
+    top_k: int = Field(20, ge=0, le=1000)
+
+
 class ProjectItem(BaseModel):
-    title: str
-    domain: str
-    description: str
+    title: str = ""
+    domain: str = ""
+    description: str = ""
 
 
 class InternshipItem(BaseModel):
-    role: str
-    company_type: str
-    duration_months: int
-    summary: str
+    role: str = ""
+    company_type: str = ""
+    duration_months: int = 0
+    summary: str = ""
 
 
 class PublicationItem(BaseModel):
-    title: str
-    venue: str
-    year: int
-
-
-class MatchRequest(BaseModel):
-    job_description: str = Field(..., min_length=3, description="Recruiter natural-language prompt or JD.")
-    min_cgpa: float = Field(default=6.5, ge=0.0, le=10.0)
-    max_live_backlogs: int = Field(default=0, ge=0, le=10)
-    allowed_branches: list[str] = Field(default_factory=list, description="Empty list allows all branches.")
-    top_k: int = Field(default=20, ge=1, le=50)
+    title: str = ""
+    venue: str = ""
+    year: int | str = ""
 
 
 class CandidateMatch(BaseModel):
     rank: int
     student_id: str
+    college_id: str = ""
+    email: str = ""
+    college_email: str = ""
     branch: str
-    honors_or_minor: Optional[str] = None
+    honors_or_minor: str | None = None
     cgpa: float
-    semester_cgpa: list[float]
     live_backlogs: int
     closed_backlogs: int
-    skills: list[str]
-    projects: list[ProjectItem]
-    internships: list[InternshipItem]
-    publications: list[PublicationItem]
-    certifications_and_workshops: list[str]
-    placement_status: str
-    already_placed: bool
+    semester_cgpa: list[float] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
+    projects: list[ProjectItem] = Field(default_factory=list)
+    internships: list[InternshipItem] = Field(default_factory=list)
+    publications: list[PublicationItem] = Field(default_factory=list)
+    certifications_and_workshops: list[str] = Field(default_factory=list)
+    placement_status: str = "Unplaced - Eligible"
+    already_placed: bool = False
     semantic_score: float
     tabular_score: float
     match_score: float
@@ -63,4 +69,4 @@ class MatchResponse(BaseModel):
     eligible_students: int
     returned_count: int
     ollama_used: bool
-    candidates: list[CandidateMatch]
+    candidates: list[CandidateMatch] = Field(default_factory=list)

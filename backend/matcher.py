@@ -2,7 +2,7 @@
 
 Implements:
 1. Deterministic eligibility filtering (CGPA, live backlogs, branch, unplaced status).
-2. Semantic similarity ranking (all-MiniLM-L6-v2 when available, with safe fallback on serverless).
+2. Role/skill-aware semantic similarity ranking (all-MiniLM-L6-v2 when available, with safe fallback).
 3. Hybrid scoring: 60% normalized semantic similarity + 40% tabular ML model probability.
 4. Top-5 recruiter fit explanations via Ollama ('llama3.2') when configured, with rule-based fallback.
 """
@@ -99,6 +99,26 @@ STREAM_SKILLS: dict[str, list[str]] = {
     ],
 }
 
+ROLE_EXPANSION_TERMS: dict[str, list[str]] = {
+    "embedded": ["embedded", "esp32", "stm32", "rtos", "mqtt", "firmware", "pcb", "uart", "spi", "i2c", "c++"],
+    "iot": ["iot", "esp32", "stm32", "mqtt", "sensor", "edge", "telemetry", "linux"],
+    "fullstack": ["fullstack", "full-stack", "fastapi", "react", "typescript", "postgresql", "node.js", "docker", "python"],
+    "backend": ["backend", "fastapi", "postgresql", "sql", "docker", "node.js", "python", "api"],
+    "ai": ["ai", "machine learning", "pytorch", "nlp", "computer vision", "ml", "python", "rag"],
+    "ml": ["ml", "machine learning", "pytorch", "nlp", "computer vision", "python"],
+    "ev": ["ev", "matlab", "simulink", "power electronics", "control systems", "embedded c", "bms"],
+    "robotics": ["robotics", "ros2", "solidworks", "ansys", "cad/cam", "c++", "python"],
+    "cad": ["cad", "solidworks", "autocad", "ansys", "cad/cam", "revit"],
+    "bim": ["bim", "revit", "autocad", "staad.pro", "etabs", "qgis", "structural analysis"],
+    "civil": ["civil", "autocad", "revit", "staad.pro", "etabs", "surveying", "structural analysis", "qgis"],
+}
+
+STOP_TOKENS = {
+    "looking", "for", "an", "a", "the", "and", "or", "with", "in", "of", "to", "for",
+    "engineer", "role", "developer", "seeking", "hiring", "experienced", "skilled",
+    "hands-on", "using", "based", "build", "work", "on", "with", "strong",
+}
+
 
 def _seed_int(key: str) -> int:
     digest = hashlib.md5(key.encode("utf-8")).hexdigest()
@@ -127,7 +147,7 @@ def generate_college_id(student_id: str, branch: str, index: int, raw_college_id
 
 
 def build_college_email(college_id: str, domain: str = COLLEGE_EMAIL_DOMAIN) -> str:
-    """Generate a institutional email ID from a College ID."""
+    """Generate an institutional email ID from a College ID."""
     slug = re.sub(r"[^a-z0-9]+", ".", str(college_id or "").strip().lower()).strip(".")
     if not slug:
         slug = "student"
@@ -135,14 +155,29 @@ def build_college_email(college_id: str, domain: str = COLLEGE_EMAIL_DOMAIN) -> 
     return f"{slug}@{clean_domain}"
 
 
-def normalize_branch_filter(allowed_branches: list[str]) -> set[str]:
+def normalize_branch_name(branch_val: Any) -> str:
+    cleaned = str(branch_val or "").strip()
+    if not cleaned:
+        return ""
+    upper = cleaned.upper()
+    if upper in BRANCH_ALIASES:
+        return BRANCH_ALIASES[upper]
+    if cleaned in ALL_BRANCHES:
+        return cleaned
+    if cleaned.startswith("B.Tech - "):
+        return cleaned
+    return f"B.Tech - {cleaned}"
+
+
+def normalize_branch_filter(allowed_branches: list[str] | None) -> set[str] | None:
+    """Return a set of canonical branch names if a filter list was provided, or None when unfiltered."""
+    if allowed_branches is None:
+        return None
     resolved: set[str] = set()
     for item in allowed_branches:
-        cleaned = item.strip()
-        if not cleaned:
-            continue
-        upper = cleaned.upper()
-        resolved.add(BRANCH_ALIASES.get(upper, cleaned))
+        norm = normalize_branch_name(item)
+        if norm:
+            resolved.add(norm)
     return resolved
 
 
@@ -164,18 +199,8 @@ def _normalize_roster_row(row: dict[str, Any], index: int) -> dict[str, Any]:
         or row.get("program")
         or ""
     )
-    cleaned_branch = str(raw_branch).strip()
-    upper_branch = cleaned_branch.upper()
-
-    if upper_branch in BRANCH_ALIASES:
-        branch = BRANCH_ALIASES[upper_branch]
-    elif cleaned_branch in ALL_BRANCHES:
-        branch = cleaned_branch
-    elif cleaned_branch.startswith("B.Tech - "):
-        branch = cleaned_branch
-    elif cleaned_branch:
-        branch = f"B.Tech - {cleaned_branch}"
-    else:
+    branch = normalize_branch_name(raw_branch)
+    if not branch:
         branch = ALL_BRANCHES[index % len(ALL_BRANCHES)]
 
     if branch == "B.Tech - Computer Science and Engineering" and (index % 7 != 1):
@@ -330,8 +355,9 @@ def _expand_to_thousand(base_records: list[dict[str, Any]], target_count: int = 
 
 
 def build_student_document(student: dict[str, Any]) -> str:
-    """Create a rich semantic text representation of technical depth (zero PII)."""
-    skills_txt = ", ".join(student.get("skills") or [])
+    """Create a rich semantic text representation of technical depth and role alignment."""
+    skills_list = [str(s) for s in (student.get("skills") or []) if str(s).strip()]
+    skills_txt = ", ".join(skills_list)
     projects_txt = " | ".join(
         f"{p.get('title', '')} ({p.get('domain', '')}): {p.get('description', '')}"
         for p in (student.get("projects") or [])
@@ -346,11 +372,20 @@ def build_student_document(student: dict[str, Any]) -> str:
     )
     certs_txt = ", ".join(student.get("certifications_and_workshops") or [])
     honors = student.get("honors_or_minor") or ""
+    role_hints = " ".join(
+        term
+        for skill in skills_list
+        for key, terms in ROLE_EXPANSION_TERMS.items()
+        if skill.lower() in terms or key in skill.lower()
+        for term in terms
+    )
 
     parts = [
+        f"Pod ID: {student.get('student_id', '')} | College ID: {student.get('college_id', '')}",
         f"Branch: {student.get('branch', '')}",
         f"Honors/Minor: {honors}" if honors else "",
         f"Skills: {skills_txt}",
+        f"Role Keywords: {role_hints}" if role_hints else "",
         f"Projects: {projects_txt}",
         f"Internships: {internships_txt}" if internships_txt else "",
         f"Publications: {pubs_txt}" if pubs_txt else "",
@@ -360,15 +395,37 @@ def build_student_document(student: dict[str, Any]) -> str:
 
 
 def _tokenize(text: str) -> set[str]:
-    return {t for t in re.findall(r"[a-zA-Z0-9+#.-]{2,}", text.lower())}
+    return {t for t in re.findall(r"[a-zA-Z0-9+#./-]{2,}", text.lower())}
+
+
+def _expanded_query_tokens(job_description: str) -> set[str]:
+    base = _tokenize(job_description) - STOP_TOKENS
+    expanded = set(base)
+    for tok in list(base):
+        if tok in ROLE_EXPANSION_TERMS:
+            expanded.update(ROLE_EXPANSION_TERMS[tok])
+        for key, terms in ROLE_EXPANSION_TERMS.items():
+            if tok in terms:
+                expanded.add(key)
+    return expanded
+
+
+def _role_match_ratio(student_doc: str, job_description: str) -> float:
+    """Fraction of meaningful query terms found in the candidate's profile/role document."""
+    q_tokens = _expanded_query_tokens(job_description)
+    if not q_tokens:
+        return 1.0
+    d_tokens = _tokenize(student_doc)
+    matched = q_tokens & d_tokens
+    return len(matched) / max(1, len(q_tokens))
 
 
 def _lexical_similarity_score(student_doc: str, job_description: str) -> float:
-    """Lightweight cosine token-overlap similarity in [0, 100] when transformer weights aren't loaded."""
-    jd_tokens = [t for t in re.findall(r"[a-zA-Z0-9+#.-]{2,}", job_description.lower())]
-    doc_tokens = [t for t in re.findall(r"[a-zA-Z0-9+#.-]{2,}", student_doc.lower())]
+    """Role-aware similarity score in [0, 100] with zero floor for unrelated profiles."""
+    jd_tokens = [t for t in re.findall(r"[a-zA-Z0-9+#./-]{2,}", job_description.lower()) if t not in STOP_TOKENS]
+    doc_tokens = [t for t in re.findall(r"[a-zA-Z0-9+#./-]{2,}", student_doc.lower())]
     if not jd_tokens or not doc_tokens:
-        return 25.0
+        return 0.0
 
     jd_counts = Counter(jd_tokens)
     doc_counts = Counter(doc_tokens)
@@ -376,11 +433,14 @@ def _lexical_similarity_score(student_doc: str, job_description: str) -> float:
     dot = sum(jd_counts[t] * doc_counts[t] for t in common)
     jd_norm = math.sqrt(sum(v * v for v in jd_counts.values()))
     doc_norm = math.sqrt(sum(v * v for v in doc_counts.values()))
-    if jd_norm == 0.0 or doc_norm == 0.0:
-        return 25.0
+    cos_sim = (dot / (jd_norm * doc_norm)) if (jd_norm > 0.0 and doc_norm > 0.0) else 0.0
 
-    cos_sim = dot / (jd_norm * doc_norm)
-    scaled = min(100.0, max(10.0, (cos_sim / 0.35) * 100.0))
+    coverage = _role_match_ratio(student_doc, job_description)
+    if coverage <= 0.0 and cos_sim <= 0.0:
+        return 0.0
+
+    blended = (0.55 * min(1.0, cos_sim / 0.30)) + (0.45 * min(1.0, coverage * 2.5))
+    scaled = min(100.0, max(0.0, blended * 100.0))
     return round(float(scaled), 2)
 
 
@@ -391,7 +451,7 @@ def build_fallback_explanation(
     tabular_score: float,
 ) -> list[str]:
     """Generate a high-signal 2-bullet explanation when Ollama is unavailable."""
-    jd_tokens = _tokenize(job_description)
+    jd_tokens = _expanded_query_tokens(job_description)
     skills = student.get("skills") or []
     matched_skills = [s for s in skills if _tokenize(s) & jd_tokens]
     highlighted_skills = matched_skills[:4] if matched_skills else skills[:4]
@@ -408,7 +468,7 @@ def build_fallback_explanation(
         else "hands-on engineering projects"
     )
     bullet_1 = (
-        f"Strong technical alignment ({semantic_score:.1f}% semantic match) via {', '.join(highlighted_skills)} "
+        f"Strong role & technical alignment ({semantic_score:.1f}% semantic match) via {', '.join(highlighted_skills)} "
         f"and project work on {proj_phrase}."
     )
 
@@ -462,6 +522,7 @@ class PodMatchEngine:
     def invalidate_roster_cache(self) -> None:
         """Reset cached cohort/roster lists after external/Firestore updates."""
         self._roster_students = None
+        self._student_embeddings.clear()
 
     def _load_seed_students(self) -> list[dict[str, Any]]:
         if self._seed_students is None:
@@ -484,6 +545,7 @@ class PodMatchEngine:
     def students(self, value: list[dict[str, Any]]) -> None:
         self._students = value
         self._roster_students = None
+        self._student_embeddings.clear()
 
     def _find_full_dataset_file(self) -> Path | None:
         """Find a processed dataset if present in data/processed/."""
@@ -631,7 +693,7 @@ class PodMatchEngine:
         allowed_branches: list[str] | None = None,
     ) -> list[dict[str, Any]]:
         """Step 1: Strict deterministic eligibility filter."""
-        normalized_branches = normalize_branch_filter(allowed_branches or [])
+        normalized_branches = normalize_branch_filter(allowed_branches)
         eligible: list[dict[str, Any]] = []
         for s in self.students:
             if not is_student_unplaced(s):
@@ -640,8 +702,10 @@ class PodMatchEngine:
                 continue
             if int(s.get("live_backlogs", 99)) > int(max_live_backlogs):
                 continue
-            if normalized_branches and s.get("branch") not in normalized_branches:
-                continue
+            if normalized_branches is not None:
+                s_branch = normalize_branch_name(s.get("branch"))
+                if s_branch not in normalized_branches:
+                    continue
             eligible.append(s)
         return eligible
 
@@ -673,9 +737,12 @@ class PodMatchEngine:
     def score_semantic_similarity(
         self, candidates: list[dict[str, Any]], job_description: str
     ) -> list[float]:
-        """Step 2: Semantic similarity normalized to 0–100."""
+        """Step 2: Role-aware semantic similarity normalized to 0–100."""
         if not candidates:
             return []
+
+        docs = [build_student_document(s) for s in candidates]
+        lexical_scores = [_lexical_similarity_score(doc, job_description) for doc in docs]
 
         emb = self.embedder
         if emb is not None:
@@ -688,12 +755,20 @@ class PodMatchEngine:
                     )
                     cand_mat = np.vstack([self._student_embeddings[s["student_id"]] for s in candidates])
                     cos_sims = cand_mat @ query_vec
-                    scaled = np.clip(((cos_sims - 0.05) / 0.60) * 100.0, 0.0, 100.0)
-                    return [round(float(v), 2) for v in scaled]
+                    out: list[float] = []
+                    for cos_v, doc, lex_s in zip(cos_sims, docs, lexical_scores):
+                        coverage = _role_match_ratio(doc, job_description)
+                        if coverage <= 0.0 and float(cos_v) < 0.22:
+                            out.append(0.0)
+                            continue
+                        emb_scaled = max(0.0, min(100.0, ((float(cos_v) - 0.12) / 0.55) * 100.0))
+                        combined = 0.65 * emb_scaled + 0.35 * lex_s
+                        out.append(round(float(min(100.0, max(0.0, combined))), 2))
+                    return out
             except Exception:
                 self._embedder_failed = True
 
-        return [_lexical_similarity_score(build_student_document(s), job_description) for s in candidates]
+        return lexical_scores
 
     def generate_ollama_explanation(
         self,
@@ -767,7 +842,9 @@ class PodMatchEngine:
 
         scored_records: list[dict[str, Any]] = []
         for student, sem_s, tab_s in zip(eligible, sem_scores, tab_scores):
-            hybrid = round(0.60 * sem_s + 0.40 * tab_s, 2)
+            # Weight semantic role alignment heavily so unaligned candidates don't float on CGPA alone
+            effective_tab = tab_s if sem_s >= 15.0 else min(tab_s, sem_s)
+            hybrid = round(0.65 * sem_s + 0.35 * effective_tab, 2)
             scored_records.append(
                 {
                     **student,
@@ -778,11 +855,17 @@ class PodMatchEngine:
                 }
             )
 
-        scored_records.sort(
+        # Keep students with role/skill/profile relevance first; if none match any token, fall back to top eligible
+        role_matched = [r for r in scored_records if r["semantic_score"] > 0.0]
+        pool = role_matched if role_matched else scored_records
+
+        pool.sort(
             key=lambda r: (r["match_score"], r["semantic_score"], r["cgpa"]),
             reverse=True,
         )
-        top_records = scored_records[:top_k]
+
+        limit = len(pool) if top_k <= 0 else max(1, min(int(top_k), len(pool)))
+        top_records = pool[:limit]
 
         active_model = self.resolve_ollama_model()
         ollama_used = False
@@ -813,7 +896,7 @@ class PodMatchEngine:
         return {
             "total_students": total_students,
             "unplaced_students": unplaced_students,
-            "eligible_students": len(eligible),
+            "eligible_students": len(pool),
             "returned_count": len(top_records),
             "ollama_used": ollama_used,
             "candidates": top_records,

@@ -94,6 +94,7 @@ const state = {
   session: null,
   deferredInstallPrompt: null,
   portalInitialized: false,
+  searchDebounceTimer: null,
 };
 
 function esc(val) {
@@ -426,7 +427,30 @@ async function initApp() {
   }
 }
 
+function ensureTopKOptions() {
+  const select = document.getElementById("topKSelect");
+  if (!select) return;
+  const hasAll = [...select.options].some((o) => o.value === "0");
+  if (!hasAll) {
+    const opt = document.createElement("option");
+    opt.value = "0";
+    opt.textContent = "All Eligible (Up to 1,000)";
+    select.appendChild(opt);
+  }
+}
+
+function scheduleSearch(delayMs = 180) {
+  if (state.searchDebounceTimer) {
+    clearTimeout(state.searchDebounceTimer);
+  }
+  state.searchDebounceTimer = setTimeout(() => {
+    runSearch();
+  }, delayMs);
+}
+
 function bindPortalControls() {
+  ensureTopKOptions();
+
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const viewId = btn.dataset.view;
@@ -444,6 +468,7 @@ function bindPortalControls() {
   const readout = document.getElementById("cgpaReadout");
   slider.addEventListener("input", () => {
     readout.textContent = Number(slider.value).toFixed(2);
+    scheduleSearch(160);
   });
 
   document.querySelectorAll("#backlogSegments .seg-btn").forEach((btn) => {
@@ -452,6 +477,7 @@ function bindPortalControls() {
       btn.classList.add("active");
       state.maxLiveBacklogs = Number(btn.dataset.val);
       document.getElementById("backlogReadout").textContent = String(state.maxLiveBacklogs);
+      runSearch();
     });
   });
 
@@ -461,6 +487,7 @@ function bindPortalControls() {
     boxes.forEach((b) => {
       b.checked = !allChecked;
     });
+    runSearch();
   });
 
   document.getElementById("resetFiltersBtn").addEventListener("click", () => {
@@ -475,7 +502,25 @@ function bindPortalControls() {
       b.checked = true;
     });
     document.getElementById("topKSelect").value = "20";
+    runSearch();
   });
+
+  const topKSelect = document.getElementById("topKSelect");
+  if (topKSelect) {
+    topKSelect.addEventListener("change", () => {
+      runSearch();
+    });
+  }
+
+  const jdPrompt = document.getElementById("jdPrompt");
+  if (jdPrompt) {
+    jdPrompt.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        runSearch();
+      }
+    });
+  }
 
   document.querySelectorAll(".preset-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -670,23 +715,35 @@ async function loadMetadata() {
     `
     )
     .join("");
+
+  container.querySelectorAll(".branch-checkbox").forEach((box) => {
+    box.addEventListener("change", () => {
+      runSearch();
+    });
+  });
 }
 
 async function runSearch() {
   const btn = document.getElementById("searchBtn");
   const btnLabel = document.getElementById("searchBtnLabel");
-  const jd = document.getElementById("jdPrompt").value.trim();
-  if (jd.length < 3) {
-    alert("Please enter a Job Description or role prompt (at least 3 characters).");
+  const jd = document.getElementById("jdPrompt").value.trim() || "Software and Core Engineering";
+
+  const branchBoxes = [...document.querySelectorAll(".branch-checkbox")];
+  const checkedBranches = branchBoxes.filter((b) => b.checked).map((b) => b.value);
+
+  // If branch checkboxes exist and none are checked, return empty list immediately
+  if (branchBoxes.length > 0 && checkedBranches.length === 0) {
+    document.getElementById("statQualified").textContent = "0";
+    state.lastCandidates = [];
+    renderCandidates([]);
     return;
   }
 
-  const allowedBranches = [...document.querySelectorAll(".branch-checkbox:checked")].map((b) => b.value);
   const payload = {
     job_description: jd,
     min_cgpa: Number(document.getElementById("minCgpaSlider").value),
     max_live_backlogs: state.maxLiveBacklogs,
-    allowed_branches: allowedBranches,
+    allowed_branches: checkedBranches,
     top_k: Number(document.getElementById("topKSelect").value),
   };
 
@@ -730,7 +787,7 @@ function renderCandidates(candidates) {
     container.innerHTML = `
       <div class="empty-state">
         <h3>No Eligible Candidates Found</h3>
-        <p>Try lowering the Minimum CGPA, allowing more branches, or permitting 1+ live backlogs.</p>
+        <p>Select at least one branch, lower Minimum CGPA, adjust live backlogs, or refine the role prompt.</p>
       </div>
     `;
     return;
@@ -833,14 +890,14 @@ function renderCandidates(candidates) {
             <div class="sub-scores">
               <div class="sub-bar-row">
                 <div class="sub-bar-label">
-                  <span>Semantic (60%)</span>
+                  <span>Semantic (65%)</span>
                   <span class="mono">${c.semantic_score.toFixed(1)}</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill-sem" style="width: ${c.semantic_score}%;"></div></div>
               </div>
               <div class="sub-bar-row">
                 <div class="sub-bar-label">
-                  <span>ML Merit (40%)</span>
+                  <span>ML Merit (35%)</span>
                   <span class="mono">${c.tabular_score.toFixed(1)}</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill-tab" style="width: ${c.tabular_score}%;"></div></div>
