@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 import shutil
 from typing import Any, Literal
@@ -15,8 +16,13 @@ from fastapi.staticfiles import StaticFiles
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator
 
-from backend.matcher import PodMatchEngine, build_college_email, generate_college_id
-from backend.schemas import MatchRequest, MatchResponse
+from backend.matcher import (
+    ALL_BRANCHES,
+    PodMatchEngine,
+    build_college_email,
+    generate_college_id,
+    normalize_branch_name,
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -39,7 +45,7 @@ def _source_csv_path() -> Path:
 def _is_writable_path(path: Path) -> bool:
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        probe = path.parent / f".write_test_{os_pid()}"
+        probe = path.parent / f".write_test_{os.getpid()}"
         probe.write_text("ok", encoding="utf-8")
         probe.unlink(missing_ok=True)
         return True
@@ -47,17 +53,10 @@ def _is_writable_path(path: Path) -> bool:
         return False
 
 
-def os_pid() -> int:
-    import os
-
-    return os.getpid()
-
-
 def _resolve_writable_csv_path() -> Path:
     source = _source_csv_path()
     if _is_writable_path(source):
         return source
-
     tmp_csv = TMP_DIR / "podex_data" / source.name
     tmp_csv.parent.mkdir(parents=True, exist_ok=True)
     if source.exists() and not tmp_csv.exists():
@@ -65,7 +64,12 @@ def _resolve_writable_csv_path() -> Path:
     return tmp_csv
 
 
-CSV_PATH = _resolve_writable_csv_path()
+class MatchRequestPayload(BaseModel):
+    job_description: str = Field(default="")
+    min_cgpa: float = Field(default=0.0, ge=0.0, le=10.0)
+    max_live_backlogs: int = Field(default=10, ge=0, le=30)
+    allowed_branches: list[str] | None = None
+    top_k: int = Field(default=20, ge=0, le=500)
 
 
 class StudentRecordInput(BaseModel):
@@ -101,10 +105,7 @@ class StudentRecordInput(BaseModel):
     @field_validator("branch")
     @classmethod
     def normalize_branch(cls, value: str) -> str:
-        cleaned = value.strip()
-        if cleaned.startswith("B.Tech - "):
-            cleaned = cleaned.replace("B.Tech - ", "", 1).strip()
-        return cleaned
+        return normalize_branch_name(value)
 
     @field_validator("top_skills", mode="before")
     @classmethod
@@ -119,12 +120,10 @@ class StudentRecordInput(BaseModel):
 
 
 def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Convert form/API payload into Podex's student dictionary schema with College ID and Email."""
     existing = existing or {}
-    full_branch = f"B.Tech - {payload.branch}" if not payload.branch.startswith("B.Tech - ") else payload.branch
     college_id = generate_college_id(
         payload.pod_id,
-        full_branch,
+        payload.branch,
         0,
         payload.college_id or existing.get("college_id"),
     )
@@ -178,9 +177,6 @@ def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] 
         "skills": skills,
         "placement_status": payload.status,
         "already_placed": payload.status != "Unplaced - Eligible",
-        "honors_or_minor": existing.get("honors_or_minor"),
-        "publications": existing.get("publications") or [],
-        "certifications_and_workshops": existing.get("certifications_and_workshops") or [],
         "semester_cgpa": semester_cgpa,
         "updated_by": payload.updated_by or existing.get("updated_by") or "cgpu@mbcet.ac.in",
         "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -188,7 +184,6 @@ def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] 
 
 
 def _upsert_in_memory_student(record: dict[str, Any]) -> None:
-    """Update or insert student record in engine.students and invalidate cached roster."""
     students = engine.students
     pod_id = record["student_id"]
     replaced = False
@@ -199,16 +194,10 @@ def _upsert_in_memory_student(record: dict[str, Any]) -> None:
             break
     if not replaced:
         students.append(record)
-
-    if hasattr(engine, "students_by_id") and isinstance(engine.students_by_id, dict):
-        engine.students_by_id[pod_id] = record
-
-    if hasattr(engine, "invalidate_roster_cache") and callable(engine.invalidate_roster_cache):
-        engine.invalidate_roster_cache()
+    engine.invalidate_roster_cache()
 
 
 def _append_or_update_csv(record: dict[str, Any]) -> Path:
-    """Append a new student row or update an existing row in the writable CSV."""
     target_path = _resolve_writable_csv_path()
     target_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -236,7 +225,6 @@ def _append_or_update_csv(record: dict[str, Any]) -> Path:
         for col, val in row_values.items():
             if col not in df.columns:
                 df[col] = None
-
         id_col = "student_id" if "student_id" in df.columns else ("pod_id" if "pod_id" in df.columns else None)
         if id_col:
             mask = df[id_col].astype(str).str.strip().str.upper() == record["student_id"]
@@ -247,7 +235,6 @@ def _append_or_update_csv(record: dict[str, Any]) -> Path:
                 df = pd.concat([df, pd.DataFrame([row_values])[df.columns]], ignore_index=True)
         else:
             df = pd.concat([df, pd.DataFrame([row_values])[df.columns]], ignore_index=True)
-
         df.to_csv(target_path, index=False)
     else:
         pd.DataFrame([row_values]).to_csv(target_path, index=False)
@@ -259,10 +246,6 @@ def _append_or_update_csv(record: dict[str, Any]) -> Path:
 async def lifespan(_: FastAPI):
     _ = engine.students
     _ = engine.fit_artifact
-    try:
-        engine.ensure_ollama_running()
-    except Exception:
-        pass
     yield
 
 
@@ -321,34 +304,36 @@ def serve_favicon() -> FileResponse:
 
 
 @app.get("/api/health")
-def health_check() -> dict[str, object]:
-    ollama_model = engine.resolve_ollama_model(timeout=1.0)
+def health_check() -> dict[str, Any]:
     active_csv = _resolve_writable_csv_path()
+    llm_info = engine.llm_status()
     return {
         "status": "ok",
+        "hosting": "vercel_serverless" if os.getenv("VERCEL") else "local_or_server",
         "student_count": len(engine.students),
         "csv_path": str(active_csv),
         "csv_exists": active_csv.exists(),
         "model_loaded": engine.model_path.exists(),
-        "ollama_available": ollama_model is not None,
-        "ollama_model": ollama_model,
+        "cloud_llm_configured": llm_info["cloud_llm_configured"],
+        "llm_provider": llm_info["provider"],
+        "llm_model": llm_info["model"],
     }
 
 
 @app.get("/api/metadata")
-def get_metadata() -> dict[str, object]:
-    branches = sorted({s["branch"] for s in engine.students})
-    cgpas = [float(s["cgpa"]) for s in engine.students]
+def get_metadata() -> dict[str, Any]:
+    cgpas = [float(s.get("cgpa") or 0.0) for s in engine.students]
     return {
-        "branches": branches,
+        "branches": ALL_BRANCHES,
         "min_cgpa": min(cgpas) if cgpas else 0.0,
         "max_cgpa": max(cgpas) if cgpas else 10.0,
         "total_students": len(engine.students),
+        "llm": engine.llm_status(),
     }
 
 
-@app.post("/api/match", response_model=MatchResponse)
-def match_candidates(req: MatchRequest) -> dict[str, object]:
+@app.post("/api/match")
+def match_candidates(req: MatchRequestPayload) -> dict[str, Any]:
     return engine.match_candidates(
         job_description=req.job_description,
         min_cgpa=req.min_cgpa,
@@ -359,7 +344,7 @@ def match_candidates(req: MatchRequest) -> dict[str, object]:
 
 
 @app.get("/api/admin/audit")
-def admin_audit() -> dict[str, object]:
+def admin_audit() -> dict[str, Any]:
     audit = engine.get_admin_audit()
     datasets = (audit.get("data_audit") or {}).get("datasets")
     if isinstance(datasets, list):
@@ -377,7 +362,7 @@ def admin_audit() -> dict[str, object]:
 
 
 @app.post("/api/admin/students")
-def upsert_student(payload: StudentRecordInput) -> dict[str, object]:
+def upsert_student(payload: StudentRecordInput) -> dict[str, Any]:
     existing = next(
         (s for s in engine.students if str(s.get("student_id", "")).upper() == payload.pod_id),
         None,

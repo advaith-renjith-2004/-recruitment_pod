@@ -233,7 +233,9 @@ function switchPortalView(viewId) {
     p.classList.toggle("active", p.id === targetView);
   });
 
-  if (targetView === "admin-view" && !state.auditData) {
+  if (targetView === "recruiter-view") {
+    runSearch();
+  } else if (targetView === "admin-view" && !state.auditData) {
     loadAdminAudit();
   }
 }
@@ -439,7 +441,7 @@ function ensureTopKOptions() {
   }
 }
 
-function scheduleSearch(delayMs = 180) {
+function scheduleSearch(delayMs = 200) {
   if (state.searchDebounceTimer) {
     clearTimeout(state.searchDebounceTimer);
   }
@@ -491,17 +493,18 @@ function bindPortalControls() {
   });
 
   document.getElementById("resetFiltersBtn").addEventListener("click", () => {
-    slider.value = "6.50";
-    readout.textContent = "6.50";
-    state.maxLiveBacklogs = 0;
-    document.getElementById("backlogReadout").textContent = "0";
+    document.getElementById("jdPrompt").value = "";
+    slider.value = "0.00";
+    readout.textContent = "0.00";
+    state.maxLiveBacklogs = 10;
+    document.getElementById("backlogReadout").textContent = "10";
     document.querySelectorAll("#backlogSegments .seg-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.val === "0");
+      b.classList.toggle("active", Number(b.dataset.val) === 10);
     });
     document.querySelectorAll(".branch-checkbox").forEach((b) => {
       b.checked = true;
     });
-    document.getElementById("topKSelect").value = "20";
+    document.getElementById("topKSelect").value = "0";
     runSearch();
   });
 
@@ -514,6 +517,9 @@ function bindPortalControls() {
 
   const jdPrompt = document.getElementById("jdPrompt");
   if (jdPrompt) {
+    jdPrompt.addEventListener("input", () => {
+      scheduleSearch(220);
+    });
     jdPrompt.addEventListener("keydown", (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
         e.preventDefault();
@@ -641,7 +647,7 @@ async function handleStudentEntrySubmit(e) {
   }
   if (feedback) {
     feedback.style.color = "var(--ink-muted)";
-    feedback.textContent = `Saving ${podId} to Firestore...`;
+    feedback.textContent = `Saving ${podId}...`;
   }
 
   try {
@@ -662,12 +668,12 @@ async function handleStudentEntrySubmit(e) {
 
     if (feedback) {
       feedback.style.color = "#0f766e";
-      feedback.textContent = `Saved ${saved.student_id || podId} (${status}) to Firestore database.`;
+      feedback.textContent = `Saved ${saved.student_id || podId} (${status}).`;
     }
   } catch (err) {
     if (feedback) {
       feedback.style.color = "#b91c1c";
-      feedback.textContent = err.message || "Error saving student record to database.";
+      feedback.textContent = err.message || "Error saving student record.";
     }
   } finally {
     if (btn) {
@@ -684,12 +690,15 @@ async function loadHealth() {
     const res = await fetch("/api/health");
     if (!res.ok) throw new Error("Health endpoint unavailable");
     const data = await res.json();
-    if (data.ollama_available) {
+    if (data.cloud_llm_configured) {
+      if (dot) dot.classList.add("online");
+      if (txt) txt.textContent = `Cloud AI: ${data.llm_model || "Ready"}`;
+    } else if (data.ollama_available) {
       if (dot) dot.classList.add("online");
       if (txt) txt.textContent = `Ollama ${data.ollama_model || "llama3.2"} Ready`;
     } else {
       if (dot) dot.classList.remove("online");
-      if (txt) txt.textContent = "Serverless Fallback Active";
+      if (txt) txt.textContent = "Vercel Ranker Active";
     }
   } catch {
     if (dot) dot.classList.remove("online");
@@ -726,7 +735,7 @@ async function loadMetadata() {
 async function runSearch() {
   const btn = document.getElementById("searchBtn");
   const btnLabel = document.getElementById("searchBtnLabel");
-  const jd = document.getElementById("jdPrompt").value.trim() || "Software and Core Engineering";
+  const jd = document.getElementById("jdPrompt").value.trim();
 
   const branchBoxes = [...document.querySelectorAll(".branch-checkbox")];
   const checkedBranches = branchBoxes.filter((b) => b.checked).map((b) => b.value);
@@ -747,7 +756,7 @@ async function runSearch() {
   };
 
   btn.disabled = true;
-  btnLabel.textContent = "Matching & Explaining...";
+  btnLabel.textContent = jd ? "Matching..." : "Loading Roster...";
 
   try {
     const res = await fetch("/api/match", {
@@ -760,10 +769,14 @@ async function runSearch() {
       throw new Error(err.detail || `Search failed (${res.status})`);
     }
     const data = await res.json();
-    document.getElementById("statTotal").textContent = data.total_students;
-    document.getElementById("statUnplaced").textContent = data.unplaced_students;
-    document.getElementById("statQualified").textContent = data.eligible_students;
-    document.getElementById("statExplainer").textContent = data.ollama_used ? "Ollama 3.2" : "Rule Fallback";
+    document.getElementById("statTotal").textContent = data.total_students ?? data.total_profiles ?? 0;
+    document.getElementById("statUnplaced").textContent = data.unplaced_students ?? data.unplaced_eligible_pool ?? 0;
+    document.getElementById("statQualified").textContent = data.eligible_students ?? data.qualified_count ?? 0;
+    document.getElementById("statExplainer").textContent = data.cloud_llm_configured
+      ? "Cloud LLM"
+      : data.ollama_used
+        ? "Ollama 3.2"
+        : "Domain + Merit";
 
     state.lastCandidates = data.candidates || [];
     renderCandidates(state.lastCandidates);
@@ -793,31 +806,47 @@ function renderCandidates(candidates) {
   }
 
   container.innerHTML = candidates
-    .map((c) => {
-      const isTop5 = c.rank <= 5;
-      const isShortlisted = state.shortlisted.has(c.student_id);
+    .map((c, idx) => {
+      const rankNum = Number(c.rank || idx + 1);
+      const isTop5 = rankNum <= 5;
+      const studentId = c.student_id || c.pod_id;
+      const isShortlisted = state.shortlisted.has(studentId);
       const collegeId = deriveCollegeId(c);
       const collegeEmail = deriveCollegeEmail(c);
       const semSpark = (c.semester_cgpa || [])
-        .map((g, i) => `S${i + 1}:${g.toFixed(1)}`)
+        .map((g, i) => `S${i + 1}:${Number(g).toFixed(1)}`)
         .join(" ");
 
+      const rawMatch = c.match_score !== undefined ? Number(c.match_score) : Number(c.fit_score || 0) * 100;
+      const matchPct = Math.max(0, Math.min(100, rawMatch));
+      const semanticPct = c.semantic_score !== undefined ? Number(c.semantic_score) : Number(c.relevance_score || 0) * 100;
+      const tabularPct = c.tabular_score !== undefined ? Number(c.tabular_score) : Number(c.merit_score || 0) * 100;
+      const projects = Array.isArray(c.projects) ? c.projects : [];
+      const internships = Array.isArray(c.internships) ? c.internships : [];
+      const skills = Array.isArray(c.skills) ? c.skills : [];
+
+      const expBullets = Array.isArray(c.explanation_bullets) && c.explanation_bullets.length
+        ? c.explanation_bullets
+        : c.explanation
+          ? [c.explanation]
+          : [];
+
       const expHtml =
-        isTop5 && c.explanation_bullets?.length
+        isTop5 && expBullets.length
           ? `
         <div class="ai-explanation">
           <div class="ai-exp-header">
             <span>Top-5 Recruiter Fit Summary</span>
-            <span class="ai-source-tag">${esc(c.explanation_source)}</span>
+            <span class="ai-source-tag">${esc(c.explanation_source || "Domain & Merit Ranker")}</span>
           </div>
           <ul class="ai-bullets">
-            ${c.explanation_bullets.map((b) => `<li>${esc(b)}</li>`).join("")}
+            ${expBullets.map((b) => `<li>${esc(b)}</li>`).join("")}
           </ul>
         </div>
       `
           : "";
 
-      const projectsHtml = (c.projects || [])
+      const projectsHtml = projects
         .map(
           (p) => `
           <div class="proj-box">
@@ -829,8 +858,8 @@ function renderCandidates(candidates) {
         )
         .join("");
 
-      const internshipsHtml = (c.internships || []).length
-        ? c.internships
+      const internshipsHtml = internships.length
+        ? internships
           .map(
             (intern) => `
             <div style="font-size: 0.82rem; margin-bottom: 0.45rem;">
@@ -861,8 +890,8 @@ function renderCandidates(candidates) {
         <div class="candidate-top">
           <div>
             <div class="candidate-id-row">
-              <span class="rank-pill ${isTop5 ? "top" : ""}">#${c.rank}</span>
-              <span class="pod-id mono">${esc(c.student_id)}</span>
+              <span class="rank-pill ${isTop5 ? "top" : ""}">#${rankNum}</span>
+              <span class="pod-id mono">${esc(studentId)}</span>
               <span class="branch-tag mono">College ID: ${esc(collegeId)}</span>
               <span class="branch-tag">${esc(shortBranch(c.branch))}</span>
               ${c.honors_or_minor ? `<span class="honors-tag">${esc(c.honors_or_minor)}</span>` : ""}
@@ -871,35 +900,33 @@ function renderCandidates(candidates) {
               <strong>College Email:</strong> <a href="mailto:${esc(collegeEmail)}" class="mono">${esc(collegeEmail)}</a>
             </div>
             <div class="metrics-row">
-              <span class="metric-chip">CGPA: <strong class="mono">${c.cgpa.toFixed(2)}</strong></span>
-              <span class="metric-chip">Live BL: <strong class="mono">${c.live_backlogs}</strong></span>
-              <span class="metric-chip">Closed BL: <strong class="mono">${c.closed_backlogs}</strong></span>
-              <span class="metric-chip">Projects: <strong>${c.projects.length}</strong></span>
-              <span class="metric-chip">Internships: <strong>${c.internships.length}</strong></span>
+              <span class="metric-chip">CGPA: <strong class="mono">${Number(c.cgpa || 0).toFixed(2)}</strong></span>
+              <span class="metric-chip">Live BL: <strong class="mono">${c.live_backlogs ?? 0}</strong></span>
+              <span class="metric-chip">Closed BL: <strong class="mono">${c.closed_backlogs ?? 0}</strong></span>
+              <span class="metric-chip">Projects: <strong>${projects.length}</strong></span>
+              <span class="metric-chip">Internships: <strong>${internships.length}</strong></span>
             </div>
-            <div style="margin-top: 0.35rem; font-size: 0.72rem; color: var(--ink-muted);" class="mono">
-              Sem Trajectory: ${esc(semSpark)}
-            </div>
+            ${semSpark ? `<div style="margin-top: 0.35rem; font-size: 0.72rem; color: var(--ink-muted);" class="mono">Sem Trajectory: ${esc(semSpark)}</div>` : ""}
           </div>
 
           <div class="score-panel">
-            <div class="score-circle" style="--pct: ${c.match_score};">
-              <div class="score-circle-inner">${Math.round(c.match_score)}%</div>
+            <div class="score-circle" style="--pct: ${matchPct};">
+              <div class="score-circle-inner">${Math.round(matchPct)}%</div>
             </div>
             <div class="sub-scores">
               <div class="sub-bar-row">
                 <div class="sub-bar-label">
-                  <span>Semantic (65%)</span>
-                  <span class="mono">${c.semantic_score.toFixed(1)}</span>
+                  <span>Domain Fit</span>
+                  <span class="mono">${semanticPct.toFixed(1)}</span>
                 </div>
-                <div class="bar-track"><div class="bar-fill-sem" style="width: ${c.semantic_score}%;"></div></div>
+                <div class="bar-track"><div class="bar-fill-sem" style="width: ${Math.max(0, Math.min(100, semanticPct))}%;"></div></div>
               </div>
               <div class="sub-bar-row">
                 <div class="sub-bar-label">
-                  <span>ML Merit (35%)</span>
-                  <span class="mono">${c.tabular_score.toFixed(1)}</span>
+                  <span>ML Merit</span>
+                  <span class="mono">${tabularPct.toFixed(1)}</span>
                 </div>
-                <div class="bar-track"><div class="bar-fill-tab" style="width: ${c.tabular_score}%;"></div></div>
+                <div class="bar-track"><div class="bar-fill-tab" style="width: ${Math.max(0, Math.min(100, tabularPct))}%;"></div></div>
               </div>
             </div>
           </div>
@@ -908,19 +935,19 @@ function renderCandidates(candidates) {
         ${expHtml}
 
         <div class="skills-row">
-          ${c.skills.map((s) => `<span class="skill-pill">${esc(s)}</span>`).join("")}
+          ${skills.map((s) => `<span class="skill-pill">${esc(s)}</span>`).join("")}
         </div>
 
         <div class="card-actions">
-          <button class="btn-outline" type="button" data-toggle-drawer="${esc(c.student_id)}">
+          <button class="btn-outline" type="button" data-toggle-drawer="${esc(studentId)}">
             Inspect Projects &amp; Internships
           </button>
-          <button class="btn-shortlist ${isShortlisted ? "selected" : ""}" type="button" data-shortlist-id="${esc(c.student_id)}">
+          <button class="btn-shortlist ${isShortlisted ? "selected" : ""}" type="button" data-shortlist-id="${esc(studentId)}">
             ${isShortlisted ? "Shortlisted" : "+ Shortlist Pod ID"}
           </button>
         </div>
 
-        <div class="drawer" id="drawer-${esc(c.student_id)}">
+        <div class="drawer" id="drawer-${esc(studentId)}">
           <div class="proj-grid">${projectsHtml}</div>
           <div>${internshipsHtml}</div>
           ${pubsHtml}
@@ -943,7 +970,7 @@ function renderCandidates(candidates) {
   container.querySelectorAll("[data-shortlist-id]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const id = btn.dataset.shortlistId;
-      const cand = state.lastCandidates.find((x) => x.student_id === id);
+      const cand = state.lastCandidates.find((x) => (x.student_id || x.pod_id) === id);
       if (!cand) return;
       if (state.shortlisted.has(id)) {
         state.shortlisted.delete(id);
@@ -968,15 +995,15 @@ function updateShortlistBar() {
 
 function exportShortlist() {
   const payload = [...state.shortlisted.values()].map((c) => ({
-    student_id: c.student_id,
+    student_id: c.student_id || c.pod_id,
     college_id: deriveCollegeId(c),
     email: deriveCollegeEmail(c),
     branch: c.branch,
     cgpa: c.cgpa,
     live_backlogs: c.live_backlogs,
-    match_score: c.match_score,
-    semantic_score: c.semantic_score,
-    tabular_score: c.tabular_score,
+    match_score: c.match_score ?? Number(c.fit_score || 0) * 100,
+    semantic_score: c.semantic_score ?? Number(c.relevance_score || 0) * 100,
+    tabular_score: c.tabular_score ?? Number(c.merit_score || 0) * 100,
     skills: c.skills,
   }));
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -1077,8 +1104,8 @@ async function loadAdminAudit() {
   state.auditData = data;
 
   const cohort = data.cohort || {};
-  const roster = data.roster || [];
-  const totalStudents = Number(cohort.total_students ?? roster.length ?? 0);
+  const roster = data.roster || data.students || [];
+  const totalStudents = Number(cohort.total_students ?? cohort.total_profiles ?? roster.length ?? 0);
   const unplacedCount = Number(
     cohort.unplaced_eligible ??
     roster.filter((s) => String(s.placement_status || "").toLowerCase().includes("unplaced")).length
@@ -1101,7 +1128,7 @@ async function loadAdminAudit() {
     <div class="kpi-tile"><div class="kpi-val">${totalStudents}</div><div class="kpi-lbl">Total Profiles</div></div>
     <div class="kpi-tile"><div class="kpi-val">${unplacedCount}</div><div class="kpi-lbl">Unplaced Eligible</div></div>
     <div class="kpi-tile"><div class="kpi-val">${Number(cohort.mean_cgpa || 0).toFixed(2)}</div><div class="kpi-lbl">Mean CGPA</div></div>
-    <div class="kpi-tile"><div class="kpi-val">${cohort.zero_backlog_pct ?? 0}%</div><div class="kpi-lbl">Zero Live BL</div></div>
+    <div class="kpi-tile"><div class="kpi-val">${cohort.zero_backlog_pct ?? cohort.zero_live_backlogs_pct ?? 0}%</div><div class="kpi-lbl">Zero Live BL</div></div>
   `;
 
   const cohortCard = document.getElementById("cohortKpiGrid")?.closest(".panel-card");
@@ -1161,7 +1188,7 @@ function renderRosterTable() {
   if (!state.auditData) return;
   const query = document.getElementById("rosterSearchInput").value.trim().toLowerCase();
   const statusFilter = document.getElementById("rosterStatusFilter").value;
-  const roster = state.auditData.roster || [];
+  const roster = state.auditData.roster || state.auditData.students || [];
 
   const tableEl = document.getElementById("rosterTableBody")?.closest("table");
   if (tableEl) {
