@@ -20,6 +20,7 @@ from backend.matcher import (
     ALL_BRANCHES,
     PodMatchEngine,
     build_college_email,
+    find_cohort_csv_path,
     generate_college_id,
     normalize_branch_name,
 )
@@ -29,17 +30,6 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 TMP_DIR = Path("/tmp")
 
 engine = PodMatchEngine()
-
-
-def _source_csv_path() -> Path:
-    candidates = [
-        BASE_DIR / "data" / "placement_factors_cleaned.csv",
-        BASE_DIR / "placement_factors_cleaned.csv",
-    ]
-    for path in candidates:
-        if path.exists():
-            return path
-    return candidates[0]
 
 
 def _is_writable_path(path: Path) -> bool:
@@ -54,7 +44,7 @@ def _is_writable_path(path: Path) -> bool:
 
 
 def _resolve_writable_csv_path() -> Path:
-    source = _source_csv_path()
+    source = find_cohort_csv_path()
     if _is_writable_path(source):
         return source
     tmp_csv = TMP_DIR / "podex_data" / source.name
@@ -69,7 +59,7 @@ class MatchRequestPayload(BaseModel):
     min_cgpa: float = Field(default=0.0, ge=0.0, le=10.0)
     max_live_backlogs: int = Field(default=10, ge=0, le=30)
     allowed_branches: list[str] | None = None
-    top_k: int = Field(default=20, ge=0, le=500)
+    top_k: int = Field(default=20, ge=0, le=5000)
 
 
 class StudentRecordInput(BaseModel):
@@ -135,7 +125,7 @@ def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] 
         projects.append(
             {
                 "title": f"Academic / Capstone Project #{idx}",
-                "domain": payload.branch,
+                "domain": payload.branch.replace("B.Tech - ", ""),
                 "description": f"Built using {', '.join(payload.top_skills[:4]) or 'core engineering stack'}.",
             }
         )
@@ -150,7 +140,7 @@ def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] 
                 "role": f"Engineering Intern #{idx}",
                 "company_type": "Industry / R&D",
                 "duration_months": 2,
-                "summary": f"Applied {', '.join(payload.top_skills[:3]) or 'domain skills'} in {payload.branch}.",
+                "summary": f"Applied {', '.join(payload.top_skills[:3]) or 'domain skills'} in {payload.branch.replace('B.Tech - ', '')}.",
             }
         )
     if len(internships) > payload.internships_count:
@@ -314,6 +304,8 @@ def health_check() -> dict[str, Any]:
         "csv_path": str(active_csv),
         "csv_exists": active_csv.exists(),
         "model_loaded": engine.model_path.exists(),
+        "ollama_available": False,
+        "ollama_model": None,
         "cloud_llm_configured": llm_info["cloud_llm_configured"],
         "llm_provider": llm_info["provider"],
         "llm_model": llm_info["model"],
