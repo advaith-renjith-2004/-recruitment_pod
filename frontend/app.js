@@ -731,7 +731,6 @@ async function runSearch() {
   const branchBoxes = [...document.querySelectorAll(".branch-checkbox")];
   const checkedBranches = branchBoxes.filter((b) => b.checked).map((b) => b.value);
 
-  // If branch checkboxes exist and none are checked, return empty list immediately
   if (branchBoxes.length > 0 && checkedBranches.length === 0) {
     document.getElementById("statQualified").textContent = "0";
     state.lastCandidates = [];
@@ -786,8 +785,8 @@ function renderCandidates(candidates) {
   if (!candidates.length) {
     container.innerHTML = `
       <div class="empty-state">
-        <h3>No Eligible Candidates Found</h3>
-        <p>Select at least one branch, lower Minimum CGPA, adjust live backlogs, or refine the role prompt.</p>
+        <h3>No students as of your preference</h3>
+        <p>No unplaced students match the specifications and eligibility preferences currently set.</p>
       </div>
     `;
     return;
