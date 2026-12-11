@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-import importlib
-import json
 import os
 from pathlib import Path
 from typing import Any, Literal
@@ -14,6 +12,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+import pandas as pd
 from pydantic import BaseModel, Field, field_validator
 
 from backend.matcher import PodMatchEngine, build_college_email, generate_college_id
@@ -21,37 +20,22 @@ from backend.schemas import MatchRequest, MatchResponse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
-FIRESTORE_COLLECTION = "students"
-
-# Replace these placeholder values with your actual Firebase service account JSON fields.
-# Rotate/delete this key in Firebase Console after testing.
-HARDCODED_SERVICE_ACCOUNT_INFO: dict[str, Any] = {
-    "type": "service_account",
-    "project_id": "recruitment-pod",
-    "private_key_id": "PASTE_PRIVATE_KEY_ID",
-    "private_key": "-----BEGIN PRIVATE KEY-----\nPASTE_PRIVATE_KEY_HERE\n-----END PRIVATE KEY-----\n",
-    "client_email": "firebase-adminsdk-fbsvc@recruitment-pod.iam.gserviceaccount.com",
-    "client_id": "PASTE_CLIENT_ID",
-    "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-    "token_uri": "https://oauth2.googleapis.com/token",
-    "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
-    "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40recruitment-pod.iam.gserviceaccount.com",
-}
 
 engine = PodMatchEngine()
-_firestore_client: Any | None = None
-_firestore_init_attempted = False
-_firestore_last_error: str | None = None
 
 
-def _has_valid_hardcoded_creds() -> bool:
-    pk = str(HARDCODED_SERVICE_ACCOUNT_INFO.get("private_key") or "").strip()
-    return (
-        bool(HARDCODED_SERVICE_ACCOUNT_INFO.get("project_id"))
-        and bool(HARDCODED_SERVICE_ACCOUNT_INFO.get("client_email"))
-        and "BEGIN PRIVATE KEY" in pk
-        and "PASTE_PRIVATE_KEY_HERE" not in pk
-    )
+def _resolve_csv_path() -> Path:
+    candidates = [
+        BASE_DIR / "data" / "placement_factors_cleaned.csv",
+        BASE_DIR / "placement_factors_cleaned.csv",
+    ]
+    for path in candidates:
+        if path.exists():
+            return path
+    return candidates[0]
+
+
+CSV_PATH = _resolve_csv_path()
 
 
 class StudentRecordInput(BaseModel):
@@ -102,54 +86,6 @@ class StudentRecordInput(BaseModel):
         else:
             items = []
         return [item for item in items if item]
-
-
-def _get_firestore_db() -> Any | None:
-    """Initialize and cache Firestore client using hardcoded credentials or env/local fallbacks."""
-    global _firestore_client, _firestore_init_attempted, _firestore_last_error
-    if _firestore_client is not None:
-        return _firestore_client
-    if _firestore_init_attempted:
-        return None
-    _firestore_init_attempted = True
-
-    raw_json = (os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON") or "").strip()
-    cred_path = (os.getenv("GOOGLE_APPLICATION_CREDENTIALS") or "").strip()
-    local_json_path = BASE_DIR / "firebase-service-account.json"
-
-    try:
-        firebase_admin = importlib.import_module("firebase_admin")
-        credentials_mod = importlib.import_module("firebase_admin.credentials")
-        firestore_mod = importlib.import_module("firebase_admin.firestore")
-
-        if not firebase_admin._apps:
-            if _has_valid_hardcoded_creds():
-                cred_dict = dict(HARDCODED_SERVICE_ACCOUNT_INFO)
-                cred_dict["private_key"] = str(cred_dict["private_key"]).replace("\\n", "\n")
-                cred = credentials_mod.Certificate(cred_dict)
-            elif raw_json:
-                if raw_json.startswith("{"):
-                    cred_dict = json.loads(raw_json)
-                    if cred_dict.get("private_key"):
-                        cred_dict["private_key"] = str(cred_dict["private_key"]).replace("\\n", "\n")
-                    cred = credentials_mod.Certificate(cred_dict)
-                else:
-                    cred = credentials_mod.Certificate(raw_json)
-            elif cred_path:
-                cred = credentials_mod.Certificate(cred_path)
-            elif local_json_path.exists():
-                cred = credentials_mod.Certificate(str(local_json_path))
-            else:
-                _firestore_last_error = "No hardcoded credentials, env vars, or local JSON file found."
-                return None
-            firebase_admin.initialize_app(cred)
-
-        _firestore_client = firestore_mod.client()
-        _firestore_last_error = None
-        return _firestore_client
-    except Exception as exc:
-        _firestore_last_error = f"{type(exc).__name__}: {exc}"
-        return None
 
 
 def _build_student_record(payload: StudentRecordInput, existing: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -241,46 +177,58 @@ def _upsert_in_memory_student(record: dict[str, Any]) -> None:
         engine.invalidate_roster_cache()
 
 
-def _sync_students_with_firestore() -> None:
-    """Sync student cohort from Firestore if connected; seed empty collection on first run."""
-    db = _get_firestore_db()
-    if db is None:
-        return
+def _append_or_update_csv(record: dict[str, Any]) -> Path:
+    """Append a new student row or update an existing row in the training/cohort CSV."""
+    target_path = CSV_PATH
+    target_path.parent.mkdir(parents=True, exist_ok=True)
 
-    try:
-        docs = list(db.collection(FIRESTORE_COLLECTION).stream())
-        if not docs and engine.students:
-            batch = db.batch()
-            for student in engine.students:
-                sid = str(student.get("student_id") or "").strip()
-                if not sid:
-                    continue
-                ref = db.collection(FIRESTORE_COLLECTION).document(sid)
-                batch.set(ref, student, merge=True)
-            batch.commit()
-            return
+    row_values: dict[str, Any] = {
+        "student_id": record["student_id"],
+        "pod_id": record["student_id"],
+        "college_id": record["college_id"],
+        "email": record["email"],
+        "branch": record["branch"],
+        "cgpa": record["cgpa"],
+        "live_backlogs": record["live_backlogs"],
+        "closed_backlogs": record["closed_backlogs"],
+        "projects_count": len(record.get("projects") or []),
+        "internships_count": len(record.get("internships") or []),
+        "skills": ", ".join(record.get("skills") or []),
+        "top_skills": ", ".join(record.get("skills") or []),
+        "placement_status": record["placement_status"],
+        "already_placed": int(bool(record["already_placed"])),
+        "updated_by": record["updated_by"],
+        "updated_at": record["updated_at"],
+    }
 
-        changed = False
-        for doc in docs:
-            data = doc.to_dict() or {}
-            pod_id = str(data.get("student_id") or doc.id).strip().upper()
-            if not pod_id:
-                continue
-            data["student_id"] = pod_id
-            _upsert_in_memory_student(data)
-            changed = True
+    if target_path.exists():
+        df = pd.read_csv(target_path)
+        for col, val in row_values.items():
+            if col not in df.columns:
+                df[col] = None
 
-        if changed and hasattr(engine, "invalidate_roster_cache") and callable(engine.invalidate_roster_cache):
-            engine.invalidate_roster_cache()
-    except Exception:
-        pass
+        id_col = "student_id" if "student_id" in df.columns else ("pod_id" if "pod_id" in df.columns else None)
+        if id_col:
+            mask = df[id_col].astype(str).str.strip().str.upper() == record["student_id"]
+            if mask.any():
+                for col, val in row_values.items():
+                    df.loc[mask, col] = val
+            else:
+                df = pd.concat([df, pd.DataFrame([row_values])[df.columns]], ignore_index=True)
+        else:
+            df = pd.concat([df, pd.DataFrame([row_values])[df.columns]], ignore_index=True)
+
+        df.to_csv(target_path, index=False)
+    else:
+        pd.DataFrame([row_values]).to_csv(target_path, index=False)
+
+    return target_path
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     _ = engine.students
     _ = engine.fit_artifact
-    _sync_students_with_firestore()
     try:
         engine.ensure_ollama_running()
     except Exception:
@@ -345,12 +293,11 @@ def serve_favicon() -> FileResponse:
 @app.get("/api/health")
 def health_check() -> dict[str, object]:
     ollama_model = engine.resolve_ollama_model(timeout=1.0)
-    db = _get_firestore_db()
     return {
         "status": "ok",
         "student_count": len(engine.students),
-        "firestore_connected": db is not None,
-        "firestore_error": None if db is not None else _firestore_last_error,
+        "csv_path": str(CSV_PATH),
+        "csv_exists": CSV_PATH.exists(),
         "model_loaded": engine.model_path.exists(),
         "ollama_available": ollama_model is not None,
         "ollama_model": ollama_model,
@@ -359,7 +306,6 @@ def health_check() -> dict[str, object]:
 
 @app.get("/api/metadata")
 def get_metadata() -> dict[str, object]:
-    _sync_students_with_firestore()
     branches = sorted({s["branch"] for s in engine.students})
     cgpas = [float(s["cgpa"]) for s in engine.students]
     return {
@@ -372,7 +318,6 @@ def get_metadata() -> dict[str, object]:
 
 @app.post("/api/match", response_model=MatchResponse)
 def match_candidates(req: MatchRequest) -> dict[str, object]:
-    _sync_students_with_firestore()
     return engine.match_candidates(
         job_description=req.job_description,
         min_cgpa=req.min_cgpa,
@@ -384,7 +329,6 @@ def match_candidates(req: MatchRequest) -> dict[str, object]:
 
 @app.get("/api/admin/audit")
 def admin_audit() -> dict[str, object]:
-    _sync_students_with_firestore()
     audit = engine.get_admin_audit()
     datasets = (audit.get("data_audit") or {}).get("datasets")
     if isinstance(datasets, list):
@@ -403,28 +347,21 @@ def admin_audit() -> dict[str, object]:
 
 @app.post("/api/admin/students")
 def upsert_student(payload: StudentRecordInput) -> dict[str, object]:
-    _sync_students_with_firestore()
     existing = next(
         (s for s in engine.students if str(s.get("student_id", "")).upper() == payload.pod_id),
         None,
     )
     record = _build_student_record(payload, existing=existing)
 
-    db = _get_firestore_db()
-    if db is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Firestore is not configured. Set FIREBASE_SERVICE_ACCOUNT_JSON or GOOGLE_APPLICATION_CREDENTIALS.",
-        )
-
     try:
-        db.collection(FIRESTORE_COLLECTION).document(payload.pod_id).set(record, merge=True)
+        saved_csv_path = _append_or_update_csv(record)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Failed to write to Firestore: {exc}") from exc
+        raise HTTPException(status_code=500, detail=f"Failed to write to CSV: {exc}") from exc
 
     _upsert_in_memory_student(record)
     return {
-        "status": "saved",
+        "status": "saved_to_csv",
+        "csv_file": str(saved_csv_path),
         "student_id": payload.pod_id,
         "student": record,
     }
