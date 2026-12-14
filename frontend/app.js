@@ -1,12 +1,24 @@
 const PRESETS = {
+  all: {
+    jd: "",
+    cgpa: 0.0,
+    backlogs: 10,
+    branches: null,
+  },
+  structural: {
+    jd: "Seeking a Smart Infrastructure & Structural BIM Engineer proficient in ETABS, STAAD.Pro, Autodesk Revit 4D BIM, QGIS flood modeling, and sustainable concrete materials.",
+    cgpa: 6.5,
+    backlogs: 0,
+    branches: ["Civil Engineering"],
+  },
   embedded: {
     jd: "Looking for an Embedded IoT and Edge AI engineer experienced with STM32 or ESP32 firmware, RTOS, MQTT telemetry, KiCad PCB design, and TinyML or computer vision deployment on edge devices.",
     cgpa: 6.8,
     backlogs: 0,
     branches: [
-      "B.Tech - Electronics and Communication Engineering",
-      "B.Tech - Electrical and Computer Engineering",
-      "B.Tech - Electrical and Electronics Engineering",
+      "Electronics and Communication Engineering",
+      "Electrical and Computer Engineering",
+      "Electrical and Electronics Engineering",
     ],
   },
   fullstack: {
@@ -14,9 +26,9 @@ const PRESETS = {
     cgpa: 7.0,
     backlogs: 0,
     branches: [
-      "B.Tech - Computer Science and Engineering",
-      "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
-      "B.Tech - Electrical and Computer Engineering",
+      "Computer Science and Engineering",
+      "Computer Science and Engineering (Artificial Intelligence)",
+      "Electrical and Computer Engineering",
     ],
   },
   genai: {
@@ -24,8 +36,8 @@ const PRESETS = {
     cgpa: 7.5,
     backlogs: 0,
     branches: [
-      "B.Tech - Computer Science and Engineering (Artificial Intelligence)",
-      "B.Tech - Computer Science and Engineering",
+      "Computer Science and Engineering (Artificial Intelligence)",
+      "Computer Science and Engineering",
     ],
   },
   ev: {
@@ -33,9 +45,9 @@ const PRESETS = {
     cgpa: 6.5,
     backlogs: 0,
     branches: [
-      "B.Tech - Electrical and Electronics Engineering",
-      "B.Tech - Electrical and Computer Engineering",
-      "B.Tech - Electronics and Communication Engineering",
+      "Electrical and Electronics Engineering",
+      "Electrical and Computer Engineering",
+      "Electronics and Communication Engineering",
     ],
   },
   mech: {
@@ -43,15 +55,15 @@ const PRESETS = {
     cgpa: 6.5,
     backlogs: 0,
     branches: [
-      "B.Tech - Mechanical Engineering",
-      "B.Tech - Electrical and Computer Engineering",
+      "Mechanical Engineering",
+      "Electrical and Computer Engineering",
     ],
   },
   civil: {
     jd: "Seeking a Smart Infrastructure & Structural BIM Engineer proficient in ETABS, STAAD.Pro, Autodesk Revit 4D BIM, QGIS flood modeling, and sustainable concrete materials.",
     cgpa: 6.5,
     backlogs: 0,
-    branches: ["B.Tech - Civil Engineering"],
+    branches: ["Civil Engineering"],
   },
 };
 
@@ -87,7 +99,7 @@ const ROLE_CONFIG = {
 
 const state = {
   branches: [],
-  maxLiveBacklogs: 0,
+  maxLiveBacklogs: 10,
   shortlisted: new Map(),
   lastCandidates: [],
   auditData: null,
@@ -479,7 +491,9 @@ function bindPortalControls() {
       btn.classList.add("active");
       state.maxLiveBacklogs = Number(btn.dataset.val);
       const blReadout = document.getElementById("backlogReadout");
-      if (blReadout) blReadout.textContent = String(state.maxLiveBacklogs);
+      if (blReadout) {
+        blReadout.textContent = state.maxLiveBacklogs >= 10 ? "Any" : String(state.maxLiveBacklogs);
+      }
       runSearch();
     });
   });
@@ -494,13 +508,14 @@ function bindPortalControls() {
   });
 
   document.getElementById("resetFiltersBtn")?.addEventListener("click", () => {
+    document.querySelectorAll(".preset-chip").forEach((c) => c.classList.remove("active"));
     const jdEl = document.getElementById("jdPrompt");
     if (jdEl) jdEl.value = "";
     if (slider) slider.value = "0.00";
     if (readout) readout.textContent = "0.00";
     state.maxLiveBacklogs = 10;
     const blReadout = document.getElementById("backlogReadout");
-    if (blReadout) blReadout.textContent = "10";
+    if (blReadout) blReadout.textContent = "Any";
     document.querySelectorAll("#backlogSegments .seg-btn").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.val) === 10);
     });
@@ -536,19 +551,39 @@ function bindPortalControls() {
     chip.addEventListener("click", () => {
       const preset = PRESETS[chip.dataset.preset];
       if (!preset) return;
+
+      document.querySelectorAll(".preset-chip").forEach((c) => {
+        c.classList.toggle("active", c === chip);
+      });
+
       const jdEl = document.getElementById("jdPrompt");
       if (jdEl) jdEl.value = preset.jd;
-      if (slider) slider.value = preset.cgpa.toFixed(2);
-      if (readout) readout.textContent = preset.cgpa.toFixed(2);
-      state.maxLiveBacklogs = preset.backlogs;
+
+      if (slider) slider.value = Number(preset.cgpa).toFixed(2);
+      if (readout) readout.textContent = Number(preset.cgpa).toFixed(2);
+
+      state.maxLiveBacklogs = Number(preset.backlogs);
       const blReadout = document.getElementById("backlogReadout");
-      if (blReadout) blReadout.textContent = String(preset.backlogs);
+      if (blReadout) {
+        blReadout.textContent = preset.backlogs >= 10 ? "Any" : String(preset.backlogs);
+      }
       document.querySelectorAll("#backlogSegments .seg-btn").forEach((b) => {
-        b.classList.toggle("active", Number(b.dataset.val) === preset.backlogs);
+        b.classList.toggle("active", Number(b.dataset.val) === Number(preset.backlogs));
       });
+
+      const normalizedTargets = Array.isArray(preset.branches)
+        ? preset.branches.map((br) => shortBranch(br).trim().toLowerCase())
+        : null;
+
       document.querySelectorAll(".branch-checkbox").forEach((b) => {
-        b.checked = preset.branches.includes(b.value);
+        if (!normalizedTargets) {
+          b.checked = true;
+        } else {
+          const valNorm = shortBranch(b.value).trim().toLowerCase();
+          b.checked = normalizedTargets.includes(valNorm);
+        }
       });
+
       runSearch();
     });
   });
