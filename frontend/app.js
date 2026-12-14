@@ -7,13 +7,13 @@ const PRESETS = {
   },
   structural: {
     jd: "Seeking a Smart Infrastructure & Structural BIM Engineer proficient in ETABS, STAAD.Pro, Autodesk Revit 4D BIM, QGIS flood modeling, and sustainable concrete materials.",
-    cgpa: 6.5,
+    cgpa: 0.0,
     backlogs: 0,
     branches: ["Civil Engineering"],
   },
   embedded: {
     jd: "Looking for an Embedded IoT and Edge AI engineer experienced with STM32 or ESP32 firmware, RTOS, MQTT telemetry, KiCad PCB design, and TinyML or computer vision deployment on edge devices.",
-    cgpa: 6.8,
+    cgpa: 5.0,
     backlogs: 0,
     branches: [
       "Electronics and Communication Engineering",
@@ -23,7 +23,7 @@ const PRESETS = {
   },
   fullstack: {
     jd: "Hiring a Full-Stack & Cloud Backend Engineer proficient in Python FastAPI, React TypeScript, PostgreSQL, Redis, Docker, and Kubernetes for scalable SaaS microservices.",
-    cgpa: 7.0,
+    cgpa: 5.0,
     backlogs: 0,
     branches: [
       "Computer Science and Engineering",
@@ -33,7 +33,7 @@ const PRESETS = {
   },
   genai: {
     jd: "Seeking an Applied AI / ML Engineer with hands-on PyTorch, Hugging Face Transformers, RAG pipelines, ONNX/TensorRT optimization, and evaluation harnesses for NLP or computer vision.",
-    cgpa: 7.5,
+    cgpa: 5.5,
     backlogs: 0,
     branches: [
       "Computer Science and Engineering (Artificial Intelligence)",
@@ -42,7 +42,7 @@ const PRESETS = {
   },
   ev: {
     jd: "Looking for an EV Powertrain & Battery Management Systems engineer skilled in MATLAB/Simulink, FOC BLDC motor drives, CAN bus, STM32, Power Electronics, and ETAP/PSCAD.",
-    cgpa: 6.5,
+    cgpa: 5.0,
     backlogs: 0,
     branches: [
       "Electrical and Electronics Engineering",
@@ -52,7 +52,7 @@ const PRESETS = {
   },
   mech: {
     jd: "Hiring a Robotics & Thermal Simulation Engineer with SolidWorks, ANSYS Fluent CFD, FEA structural optimization, and ROS2 kinematics experience.",
-    cgpa: 6.5,
+    cgpa: 5.0,
     backlogs: 0,
     branches: [
       "Mechanical Engineering",
@@ -61,7 +61,7 @@ const PRESETS = {
   },
   civil: {
     jd: "Seeking a Smart Infrastructure & Structural BIM Engineer proficient in ETABS, STAAD.Pro, Autodesk Revit 4D BIM, QGIS flood modeling, and sustainable concrete materials.",
-    cgpa: 6.5,
+    cgpa: 0.0,
     backlogs: 0,
     branches: ["Civil Engineering"],
   },
