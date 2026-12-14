@@ -45,13 +45,19 @@ def _is_writable_path(path: Path) -> bool:
 
 def _resolve_writable_csv_path() -> Path:
     source = find_cohort_csv_path()
-    if _is_writable_path(source):
-        return source
-    tmp_csv = TMP_DIR / "podex_data" / source.name
-    tmp_csv.parent.mkdir(parents=True, exist_ok=True)
-    if source.exists() and not tmp_csv.exists():
-        shutil.copy2(source, tmp_csv)
-    return tmp_csv
+    if source is not None:
+        source_path = Path(source)
+        if _is_writable_path(source_path):
+            return source_path
+        tmp_csv = TMP_DIR / "podex_data" / source_path.name
+        tmp_csv.parent.mkdir(parents=True, exist_ok=True)
+        if source_path.exists() and not tmp_csv.exists():
+            shutil.copy2(source_path, tmp_csv)
+        return tmp_csv
+
+    fallback_csv = TMP_DIR / "podex_data" / "placement_factors_cleaned.csv"
+    fallback_csv.parent.mkdir(parents=True, exist_ok=True)
+    return fallback_csv
 
 
 class MatchRequestPayload(BaseModel):
@@ -301,8 +307,8 @@ def health_check() -> dict[str, Any]:
         "status": "ok",
         "hosting": "vercel_serverless" if os.getenv("VERCEL") else "local_or_server",
         "student_count": len(engine.students),
-        "csv_path": str(active_csv),
-        "csv_exists": active_csv.exists(),
+        "csv_path": str(active_csv) if active_csv else None,
+        "csv_exists": bool(active_csv and active_csv.exists()),
         "model_loaded": engine.model_path.exists(),
         "ollama_available": False,
         "ollama_model": None,
