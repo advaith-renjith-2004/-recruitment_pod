@@ -26,7 +26,8 @@ from backend.matcher import (
 )
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-FRONTEND_DIR = BASE_DIR / "frontend"
+REACT_DIST_DIR = BASE_DIR / "frontend-react" / "dist"
+FRONTEND_DIR = REACT_DIST_DIR if REACT_DIST_DIR.exists() else BASE_DIR / "frontend"
 TMP_DIR = Path("/tmp")
 
 engine = PodMatchEngine()
@@ -260,6 +261,8 @@ app.add_middleware(
 )
 
 if FRONTEND_DIR.exists():
+    if (FRONTEND_DIR / "assets").exists():
+        app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIR / "assets")), name="assets")
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 

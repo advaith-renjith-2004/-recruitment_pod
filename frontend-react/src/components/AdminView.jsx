@@ -1,0 +1,484 @@
+import { useState, useEffect } from "react";
+import { ScrollLiftCard } from "./ScrollMotionPrimitives";
+import {
+  UserPlus,
+  ShieldCheck,
+  Search,
+  CheckCircle2,
+  AlertCircle,
+  Database,
+  BarChart3,
+  Edit3,
+  Sparkles,
+  RotateCcw,
+} from "lucide-react";
+
+export function AdminView({ branches, onRecordUpdated }) {
+  const [roster, setRoster] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  // Form state
+  const [form, setForm] = useState({
+    student_id: "",
+    college_id: "",
+    branch: branches[0] || "B.Tech - Computer Science and Engineering",
+    cgpa: "8.50",
+    live_backlogs: "0",
+    closed_backlogs: "0",
+    projects_count: "2",
+    internships_count: "1",
+    placement_status: "unplaced",
+    skills: "Python, FastAPI, React, Docker, PostgreSQL",
+  });
+
+  useEffect(() => {
+    fetchRoster();
+  }, []);
+
+  const fetchRoster = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/students");
+      const data = await res.json();
+      setRoster(data.students || []);
+    } catch (err) {
+      console.error("Failed to load roster", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSelectStudentForEdit = (student) => {
+    setForm({
+      student_id: student.student_id || "",
+      college_id: student.college_id || (student.student_id ? student.student_id.replace("POD-2027-", "B23EC") : ""),
+      branch: student.branch || branches[0],
+      cgpa: String(student.cgpa || "0.00"),
+      live_backlogs: String(student.live_backlogs ?? 0),
+      closed_backlogs: String(student.closed_backlogs ?? 0),
+      projects_count: String(student.projects_count ?? (student.projects ? student.projects.length : 0)),
+      internships_count: String(student.internships_count ?? (student.internships ? student.internships.length : 0)),
+      placement_status: student.placement_status || "unplaced",
+      skills: Array.isArray(student.skills) ? student.skills.join(", ") : student.skills || "",
+    });
+    setFeedback({
+      type: "info",
+      message: `Loaded record ${student.student_id} into the entry form. Modify fields and click Save Record.`,
+    });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setFeedback(null);
+
+    const skillsArray = form.skills
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const payload = {
+      student_id: form.student_id || undefined,
+      college_id: form.college_id || undefined,
+      branch: form.branch,
+      cgpa: parseFloat(form.cgpa),
+      live_backlogs: parseInt(form.live_backlogs, 10),
+      closed_backlogs: parseInt(form.closed_backlogs, 10),
+      projects_count: parseInt(form.projects_count, 10),
+      internships_count: parseInt(form.internships_count, 10),
+      placement_status: form.placement_status,
+      skills: skillsArray,
+    };
+
+    try {
+      const res = await fetch("/api/admin/students", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await res.json();
+
+      if (res.ok) {
+        setFeedback({
+          type: "success",
+          message: `Successfully saved record for ${result.student.student_id}! Firestore: ${result.firestore_synced ? "Synced" : "Local CSV Backup"}.`,
+        });
+        fetchRoster();
+        if (onRecordUpdated) onRecordUpdated();
+      } else {
+        setFeedback({
+          type: "error",
+          message: result.detail || "Failed to save student record.",
+        });
+      }
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        message: "Error connecting to server endpoint /api/admin/students.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const filteredRoster = roster.filter((s) => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      (s.student_id && s.student_id.toLowerCase().includes(q)) ||
+      (s.college_id && s.college_id.toLowerCase().includes(q)) ||
+      (s.branch && s.branch.toLowerCase().includes(q)) ||
+      (s.skills && s.skills.some((sk) => sk.toLowerCase().includes(q)))
+    );
+  });
+
+  const totalStudents = roster.length;
+  const unplacedStudents = roster.filter((s) => s.placement_status === "unplaced" || s.placement_status === "Unplaced").length;
+  const placedStudents = totalStudents - unplacedStudents;
+  const placementRate = totalStudents > 0 ? Math.round((placedStudents / totalStudents) * 100) : 0;
+
+  return (
+    <div className="admin-view">
+      {/* Top Banner KPI strip */}
+      <div className="admin-kpi-strip">
+        <ScrollLiftCard className="admin-kpi-card" travel={16}>
+          <div className="kpi-val">{totalStudents}</div>
+          <div className="kpi-label">Registered Pod Students</div>
+          <div className="kpi-sub">MBCET 2027 Cohort</div>
+        </ScrollLiftCard>
+        <ScrollLiftCard className="admin-kpi-card" travel={16}>
+          <div className="kpi-val">{unplacedStudents}</div>
+          <div className="kpi-label">Unplaced Talent Pool</div>
+          <div className="kpi-sub">Active Discovery Target</div>
+        </ScrollLiftCard>
+        <ScrollLiftCard className="admin-kpi-card" travel={16}>
+          <div className="kpi-val">{placedStudents}</div>
+          <div className="kpi-label">Placed Students</div>
+          <div className="kpi-sub">Offers Confirmed</div>
+        </ScrollLiftCard>
+        <ScrollLiftCard className="admin-kpi-card" travel={16}>
+          <div className="kpi-val">{placementRate}%</div>
+          <div className="kpi-label">Cohort Placement Rate</div>
+          <div className="kpi-sub">Verified CGPU Roster</div>
+        </ScrollLiftCard>
+      </div>
+
+      <div className="admin-layout">
+        {/* Student Pod Entry & Update Form */}
+        <section className="admin-form-section">
+          <div className="card-box">
+            <div className="card-box-header">
+              <UserPlus className="icon-sm" />
+              <h3>Student Pod Record Entry &amp; Firestore Sync</h3>
+            </div>
+            <p className="card-box-desc">
+              Add new student profiles or update existing records in the MBCET placement dataset. Updates automatically sync to Firebase Firestore.
+            </p>
+
+            {feedback && (
+              <div className={`feedback-alert ${feedback.type}`}>
+                {feedback.type === "success" ? (
+                  <CheckCircle2 className="icon-sm" />
+                ) : (
+                  <AlertCircle className="icon-sm" />
+                )}
+                <span>{feedback.message}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="entry-form">
+              <div className="form-grid">
+                <div className="form-field">
+                  <label>Pod ID (Leave blank to auto-generate)</label>
+                  <input
+                    type="text"
+                    name="student_id"
+                    value={form.student_id}
+                    onChange={handleInputChange}
+                    placeholder="e.g. POD-2027-0100"
+                    className="form-input mono"
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label>College Register ID</label>
+                  <input
+                    type="text"
+                    name="college_id"
+                    value={form.college_id}
+                    onChange={handleInputChange}
+                    placeholder="e.g. B23EC0100"
+                    className="form-input mono"
+                  />
+                </div>
+
+                <div className="form-field full-width">
+                  <label>B.Tech Branch</label>
+                  <select
+                    name="branch"
+                    value={form.branch}
+                    onChange={handleInputChange}
+                    className="form-select"
+                  >
+                    {branches.map((b) => (
+                      <option key={b} value={b}>
+                        {b}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-field">
+                  <label>CGPA</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="10"
+                    name="cgpa"
+                    value={form.cgpa}
+                    onChange={handleInputChange}
+                    className="form-input mono"
+                    required
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label>Live Backlogs</label>
+                  <input
+                    type="number"
+                    min="0"
+                    name="live_backlogs"
+                    value={form.live_backlogs}
+                    onChange={handleInputChange}
+                    className="form-input mono"
+                    required
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label>Closed Backlogs</label>
+                  <input
+                    type="number"
+                    min="0"
+                    name="closed_backlogs"
+                    value={form.closed_backlogs}
+                    onChange={handleInputChange}
+                    className="form-input mono"
+                    required
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label>Projects Count</label>
+                  <input
+                    type="number"
+                    min="0"
+                    name="projects_count"
+                    value={form.projects_count}
+                    onChange={handleInputChange}
+                    className="form-input mono"
+                    required
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label>Internships Count</label>
+                  <input
+                    type="number"
+                    min="0"
+                    name="internships_count"
+                    value={form.internships_count}
+                    onChange={handleInputChange}
+                    className="form-input mono"
+                    required
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label>Placement Status</label>
+                  <select
+                    name="placement_status"
+                    value={form.placement_status}
+                    onChange={handleInputChange}
+                    className="form-select"
+                  >
+                    <option value="unplaced">Unplaced (Active Pool)</option>
+                    <option value="placed">Placed (Confirmed)</option>
+                  </select>
+                </div>
+
+                <div className="form-field full-width">
+                  <label>Technical Skills (Comma-separated)</label>
+                  <input
+                    type="text"
+                    name="skills"
+                    value={form.skills}
+                    onChange={handleInputChange}
+                    placeholder="Python, FastAPI, PyTorch, React, Docker..."
+                    className="form-input"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-actions">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() =>
+                    setForm({
+                      student_id: "",
+                      college_id: "",
+                      branch: branches[0] || "",
+                      cgpa: "8.50",
+                      live_backlogs: "0",
+                      closed_backlogs: "0",
+                      projects_count: "2",
+                      internships_count: "1",
+                      placement_status: "unplaced",
+                      skills: "",
+                    })
+                  }
+                >
+                  Clear Form
+                </button>
+                <button type="submit" className="btn-primary" disabled={submitting}>
+                  {submitting ? "Saving to Firestore..." : "Save Student Record"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        {/* Bias-Free Demographic Isolation Panel */}
+        <section className="admin-governance-section">
+          <div className="card-box governance-box">
+            <div className="card-box-header">
+              <ShieldCheck className="icon-sm" />
+              <h3>Bias-Free Feature Governance &amp; Audit</h3>
+            </div>
+            <p className="card-box-desc">
+              Compliance enforcement for ethical AI hiring: Non-merit demographic attributes are stripped prior to indexing.
+            </p>
+            <div className="governance-grid">
+              <div className="gov-card dropped">
+                <h4>Dropped Demographic Features</h4>
+                <ul>
+                  <li>❌ Age / Birth Date</li>
+                  <li>❌ Gender / Sex</li>
+                  <li>❌ University Tier / Ranking</li>
+                  <li>❌ IQ / Personality Scores</li>
+                  <li>❌ Caste / Reservation Category</li>
+                </ul>
+              </div>
+              <div className="gov-card active">
+                <h4>Active Merit-Based Features</h4>
+                <ul>
+                  <li>✅ Technical Skill Score &amp; Depth</li>
+                  <li>✅ Cumulative CGPA Score</li>
+                  <li>✅ Verified Capstone Projects</li>
+                  <li>✅ Industry Internships Count</li>
+                  <li>✅ Live Backlog Eligibility</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Anonymized Roster Explorer Table */}
+      <section className="roster-explorer-section">
+        <div className="card-box">
+          <div className="roster-header">
+            <div>
+              <h3>Anonymized Student Pod Roster Explorer</h3>
+              <p className="card-box-desc">
+                Interactive view of all student records in the active database. Click any row to populate the entry form for editing.
+              </p>
+            </div>
+            <div className="search-box">
+              <Search className="icon-xs" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search Pod ID, Branch, or Skill..."
+                className="search-input"
+              />
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="loading-state">
+              <div className="spinner" />
+              <p>Loading MBCET Pod Roster...</p>
+            </div>
+          ) : (
+            <div className="table-wrapper">
+              <table className="roster-table">
+                <thead>
+                  <tr>
+                    <th>Pod ID</th>
+                    <th>College Register ID</th>
+                    <th>Branch</th>
+                    <th>CGPA</th>
+                    <th>Live BL</th>
+                    <th>Status</th>
+                    <th>Top Skills</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredRoster.map((student) => (
+                    <tr
+                      key={student.student_id}
+                      onClick={() => handleSelectStudentForEdit(student)}
+                      className="clickable-row"
+                    >
+                      <td className="mono bold">{student.student_id}</td>
+                      <td className="mono">{student.college_id || student.student_id.replace("POD-2027-", "B23EC")}</td>
+                      <td>{String(student.branch || "").replace("B.Tech - ", "")}</td>
+                      <td className="mono bold">{Number(student.cgpa || 0).toFixed(2)}</td>
+                      <td className="mono">{student.live_backlogs ?? 0}</td>
+                      <td>
+                        <span className={`status-tag ${student.placement_status === "placed" ? "placed" : "unplaced"}`}>
+                          {student.placement_status === "placed" ? "Placed" : "Unplaced"}
+                        </span>
+                      </td>
+                      <td className="skills-cell">
+                        {(student.skills || []).slice(0, 3).join(", ")}
+                        {(student.skills || []).length > 3 ? "..." : ""}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn-icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSelectStudentForEdit(student);
+                          }}
+                          title="Edit this record"
+                        >
+                          <Edit3 className="icon-xs" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
