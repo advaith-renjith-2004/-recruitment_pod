@@ -11,7 +11,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 
-export function AdminView({ branches, onRecordUpdated }) {
+export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClearPrefilled }) {
   const [roster, setRoster] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -38,6 +38,13 @@ export function AdminView({ branches, onRecordUpdated }) {
   useEffect(() => {
     fetchRoster();
   }, []);
+
+  useEffect(() => {
+    if (prefilledStudent) {
+      handleSelectStudentForEdit(prefilledStudent);
+      if (onClearPrefilled) onClearPrefilled();
+    }
+  }, [prefilledStudent]);
 
   const fetchRoster = async () => {
     setLoading(true);
