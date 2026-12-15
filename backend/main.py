@@ -239,9 +239,9 @@ def _append_or_update_csv(record: dict[str, Any]) -> Path:
                 for col, val in row_values.items():
                     df.loc[mask, col] = val
             else:
-                df = pd.concat([df, pd.DataFrame([row_values])[df.columns]], ignore_index=True)
+                df = pd.concat([df, pd.DataFrame([row_values])], ignore_index=True)
         else:
-            df = pd.concat([df, pd.DataFrame([row_values])[df.columns]], ignore_index=True)
+            df = pd.concat([df, pd.DataFrame([row_values])], ignore_index=True)
         df.to_csv(target_path, index=False)
     else:
         pd.DataFrame([row_values]).to_csv(target_path, index=False)

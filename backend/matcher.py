@@ -271,6 +271,8 @@ def build_college_email(college_id: str) -> str:
 
 def find_cohort_csv_path() -> Path | None:
     explicit_candidates = [
+        BASE_DIR / "data" / "mbcet_cohort_1001.csv",
+        BASE_DIR / "mbcet_cohort_1001.csv",
         BASE_DIR / "data" / "processed" / "placement_factors_cleaned.csv",
         BASE_DIR / "data" / "placement_factors_cleaned.csv",
         BASE_DIR / "placement_factors_cleaned.csv",
