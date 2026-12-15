@@ -765,10 +765,13 @@ class PodMatchEngine:
         effective_branches: set[str] | None = normalized_allowed
 
         total_students = len(self.students)
-        unplaced_pool = [s for s in self.students if not bool(s.get("already_placed"))]
+        q_upper = clean_jd.upper()
+        has_explicit_id = bool(re.search(r"\b(POD-2027-\d{4}|B23\w{2}\d{4})\b", q_upper))
+
+        candidate_pool = self.students if has_explicit_id else [s for s in self.students if not bool(s.get("already_placed"))]
         qualified: list[dict[str, Any]] = []
 
-        for student in unplaced_pool:
+        for student in candidate_pool:
             branch = normalize_branch_name(student.get("branch"))
             cgpa = float(student.get("cgpa") or 0.0)
             live_bl = int(student.get("live_backlogs") or 0)
@@ -857,7 +860,7 @@ class PodMatchEngine:
         return {
             "query": clean_jd,
             "total_students": total_students,
-            "unplaced_students": len(unplaced_pool),
+            "unplaced_students": sum(1 for s in self.students if not bool(s.get("already_placed"))),
             "eligible_students": len(qualified),
             "returned_students": len(limited),
             "ollama_used": False,

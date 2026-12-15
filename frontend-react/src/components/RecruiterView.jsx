@@ -14,6 +14,7 @@ import {
   Briefcase,
   CheckCircle2,
   FileSpreadsheet,
+  Bot,
 } from "lucide-react";
 
 export const PRESETS = {
@@ -115,6 +116,7 @@ export function RecruiterView({
   loading,
   runSearch,
   resetFilters,
+  onOpenAIChat,
 }) {
   const [shortlist, setShortlist] = useState({});
   const [expandedCard, setExpandedCard] = useState(null);
@@ -194,11 +196,17 @@ export function RecruiterView({
             className="jd-textarea"
             value={jd}
             onChange={(e) => setJd(e.target.value)}
-            placeholder="Describe your ideal role (e.g. 'Seeking a Cloud Backend Engineer with Python FastAPI, PostgreSQL, Docker, Redis and Kubernetes')..."
+            placeholder="Search any skill, role, or student ID (e.g. 'app development', 'React', 'FastAPI', 'PyTorch', 'BIM', 'POD-2027-0010')..."
           />
-          <button className="btn-primary" onClick={runSearch} disabled={loading}>
-            {loading ? "Matching..." : "Run Podex"}
-          </button>
+          <div className="search-button-group">
+            <button className="btn-primary" onClick={runSearch} disabled={loading}>
+              {loading ? "Matching..." : "Run Podex"}
+            </button>
+            <button type="button" className="btn-ai-assistant" onClick={onOpenAIChat}>
+              <Bot className="icon-xs" />
+              <span>Ask Podex AI</span>
+            </button>
+          </div>
         </div>
         <div className="preset-row">
           <span className="preset-label">Quick Presets:</span>
