@@ -278,6 +278,8 @@ def serve_index() -> FileResponse:
 def serve_sw() -> FileResponse:
     sw_file = FRONTEND_DIR / "sw.js"
     if not sw_file.exists():
+        sw_file = BASE_DIR / "frontend" / "sw.js"
+    if not sw_file.exists():
         raise HTTPException(status_code=404, detail="Service worker not found")
     return FileResponse(
         sw_file,
@@ -290,6 +292,8 @@ def serve_sw() -> FileResponse:
 def serve_manifest() -> FileResponse:
     manifest_file = FRONTEND_DIR / "manifest.json"
     if not manifest_file.exists():
+        manifest_file = BASE_DIR / "frontend" / "manifest.json"
+    if not manifest_file.exists():
         raise HTTPException(status_code=404, detail="Manifest not found")
     return FileResponse(manifest_file, media_type="application/manifest+json")
 
@@ -297,6 +301,8 @@ def serve_manifest() -> FileResponse:
 @app.get("/favicon.png", include_in_schema=False)
 def serve_favicon() -> FileResponse:
     favicon_file = FRONTEND_DIR / "favicon.png"
+    if not favicon_file.exists():
+        favicon_file = BASE_DIR / "frontend" / "favicon.png"
     if not favicon_file.exists():
         raise HTTPException(status_code=404, detail="Favicon not found")
     return FileResponse(favicon_file, media_type="image/png")

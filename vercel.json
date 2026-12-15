@@ -1,0 +1,42 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "backend/main.py",
+      "use": "@vercel/python"
+    },
+    {
+      "src": "frontend-react/package.json",
+      "use": "@vercel/static-build",
+      "config": {
+        "distDir": "dist"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "dest": "backend/main.py"
+    },
+    {
+      "src": "/assets/(.*)",
+      "dest": "/frontend-react/assets/$1"
+    },
+    {
+      "src": "/sw.js",
+      "dest": "/frontend-react/sw.js"
+    },
+    {
+      "src": "/manifest.json",
+      "dest": "/frontend-react/manifest.json"
+    },
+    {
+      "src": "/favicon.png",
+      "dest": "/frontend-react/favicon.png"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/frontend-react/$1"
+    }
+  ]
+}
