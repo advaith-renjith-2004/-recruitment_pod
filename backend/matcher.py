@@ -14,6 +14,40 @@ import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+GLOBAL_SKILL_SYNONYMS: dict[str, list[str]] = {
+    "app development": ["react", "typescript", "fastapi", "python", "postgresql", "docker", "git"],
+    "app dev": ["react", "typescript", "fastapi", "python", "postgresql", "docker", "git"],
+    "mobile": ["react", "typescript", "fastapi", "python", "git"],
+    "web development": ["react", "typescript", "fastapi", "python", "postgresql", "docker", "git"],
+    "web": ["react", "typescript", "fastapi", "python", "postgresql", "docker"],
+    "frontend": ["react", "typescript", "git"],
+    "backend": ["fastapi", "python", "postgresql", "docker", "git"],
+    "fullstack": ["react", "typescript", "fastapi", "python", "postgresql", "docker", "git"],
+    "full-stack": ["react", "typescript", "fastapi", "python", "postgresql", "docker", "git"],
+    "software": ["python", "react", "typescript", "fastapi", "postgresql", "docker", "git"],
+    "cloud": ["docker", "fastapi", "postgresql", "python", "git"],
+    "devops": ["docker", "git", "python", "postgresql"],
+    "data science": ["python", "machine learning", "scikit-learn", "pytorch", "matlab", "postgresql"],
+    "analytics": ["python", "machine learning", "scikit-learn", "postgresql", "matlab"],
+    "ai": ["pytorch", "machine learning", "transformers", "rag", "onnx", "scikit-learn", "python"],
+    "ml": ["machine learning", "pytorch", "scikit-learn", "onnx", "python"],
+    "genai": ["transformers", "rag", "pytorch", "onnx", "python"],
+    "llm": ["transformers", "rag", "pytorch", "python"],
+    "vision": ["pytorch", "onnx", "machine learning", "python"],
+    "iot": ["esp32", "stm32", "embedded c", "pcb design", "kicad"],
+    "embedded": ["embedded c", "stm32", "esp32", "pcb design", "kicad", "dsp"],
+    "hardware": ["verilog", "fpga", "pcb design", "kicad", "stm32", "esp32", "embedded c"],
+    "chip": ["verilog", "fpga", "dsp", "pcb design"],
+    "vlsi": ["verilog", "fpga", "dsp"],
+    "ev": ["bms", "power electronics", "simulink", "matlab", "control systems"],
+    "electrical": ["power electronics", "bms", "simulink", "matlab", "control systems", "plc"],
+    "robotics": ["ros2", "control systems", "cad", "solidworks", "python", "embedded c"],
+    "mechanical": ["solidworks", "cad", "fea", "ansys fluent", "thermodynamics", "ros2"],
+    "civil": ["etabs", "staad.pro", "revit bim", "structural analysis", "qgis", "surveying"],
+    "structural": ["etabs", "staad.pro", "revit bim", "structural analysis"],
+    "bim": ["revit bim", "etabs", "staad.pro", "qgis"],
+}
+
 ALL_BRANCHES: list[str] = [
     "B.Tech - Civil Engineering",
     "B.Tech - Computer Science and Engineering",
@@ -543,6 +577,29 @@ class PodMatchEngine:
         )
         return round(max(0.05, min(0.99, raw)), 4)
 
+    def _expand_query_tokens(self, query_lower: str) -> tuple[list[str], list[str]]:
+        stop_words = {
+            "for", "with", "and", "the", "role", "engineer", "looking",
+            "hiring", "seeking", "using", "based", "experienced", "skilled",
+            "find", "me", "students", "student", "candidates", "who", "know",
+            "knows", "good", "at", "in", "of", "to", "a", "an", "any", "top",
+        }
+        raw_tokens = [t for t in re.findall(r"[a-z0-9+#.-]{2,}", query_lower) if t not in stop_words]
+        expanded: list[str] = []
+        for phrase, synonyms in GLOBAL_SKILL_SYNONYMS.items():
+            if phrase in query_lower:
+                expanded.extend(synonyms)
+        for tok in raw_tokens:
+            if tok in GLOBAL_SKILL_SYNONYMS:
+                expanded.extend(GLOBAL_SKILL_SYNONYMS[tok])
+        seen: set[str] = set()
+        dedup_expanded: list[str] = []
+        for item in expanded:
+            if item not in seen:
+                seen.add(item)
+                dedup_expanded.append(item)
+        return raw_tokens, dedup_expanded
+
     def _compute_relevance_score(
         self,
         student: dict[str, Any],
@@ -554,36 +611,65 @@ class PodMatchEngine:
             return 0.75, list((student.get("skills") or [])[:3])
 
         q_lower = clean_q.lower()
-        stop_words = {
-            "for", "with", "and", "the", "role", "engineer", "looking",
-            "hiring", "seeking", "using", "based", "experienced", "skilled",
-        }
-        tokens = [t for t in re.findall(r"[a-z0-9+#.-]{2,}", q_lower) if t not in stop_words]
+        tokens, expanded_skills = self._expand_query_tokens(q_lower)
         branch = normalize_branch_name(student.get("branch"))
+        pod_id = str(student.get("student_id") or "").lower()
+        college_id = str(student.get("college_id") or "").lower()
+        email = str(student.get("email") or student.get("college_email") or "").lower()
+        honors = str(student.get("honors_or_minor") or "").lower()
+        certs = " ".join(str(c) for c in (student.get("certifications_and_workshops") or [])).lower()
+        pubs = " ".join(str(p) for p in (student.get("publications") or [])).lower()
+        status_text = str(student.get("placement_status") or "").lower()
         skills = [str(s) for s in (student.get("skills") or [])]
         projects_text = " ".join(
             f"{p.get('title', '')} {p.get('domain', '')} {p.get('description', '')}"
             for p in (student.get("projects") or [])
         ).lower()
         intern_text = " ".join(
-            f"{i.get('role', '')} {i.get('summary', '')}"
+            f"{i.get('role', '')} {i.get('company_type', '')} {i.get('summary', '')}"
             for i in (student.get("internships") or [])
         ).lower()
 
-        matched_terms: list[str] = []
+        exact_skill_hits: list[str] = []
+        semantic_skill_hits: list[str] = []
         for sk in skills:
             sk_lower = sk.lower()
-            if sk_lower in q_lower or any(tok in sk_lower for tok in tokens):
-                matched_terms.append(sk)
+            if sk_lower in q_lower or q_lower in sk_lower or any(tok in sk_lower for tok in tokens):
+                exact_skill_hits.append(sk)
+            elif any(exp in sk_lower or sk_lower in exp for exp in expanded_skills):
+                semantic_skill_hits.append(sk)
 
-        corpus = f"{branch.lower()} {' '.join(s.lower() for s in skills)} {projects_text} {intern_text}"
+        matched_terms = list(dict.fromkeys([*exact_skill_hits, *semantic_skill_hits]))
+
+        id_match = (
+            q_lower in pod_id
+            or q_lower in college_id
+            or q_lower in email
+            or any(tok in pod_id or tok in college_id for tok in tokens if len(tok) >= 3)
+        )
+
+        corpus = (
+            f"{pod_id} {college_id} {email} {branch.lower()} {honors} {certs} {pubs} {status_text} "
+            f"{' '.join(s.lower() for s in skills)} {projects_text} {intern_text}"
+        )
         token_hits = sum(1 for tok in set(tokens) if tok in corpus)
         token_ratio = (token_hits / max(1, len(set(tokens)))) if tokens else 0.0
-        domain_bonus = 0.45 if (inferred_domains and branch in inferred_domains) else 0.0
+        expanded_hits = sum(1 for exp in set(expanded_skills) if exp in corpus)
+        expanded_ratio = (expanded_hits / max(1, min(4, len(set(expanded_skills))))) if expanded_skills else 0.0
+        domain_bonus = 0.20 if (inferred_domains and branch in inferred_domains) else 0.0
+
+        if id_match:
+            return 0.99, matched_terms[:5] or skills[:3]
 
         score = max(
             0.0,
-            min(1.0, 0.55 * token_ratio + min(0.25, 0.08 * len(matched_terms)) + domain_bonus),
+            min(
+                1.0,
+                0.45 * token_ratio
+                + 0.30 * min(1.0, expanded_ratio)
+                + min(0.35, 0.14 * len(exact_skill_hits) + 0.07 * len(semantic_skill_hits))
+                + domain_bonus,
+            ),
         )
         return round(score, 4), matched_terms[:5]
 
@@ -677,11 +763,6 @@ class PodMatchEngine:
         inferred_domains = set() if is_empty_query else self._infer_query_domains(clean_jd.lower())
 
         effective_branches: set[str] | None = normalized_allowed
-        if not is_empty_query and inferred_domains:
-            if normalized_allowed is not None:
-                effective_branches = normalized_allowed.intersection(inferred_domains)
-            else:
-                effective_branches = inferred_domains
 
         total_students = len(self.students)
         unplaced_pool = [s for s in self.students if not bool(s.get("already_placed"))]
@@ -705,11 +786,9 @@ class PodMatchEngine:
             if is_empty_query:
                 fit_ratio = merit_score
             else:
-                if inferred_domains and branch not in inferred_domains:
-                    continue
                 if rel_score <= 0.05 and not matched_skills:
                     continue
-                fit_ratio = round(0.65 * rel_score + 0.35 * merit_score, 4)
+                fit_ratio = round(0.72 * rel_score + 0.28 * merit_score, 4)
 
             match_score_pct = round(max(0.0, min(100.0, fit_ratio * 100.0)), 1)
             semantic_score_pct = round(max(0.0, min(100.0, rel_score * 100.0)), 1)
@@ -842,4 +921,139 @@ class PodMatchEngine:
                     }
                 ]
             },
+        }
+
+    def chat_search(
+        self,
+        message: str,
+        history: list[dict[str, str]] | None = None,
+        min_cgpa: float = 0.0,
+        max_live_backlogs: int = 10,
+        allowed_branches: list[str] | None = None,
+        top_k: int = 20,
+    ) -> dict[str, Any]:
+        clean_msg = (message or "").strip()
+        eff_min_cgpa = float(min_cgpa or 0.0)
+        eff_max_bl = int(max_live_backlogs if max_live_backlogs is not None else 10)
+
+        msg_lower = clean_msg.lower()
+        cgpa_match = re.search(r"(?:cgpa\s*(?:above|>=|>|over|at least)?\s*|above\s+)(\d(?:\.\d{1,2})?)", msg_lower)
+        if cgpa_match:
+            try:
+                parsed_cgpa = float(cgpa_match.group(1))
+                if 0.0 <= parsed_cgpa <= 10.0:
+                    eff_min_cgpa = max(eff_min_cgpa, parsed_cgpa)
+            except ValueError:
+                pass
+
+        if "no backlog" in msg_lower or "0 backlog" in msg_lower or "zero backlog" in msg_lower:
+            eff_max_bl = 0
+
+        match_result = self.match_candidates(
+            job_description=clean_msg,
+            min_cgpa=eff_min_cgpa,
+            max_live_backlogs=eff_max_bl,
+            allowed_branches=allowed_branches,
+            top_k=top_k,
+        )
+
+        candidates = match_result.get("candidates") or []
+        top_preview = candidates[:6]
+        llm_info = self.llm_status()
+        used_cloud_llm = False
+        reply_text = ""
+
+        if llm_info["cloud_llm_configured"]:
+            api_url, api_key, model = self.hosted_llm_config()
+            compact_context = [
+                {
+                    "pod_id": c["student_id"],
+                    "college_id": c.get("college_id"),
+                    "branch": c["branch"].replace("B.Tech - ", ""),
+                    "cgpa": c["cgpa"],
+                    "live_backlogs": c["live_backlogs"],
+                    "match_score": c["match_score"],
+                    "skills": c["skills"][:8],
+                    "matched_skills": c["matched_skills"],
+                }
+                for c in top_preview
+            ]
+            chat_messages: list[dict[str, str]] = [
+                {
+                    "role": "system",
+                    "content": (
+                        "You are Podex AI, the MBCET Placement & Reverse-Recruitment Assistant. "
+                        "Answer the recruiter's query concisely using ONLY the grounded candidate data provided. "
+                        "Cite exact Pod IDs (e.g., POD-2027-XXXX), CGPAs, branches, and matching skills. "
+                        "If 0 candidates matched, suggest nearby skills from the cohort (e.g., React, FastAPI, Python, Docker, PyTorch, ETABS, Verilog, ROS2)."
+                    ),
+                }
+            ]
+            for h in (history or [])[-4:]:
+                if h.get("role") in ("user", "assistant") and h.get("content"):
+                    chat_messages.append({"role": h["role"], "content": str(h["content"])[:500]})
+
+            chat_messages.append(
+                {
+                    "role": "user",
+                    "content": json.dumps(
+                        {
+                            "recruiter_query": clean_msg,
+                            "total_qualified": match_result.get("eligible_students", 0),
+                            "applied_min_cgpa": eff_min_cgpa,
+                            "applied_max_live_backlogs": eff_max_bl,
+                            "top_candidates": compact_context,
+                        }
+                    ),
+                }
+            )
+
+            req = urllib.request.Request(
+                api_url,
+                data=json.dumps({"model": model, "temperature": 0.25, "messages": chat_messages}).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {api_key}",
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=6.0) as resp:
+                    parsed = json.loads(resp.read().decode("utf-8"))
+                    content = (
+                        (((parsed.get("choices") or [{}])[0]).get("message") or {}).get("content")
+                        or ""
+                    ).strip()
+                    if content:
+                        reply_text = content
+                        used_cloud_llm = True
+            except (urllib.error.URLError, TimeoutError, ValueError, KeyError, IndexError):
+                pass
+
+        if not reply_text:
+            if candidates:
+                lines = [
+                    f"Found {match_result.get('eligible_students', len(candidates))} matching unplaced candidates for \"{clean_msg}\":"
+                ]
+                for idx, c in enumerate(top_preview[:4], start=1):
+                    sk = ", ".join(c.get("matched_skills") or c.get("skills", [])[:4])
+                    lines.append(
+                        f"{idx}. {c['student_id']} ({c['branch'].replace('B.Tech - ', '')}, {c['cgpa']:.2f} CGPA, {c['match_score']}% match) — Skills: {sk}"
+                    )
+                reply_text = "\n".join(lines)
+            else:
+                reply_text = (
+                    f"No unplaced students matched \"{clean_msg}\" under the current constraints "
+                    f"(Min CGPA {eff_min_cgpa:.2f}, Max Live BL {eff_max_bl}). Try lowering the CGPA cutoff or searching skills like React, FastAPI, Python, Docker, PyTorch, or Embedded C."
+                )
+
+        return {
+            "reply": reply_text,
+            "used_cloud_llm": used_cloud_llm,
+            "model": llm_info["model"],
+            "applied_filters": {
+                "min_cgpa": eff_min_cgpa,
+                "max_live_backlogs": eff_max_bl,
+            },
+            "match_result": match_result,
         }
