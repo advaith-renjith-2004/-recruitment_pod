@@ -69,6 +69,15 @@ class MatchRequestPayload(BaseModel):
     top_k: int = Field(default=20, ge=0, le=5000)
 
 
+class ChatRequestPayload(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    history: list[dict[str, str]] = Field(default_factory=list)
+    min_cgpa: float = Field(default=0.0, ge=0.0, le=10.0)
+    max_live_backlogs: int = Field(default=10, ge=0, le=30)
+    allowed_branches: list[str] | None = None
+    top_k: int = Field(default=20, ge=0, le=5000)
+
+
 class StudentRecordInput(BaseModel):
     pod_id: str = Field(..., min_length=2, max_length=64)
     college_id: str | None = Field(default=None, max_length=64)
@@ -343,6 +352,18 @@ def get_metadata() -> dict[str, Any]:
 def match_candidates(req: MatchRequestPayload) -> dict[str, Any]:
     return engine.match_candidates(
         job_description=req.job_description,
+        min_cgpa=req.min_cgpa,
+        max_live_backlogs=req.max_live_backlogs,
+        allowed_branches=req.allowed_branches,
+        top_k=req.top_k,
+    )
+
+
+@app.post("/api/chat")
+def chat_candidates(req: ChatRequestPayload) -> dict[str, Any]:
+    return engine.chat_search(
+        message=req.message,
+        history=req.history,
         min_cgpa=req.min_cgpa,
         max_live_backlogs=req.max_live_backlogs,
         allowed_branches=req.allowed_branches,
