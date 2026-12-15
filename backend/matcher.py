@@ -949,11 +949,22 @@ class PodMatchEngine:
             except ValueError:
                 pass
 
-        if "no backlog" in msg_lower or "0 backlog" in msg_lower or "zero backlog" in msg_lower:
+        if "no backlog" in msg_lower or "0 backlog" in msg_lower or "zero backlog" in msg_lower or "clean" in msg_lower:
             eff_max_bl = 0
 
+        # Extract core domain / skill search phrase from conversational prompt
+        search_query = re.sub(
+            r"\b(show|me|find|who|are|the|top|students?|candidates?|skilled|in|experienced|with|having|no\s+backlogs?|zero\s+backlogs?|0\s+backlogs?|backlogs?|cgpa\s*(?:above|>=|>|over|at least)?\s*\d(?:\.\d{1,2})?|above\s+\d(?:\.\d{1,2})?|cutoff\s+\d(?:\.\d{1,2})?)\b",
+            " ",
+            clean_msg,
+            flags=re.IGNORECASE,
+        )
+        search_query = " ".join(search_query.split())
+        if not search_query:
+            search_query = clean_msg
+
         match_result = self.match_candidates(
-            job_description=clean_msg,
+            job_description=search_query,
             min_cgpa=eff_min_cgpa,
             max_live_backlogs=eff_max_bl,
             allowed_branches=allowed_branches,
