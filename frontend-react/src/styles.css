@@ -1250,6 +1250,57 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
   background: var(--surface-subtle);
 }
 
+.btn-edit-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--accent-orange);
+  background: rgba(254, 88, 0, 0.08);
+  color: var(--accent-orange);
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-edit-action:hover {
+  background: var(--accent-orange);
+  color: #ffffff;
+}
+
+.clickable-row.selected-row {
+  background: rgba(254, 88, 0, 0.06);
+  border-left: 3px solid var(--accent-orange);
+}
+
+.card-box.editing-mode {
+  border-color: var(--accent-orange);
+  box-shadow: 0 4px 20px -2px rgba(254, 88, 0, 0.15);
+}
+
+.btn-cancel-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--ink-secondary);
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+.btn-cancel-edit:hover {
+  background: #fef2f2;
+  color: #dc2626;
+  border-color: #fca5a5;
+}
+
 /* Modal Dialog */
 .modal-backdrop {
   position: fixed;

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ScrollLiftCard } from "./ScrollMotionPrimitives";
 import {
   UserPlus,
@@ -6,10 +6,8 @@ import {
   Search,
   CheckCircle2,
   AlertCircle,
-  Database,
-  BarChart3,
   Edit3,
-  Sparkles,
+  X,
   RotateCcw,
 } from "lucide-react";
 
@@ -19,13 +17,16 @@ export function AdminView({ branches, onRecordUpdated }) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [editingPodId, setEditingPodId] = useState(null);
+
+  const formRef = useRef(null);
 
   // Form state
   const [form, setForm] = useState({
-    student_id: "POD-2027-0999",
-    college_id: "B23EC0999",
+    student_id: "",
+    college_id: "",
     branch: branches[0] || "B.Tech - Computer Science and Engineering",
-    cgpa: "8.50",
+    cgpa: "7.50",
     live_backlogs: "0",
     closed_backlogs: "0",
     projects_count: "2",
@@ -57,11 +58,12 @@ export function AdminView({ branches, onRecordUpdated }) {
   };
 
   const handleSelectStudentForEdit = (student) => {
+    setEditingPodId(student.student_id);
     setForm({
       student_id: student.student_id || "",
       college_id: student.college_id || (student.student_id ? student.student_id.replace("POD-2027-", "B23EC") : ""),
       branch: student.branch || branches[0],
-      cgpa: String(student.cgpa || "0.00"),
+      cgpa: String(student.cgpa || "7.50"),
       live_backlogs: String(student.live_backlogs ?? 0),
       closed_backlogs: String(student.closed_backlogs ?? 0),
       projects_count: String(student.projects_count ?? (student.projects ? student.projects.length : 0)),
@@ -69,10 +71,30 @@ export function AdminView({ branches, onRecordUpdated }) {
       placement_status: student.placement_status || (student.already_placed ? "Placed - Standard" : "Unplaced - Eligible"),
       skills: Array.isArray(student.skills) ? student.skills.join(", ") : student.skills || "",
     });
+
     setFeedback({
       type: "info",
-      message: `Loaded record ${student.student_id} into the entry form. Modify fields and click Save Record.`,
+      message: `Editing record ${student.student_id}. Modify values below and click "Update Student Record".`,
     });
+
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  const handleCancelEdit = () => {
+    setEditingPodId(null);
+    setForm({
+      student_id: "",
+      college_id: "",
+      branch: branches[0] || "",
+      cgpa: "7.50",
+      live_backlogs: "0",
+      closed_backlogs: "0",
+      projects_count: "2",
+      internships_count: "1",
+      placement_status: "Unplaced - Eligible",
+      skills: "",
+    });
+    setFeedback(null);
   };
 
   const handleSubmit = async (e) => {
@@ -85,9 +107,9 @@ export function AdminView({ branches, onRecordUpdated }) {
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const generatedPodId = form.student_id.trim() || `POD-2027-${Math.floor(1000 + Math.random() * 9000)}`;
+    const targetPodId = form.student_id.trim() || editingPodId || `POD-2027-${Math.floor(1000 + Math.random() * 9000)}`;
     const payload = {
-      pod_id: generatedPodId,
+      pod_id: targetPodId,
       college_id: form.college_id.trim() || undefined,
       branch: form.branch,
       cgpa: parseFloat(form.cgpa),
@@ -110,7 +132,7 @@ export function AdminView({ branches, onRecordUpdated }) {
       if (res.ok) {
         setFeedback({
           type: "success",
-          message: `Successfully saved record for ${result.student.student_id} (${result.status || "saved"}).`,
+          message: `Successfully updated ${result.student.student_id} (CGPA: ${payload.cgpa.toFixed(2)}, Status: ${payload.status}).`,
         });
         fetchRoster();
         if (onRecordUpdated) onRecordUpdated();
@@ -174,14 +196,22 @@ export function AdminView({ branches, onRecordUpdated }) {
 
       <div className="admin-layout">
         {/* Student Pod Entry & Update Form */}
-        <section className="admin-form-section">
-          <div className="card-box">
+        <section className="admin-form-section" ref={formRef}>
+          <div className={`card-box ${editingPodId ? "editing-mode" : ""}`}>
             <div className="card-box-header">
-              <UserPlus className="icon-sm" />
-              <h3>Student Pod Record Entry &amp; Firestore Sync</h3>
+              {editingPodId ? <Edit3 className="icon-sm text-accent" /> : <UserPlus className="icon-sm" />}
+              <h3>{editingPodId ? `Edit Student Record: ${editingPodId}` : "Student Pod Record Entry & Sync"}</h3>
+              {editingPodId && (
+                <button type="button" className="btn-cancel-edit" onClick={handleCancelEdit}>
+                  <X className="icon-xs" />
+                  <span>Cancel Edit</span>
+                </button>
+              )}
             </div>
             <p className="card-box-desc">
-              Add new student profiles or update existing records in the MBCET placement dataset. Updates automatically sync to Firebase Firestore.
+              {editingPodId
+                ? `Modifying details for ${editingPodId}. Updates save to placement factors dataset and sync live.`
+                : "Add new student profiles or update existing records in the MBCET placement dataset. Updates automatically sync to Firebase Firestore."}
             </p>
 
             {feedback && (
@@ -198,7 +228,7 @@ export function AdminView({ branches, onRecordUpdated }) {
             <form onSubmit={handleSubmit} className="entry-form">
               <div className="form-grid">
                 <div className="form-field">
-                  <label>Pod ID (Leave blank to auto-generate)</label>
+                  <label>Pod ID {editingPodId ? "(Locked)" : "(Leave blank to auto-generate)"}</label>
                   <input
                     type="text"
                     name="student_id"
@@ -206,6 +236,7 @@ export function AdminView({ branches, onRecordUpdated }) {
                     onChange={handleInputChange}
                     placeholder="e.g. POD-2027-0100"
                     className="form-input mono"
+                    readOnly={!!editingPodId}
                   />
                 </div>
 
@@ -238,7 +269,7 @@ export function AdminView({ branches, onRecordUpdated }) {
                 </div>
 
                 <div className="form-field">
-                  <label>CGPA</label>
+                  <label>CGPA Score (4.00 - 10.00)</label>
                   <input
                     type="number"
                     step="0.01"
@@ -247,7 +278,7 @@ export function AdminView({ branches, onRecordUpdated }) {
                     name="cgpa"
                     value={form.cgpa}
                     onChange={handleInputChange}
-                    className="form-input mono"
+                    className="form-input mono bold"
                     required
                   />
                 </div>
@@ -336,25 +367,12 @@ export function AdminView({ branches, onRecordUpdated }) {
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() =>
-                    setForm({
-                      student_id: "",
-                      college_id: "",
-                      branch: branches[0] || "",
-                      cgpa: "8.50",
-                      live_backlogs: "0",
-                      closed_backlogs: "0",
-                      projects_count: "2",
-                      internships_count: "1",
-                      placement_status: "unplaced",
-                      skills: "",
-                    })
-                  }
+                  onClick={handleCancelEdit}
                 >
-                  Clear Form
+                  {editingPodId ? "Cancel Edit" : "Clear Form"}
                 </button>
                 <button type="submit" className="btn-primary" disabled={submitting}>
-                  {submitting ? "Saving to Firestore..." : "Save Student Record"}
+                  {submitting ? "Saving to Firestore..." : editingPodId ? "Update Student Record" : "Save Student Record"}
                 </button>
               </div>
             </form>
@@ -404,7 +422,7 @@ export function AdminView({ branches, onRecordUpdated }) {
             <div>
               <h3>Anonymized Student Pod Roster Explorer</h3>
               <p className="card-box-desc">
-                Interactive view of all student records in the active database. Click any row to populate the entry form for editing.
+                Interactive view of all student records in the active database. Click any row or Edit icon to load the details into the edit form above.
               </p>
             </div>
             <div className="search-box">
@@ -444,7 +462,7 @@ export function AdminView({ branches, onRecordUpdated }) {
                     <tr
                       key={student.student_id}
                       onClick={() => handleSelectStudentForEdit(student)}
-                      className="clickable-row"
+                      className={`clickable-row ${editingPodId === student.student_id ? "selected-row" : ""}`}
                     >
                       <td className="mono bold">{student.student_id}</td>
                       <td className="mono">{student.college_id || student.student_id.replace("POD-2027-", "B23EC")}</td>
@@ -463,14 +481,15 @@ export function AdminView({ branches, onRecordUpdated }) {
                       <td>
                         <button
                           type="button"
-                          className="btn-icon"
+                          className="btn-edit-action"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleSelectStudentForEdit(student);
                           }}
-                          title="Edit this record"
+                          title="Edit this student record"
                         >
                           <Edit3 className="icon-xs" />
+                          <span>Edit</span>
                         </button>
                       </td>
                     </tr>
