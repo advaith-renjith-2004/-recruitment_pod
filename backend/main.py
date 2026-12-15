@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import os
 from pathlib import Path
 import shutil
+import tempfile
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
@@ -28,7 +29,7 @@ from backend.matcher import (
 BASE_DIR = Path(__file__).resolve().parent.parent
 REACT_DIST_DIR = BASE_DIR / "frontend-react" / "dist"
 FRONTEND_DIR = REACT_DIST_DIR if REACT_DIST_DIR.exists() else BASE_DIR / "frontend"
-TMP_DIR = Path("/tmp")
+TMP_DIR = Path(tempfile.gettempdir())
 
 engine = PodMatchEngine()
 

@@ -271,6 +271,7 @@ def build_college_email(college_id: str) -> str:
 
 def find_cohort_csv_path() -> Path | None:
     explicit_candidates = [
+        BASE_DIR / "data" / "processed" / "placement_factors_cleaned.csv",
         BASE_DIR / "data" / "placement_factors_cleaned.csv",
         BASE_DIR / "placement_factors_cleaned.csv",
         Path("/tmp/podex_data/placement_factors_cleaned.csv"),
@@ -279,7 +280,7 @@ def find_cohort_csv_path() -> Path | None:
         if p.exists() and p.is_file():
             return p
 
-    for search_dir in [BASE_DIR / "data", BASE_DIR, Path("/tmp/podex_data")]:
+    for search_dir in [BASE_DIR / "data" / "processed", BASE_DIR / "data", BASE_DIR, Path("/tmp/podex_data")]:
         if search_dir.exists() and search_dir.is_dir():
             for csv_file in sorted(search_dir.glob("*.csv")):
                 if any(k in csv_file.name.lower() for k in ("placement", "student", "pod", "cohort")):
