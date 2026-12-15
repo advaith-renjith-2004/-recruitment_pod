@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   FileSpreadsheet,
   Bot,
+  Edit3,
 } from "lucide-react";
 
 export const PRESETS = {
@@ -117,6 +118,8 @@ export function RecruiterView({
   runSearch,
   resetFilters,
   onOpenAIChat,
+  onEditStudent,
+  userRole,
 }) {
   const [shortlist, setShortlist] = useState({});
   const [expandedCard, setExpandedCard] = useState(null);
@@ -513,23 +516,36 @@ export function RecruiterView({
                         )}
                       </button>
 
-                      <button
-                        type="button"
-                        className={`btn-shortlist ${isShortlisted ? "active" : ""}`}
-                        onClick={() => toggleShortlist(c.student_id)}
-                      >
-                        {isShortlisted ? (
-                          <>
-                            <BookmarkCheck className="icon-xs" />
-                            <span>Shortlisted</span>
-                          </>
-                        ) : (
-                          <>
-                            <Bookmark className="icon-xs" />
-                            <span>Shortlist</span>
-                          </>
+                      <div className="footer-right-actions" style={{ display: "flex", gap: "0.5rem" }}>
+                        {(userRole === "cgpu" || userRole === "admin") && onEditStudent && (
+                          <button
+                            type="button"
+                            className="btn-edit-action"
+                            onClick={() => onEditStudent(c)}
+                            title="Edit student details in Placement Cell portal"
+                          >
+                            <Edit3 className="icon-xs" />
+                            <span>Edit Details</span>
+                          </button>
                         )}
-                      </button>
+                        <button
+                          type="button"
+                          className={`btn-shortlist ${isShortlisted ? "active" : ""}`}
+                          onClick={() => toggleShortlist(c.student_id)}
+                        >
+                          {isShortlisted ? (
+                            <>
+                              <BookmarkCheck className="icon-xs" />
+                              <span>Shortlisted</span>
+                            </>
+                          ) : (
+                            <>
+                              <Bookmark className="icon-xs" />
+                              <span>Shortlist</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </ScrollLiftCard>
                 );
