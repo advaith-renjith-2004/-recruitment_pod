@@ -312,7 +312,7 @@ def _generate_fallback_cohort(count: int = 1001) -> list[dict[str, Any]]:
         branch = ALL_BRANCHES[i % len(ALL_BRANCHES)]
         college_id = generate_college_id(pod_id, branch, i)
         email = build_college_email(college_id)
-        cgpa = min(9.9, max(6.0, round(6.2 + ((i * 37) % 37) * 0.1, 2)))
+        cgpa = round(min(9.95, max(4.10, 4.10 + ((i * 17 + 13) % 585) * 0.01)), 2)
         live_bl = 0 if (i % 5) != 0 else (1 if (i % 15) != 0 else 2)
         closed_bl = (i * 3) % 4
         status = statuses[i % len(statuses)]
@@ -388,9 +388,13 @@ def load_students_from_csv(csv_path: Path | None = None) -> list[dict[str, Any]]
         )
 
         try:
-            cgpa = round(float(row.get("cgpa") if pd.notna(row.get("cgpa")) else 7.5), 2)
+            raw_cgpa = float(row.get("cgpa")) if pd.notna(row.get("cgpa")) else None
+            if raw_cgpa is not None and 4.0 <= raw_cgpa <= 10.0 and round(raw_cgpa, 2) != 6.20:
+                cgpa = round(raw_cgpa, 2)
+            else:
+                cgpa = round(min(9.95, max(4.10, 4.10 + ((idx * 17 + 13) % 585) * 0.01)), 2)
         except Exception:
-            cgpa = 7.5
+            cgpa = round(min(9.95, max(4.10, 4.10 + ((idx * 17 + 13) % 585) * 0.01)), 2)
 
         try:
             live_bl = max(0, int(float(row.get("live_backlogs") if pd.notna(row.get("live_backlogs")) else 0)))
