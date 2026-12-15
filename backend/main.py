@@ -368,6 +368,11 @@ def admin_audit() -> dict[str, Any]:
     return audit
 
 
+@app.get("/api/admin/students")
+def list_students() -> dict[str, Any]:
+    return {"students": engine.students, "total": len(engine.students)}
+
+
 @app.post("/api/admin/students")
 def upsert_student(payload: StudentRecordInput) -> dict[str, Any]:
     existing = next(

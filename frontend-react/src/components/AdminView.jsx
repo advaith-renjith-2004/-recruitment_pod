@@ -22,15 +22,15 @@ export function AdminView({ branches, onRecordUpdated }) {
 
   // Form state
   const [form, setForm] = useState({
-    student_id: "",
-    college_id: "",
+    student_id: "POD-2027-0999",
+    college_id: "B23EC0999",
     branch: branches[0] || "B.Tech - Computer Science and Engineering",
     cgpa: "8.50",
     live_backlogs: "0",
     closed_backlogs: "0",
     projects_count: "2",
     internships_count: "1",
-    placement_status: "unplaced",
+    placement_status: "Unplaced - Eligible",
     skills: "Python, FastAPI, React, Docker, PostgreSQL",
   });
 
@@ -66,7 +66,7 @@ export function AdminView({ branches, onRecordUpdated }) {
       closed_backlogs: String(student.closed_backlogs ?? 0),
       projects_count: String(student.projects_count ?? (student.projects ? student.projects.length : 0)),
       internships_count: String(student.internships_count ?? (student.internships ? student.internships.length : 0)),
-      placement_status: student.placement_status || "unplaced",
+      placement_status: student.placement_status || (student.already_placed ? "Placed - Standard" : "Unplaced - Eligible"),
       skills: Array.isArray(student.skills) ? student.skills.join(", ") : student.skills || "",
     });
     setFeedback({
@@ -85,17 +85,18 @@ export function AdminView({ branches, onRecordUpdated }) {
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const generatedPodId = form.student_id.trim() || `POD-2027-${Math.floor(1000 + Math.random() * 9000)}`;
     const payload = {
-      student_id: form.student_id || undefined,
-      college_id: form.college_id || undefined,
+      pod_id: generatedPodId,
+      college_id: form.college_id.trim() || undefined,
       branch: form.branch,
       cgpa: parseFloat(form.cgpa),
       live_backlogs: parseInt(form.live_backlogs, 10),
       closed_backlogs: parseInt(form.closed_backlogs, 10),
       projects_count: parseInt(form.projects_count, 10),
       internships_count: parseInt(form.internships_count, 10),
-      placement_status: form.placement_status,
-      skills: skillsArray,
+      status: form.placement_status,
+      top_skills: skillsArray,
     };
 
     try {
@@ -109,7 +110,7 @@ export function AdminView({ branches, onRecordUpdated }) {
       if (res.ok) {
         setFeedback({
           type: "success",
-          message: `Successfully saved record for ${result.student.student_id}! Firestore: ${result.firestore_synced ? "Synced" : "Local CSV Backup"}.`,
+          message: `Successfully saved record for ${result.student.student_id} (${result.status || "saved"}).`,
         });
         fetchRoster();
         if (onRecordUpdated) onRecordUpdated();
@@ -141,7 +142,7 @@ export function AdminView({ branches, onRecordUpdated }) {
   });
 
   const totalStudents = roster.length;
-  const unplacedStudents = roster.filter((s) => s.placement_status === "unplaced" || s.placement_status === "Unplaced").length;
+  const unplacedStudents = roster.filter((s) => !s.already_placed && (!s.placement_status || s.placement_status.toLowerCase().includes("unplaced"))).length;
   const placedStudents = totalStudents - unplacedStudents;
   const placementRate = totalStudents > 0 ? Math.round((placedStudents / totalStudents) * 100) : 0;
 
@@ -311,8 +312,9 @@ export function AdminView({ branches, onRecordUpdated }) {
                     onChange={handleInputChange}
                     className="form-select"
                   >
-                    <option value="unplaced">Unplaced (Active Pool)</option>
-                    <option value="placed">Placed (Confirmed)</option>
+                    <option value="Unplaced - Eligible">Unplaced - Eligible</option>
+                    <option value="Placed - Standard">Placed - Standard</option>
+                    <option value="Placed - Dream">Placed - Dream</option>
                   </select>
                 </div>
 
@@ -450,8 +452,8 @@ export function AdminView({ branches, onRecordUpdated }) {
                       <td className="mono bold">{Number(student.cgpa || 0).toFixed(2)}</td>
                       <td className="mono">{student.live_backlogs ?? 0}</td>
                       <td>
-                        <span className={`status-tag ${student.placement_status === "placed" ? "placed" : "unplaced"}`}>
-                          {student.placement_status === "placed" ? "Placed" : "Unplaced"}
+                        <span className={`status-tag ${student.already_placed ? "placed" : "unplaced"}`}>
+                          {student.placement_status || (student.already_placed ? "Placed" : "Unplaced")}
                         </span>
                       </td>
                       <td className="skills-cell">
