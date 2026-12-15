@@ -2,14 +2,25 @@
 import { SmoothScrollProvider } from "./components/SmoothScrollProvider";
 import { Navbar } from "./components/Navbar";
 import { LoginModal } from "./components/LoginModal";
+import { LoginScreen } from "./components/LoginScreen";
+import { AIChatDrawer } from "./components/AIChatDrawer";
 import { RecruiterView, PRESETS } from "./components/RecruiterView";
 import { AdminView } from "./components/AdminView";
 import "./styles.css";
 
 export default function App() {
-  const [activeRole, setActiveRole] = useState("recruiter"); // recruiter, cgpu, admin, guest
+  const [session, setSession] = useState(() => {
+    try {
+      const saved = localStorage.getItem("podex_session");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
   const [activeView, setActiveView] = useState("recruiter"); // recruiter, admin
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isAIChatOpen, setIsAIChatOpen] = useState(false);
 
   // Filter state
   const [activePreset, setActivePreset] = useState("all");
@@ -25,6 +36,27 @@ export default function App() {
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
+
+  // Persist session changes
+  const handleLoginSuccess = (newSession) => {
+    setSession(newSession);
+    try {
+      localStorage.setItem("podex_session", JSON.stringify(newSession));
+    } catch {}
+
+    if (newSession.role === "cgpu" || newSession.role === "admin") {
+      setActiveView("admin");
+    } else {
+      setActiveView("recruiter");
+    }
+  };
+
+  const handleSignOut = () => {
+    setSession(null);
+    try {
+      localStorage.removeItem("podex_session");
+    } catch {}
+  };
 
   // Listen for PWA install prompt
   useEffect(() => {
@@ -122,18 +154,24 @@ export default function App() {
     setSelectedBranches([...branches]);
   };
 
+  if (!session) {
+    return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
+  }
+
   return (
     <SmoothScrollProvider>
       <div className="app-shell">
         <Navbar
-          activeRole={activeRole}
-          setActiveRole={setActiveRole}
+          activeRole={session.role}
+          setActiveRole={(r) => {
+            if (r === "guest") handleSignOut();
+          }}
           activeView={activeView}
           setActiveView={setActiveView}
           engineStatus={stats.engine}
           installPrompt={installPrompt}
           onInstallClick={handleInstallClick}
-          onOpenLogin={() => setIsLoginOpen(true)}
+          onOpenLogin={() => setIsLoginModalOpen(true)}
         />
 
         <main className="main-content">
@@ -157,23 +195,32 @@ export default function App() {
               loading={loading}
               runSearch={runSearch}
               resetFilters={resetFilters}
+              onOpenAIChat={() => setIsAIChatOpen(true)}
             />
           ) : (
             <AdminView branches={branches} onRecordUpdated={runSearch} />
           )}
         </main>
 
+        <AIChatDrawer
+          isOpen={isAIChatOpen}
+          onClose={() => setIsAIChatOpen(false)}
+          minCgpa={minCgpa}
+          maxBacklogs={maxBacklogs}
+          onApplyFilter={(queryText) => {
+            setJd(queryText);
+          }}
+        />
+
         <LoginModal
-          isOpen={isLoginOpen}
-          onClose={() => setIsLoginOpen(false)}
-          activeRole={activeRole}
+          isOpen={isLoginModalOpen}
+          onClose={() => setIsLoginModalOpen(false)}
+          activeRole={session.role}
           onSelectRole={(role) => {
-            setActiveRole(role);
-            if (role === "cgpu" || role === "admin") {
-              setActiveView("admin");
-            } else {
-              setActiveView("recruiter");
-            }
+            handleLoginSuccess({
+              ...session,
+              role: role,
+            });
           }}
         />
       </div>
