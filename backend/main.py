@@ -90,8 +90,16 @@ class StudentRecordInput(BaseModel):
     projects_count: int = Field(0, ge=0, le=50)
     internships_count: int = Field(0, ge=0, le=30)
     top_skills: list[str] = Field(default_factory=list)
-    status: Literal["Unplaced - Eligible", "Placed - Standard", "Placed - Dream"] = "Unplaced - Eligible"
+    status: Literal["Unplaced - Eligible", "Placed"] = "Unplaced - Eligible"
     updated_by: str | None = Field(default=None, max_length=120)
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def normalize_status(cls, value: Any) -> str:
+        raw = str(value or "").strip()
+        if raw.lower().startswith("placed"):
+            return "Placed"
+        return "Unplaced - Eligible"
 
     @field_validator("pod_id")
     @classmethod

@@ -75,7 +75,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
       closed_backlogs: String(student.closed_backlogs ?? 0),
       projects_count: String(student.projects_count ?? (student.projects ? student.projects.length : 0)),
       internships_count: String(student.internships_count ?? (student.internships ? student.internships.length : 0)),
-      placement_status: student.placement_status || (student.already_placed ? "Placed - Standard" : "Unplaced - Eligible"),
+      placement_status: student.already_placed ? "Placed" : "Unplaced - Eligible",
       skills: Array.isArray(student.skills) ? student.skills.join(", ") : student.skills || "",
     });
 
@@ -351,8 +351,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
                     className="form-select"
                   >
                     <option value="Unplaced - Eligible">Unplaced - Eligible</option>
-                    <option value="Placed - Standard">Placed - Standard</option>
-                    <option value="Placed - Dream">Placed - Dream</option>
+                    <option value="Placed">Placed</option>
                   </select>
                 </div>
 

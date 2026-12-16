@@ -304,8 +304,8 @@ def _generate_fallback_cohort(count: int = 1001) -> list[dict[str, Any]]:
         "Unplaced - Eligible",
         "Unplaced - Eligible",
         "Unplaced - Eligible",
-        "Placed - Standard",
-        "Placed - Dream",
+        "Placed",
+        "Placed",
     ]
 
     students: list[dict[str, Any]] = []
@@ -429,10 +429,12 @@ def load_students_from_csv(csv_path: Path | None = None) -> list[dict[str, Any]]
 
         status_raw = str(row.get("placement_status") or row.get("status") or "").strip()
         already_placed_val = row.get("already_placed")
-        if status_raw in {"Unplaced - Eligible", "Placed - Standard", "Placed - Dream"}:
-            status = status_raw
+        if status_raw.lower().startswith("placed"):
+            status = "Placed"
+        elif status_raw == "Unplaced - Eligible":
+            status = "Unplaced - Eligible"
         elif str(already_placed_val).strip().lower() in {"1", "true", "yes"}:
-            status = "Placed - Standard"
+            status = "Placed"
         else:
             status = "Unplaced - Eligible"
 
@@ -879,8 +881,7 @@ class PodMatchEngine:
     def get_admin_audit(self) -> dict[str, Any]:
         total = len(self.students)
         unplaced = sum(1 for s in self.students if not bool(s.get("already_placed")))
-        placed_standard = sum(1 for s in self.students if s.get("placement_status") == "Placed - Standard")
-        placed_dream = sum(1 for s in self.students if s.get("placement_status") == "Placed - Dream")
+        placed_total = total - unplaced
         zero_live_bl = sum(1 for s in self.students if int(s.get("live_backlogs") or 0) == 0)
         mean_cgpa = round(
             sum(float(s.get("cgpa") or 0.0) for s in self.students) / max(1, total),
@@ -890,13 +891,13 @@ class PodMatchEngine:
         branch_breakdown: list[dict[str, Any]] = []
         for branch in ALL_BRANCHES:
             b_students = [s for s in self.students if normalize_branch_name(s.get("branch")) == branch]
+            b_unplaced = sum(1 for s in b_students if not bool(s.get("already_placed")))
             branch_breakdown.append(
                 {
                     "branch": branch,
                     "total": len(b_students),
-                    "unplaced": sum(1 for s in b_students if not bool(s.get("already_placed"))),
-                    "placed_standard": sum(1 for s in b_students if s.get("placement_status") == "Placed - Standard"),
-                    "placed_dream": sum(1 for s in b_students if s.get("placement_status") == "Placed - Dream"),
+                    "unplaced": b_unplaced,
+                    "placed": len(b_students) - b_unplaced,
                 }
             )
 
@@ -904,8 +905,7 @@ class PodMatchEngine:
             "cohort": {
                 "total_students": total,
                 "unplaced_eligible": unplaced,
-                "placed_standard": placed_standard,
-                "placed_dream": placed_dream,
+                "placed": placed_total,
                 "mean_cgpa": mean_cgpa,
                 "zero_backlog_pct": round((zero_live_bl / max(1, total)) * 100.0, 1),
             },
@@ -1119,7 +1119,7 @@ class PodMatchEngine:
                         f"MBCET 2027 Cohort Overview:\n"
                         f"- Total Registered Pod Profiles: {cohort_stats.get('total_students', 1001)}\n"
                         f"- Unplaced Eligible Pool: {cohort_stats.get('unplaced_eligible', 601)}\n"
-                        f"- Placed (Standard): {cohort_stats.get('placed_standard', 0)} | Placed (Dream): {cohort_stats.get('placed_dream', 0)}\n"
+                        f"- Placed: {cohort_stats.get('placed', 400)}\n"
                         f"- Mean Cohort CGPA: {cohort_stats.get('mean_cgpa', 7.01)} | Zero Live Backlogs: {cohort_stats.get('zero_backlog_pct', 0)}%"
                     )
                 elif "branch" in msg_lower:
