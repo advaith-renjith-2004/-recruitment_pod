@@ -1,12 +1,27 @@
 import { useState, useRef, useEffect } from "react";
-import { Sparkles, X, Send, Bot, User, Check, RefreshCw, ArrowRight } from "lucide-react";
+import { Sparkles, X, Send, Bot, User, RefreshCw, ArrowRight } from "lucide-react";
+
+function cleanChatText(raw) {
+  if (!raw) return "";
+  return String(raw)
+    .replace(/\*\*(.*?)\*\*/g, "$1")
+    .replace(/__(.*?)__/g, "$1")
+    .replace(/`([^`]*)`/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "");
+}
+
+const QUICK_QUESTIONS = [
+  "Who are you?",
+  "How many unplaced students?",
+  "Find app development students with no backlogs",
+];
 
 export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBacklogs }) {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
       content:
-        "Hello! I am **Podex AI**, your candidate discovery assistant powered by `llama-3.3-70b`.\n\nAsk me anything in natural language, for example:\n- *\"Find app development candidates with no backlogs and CGPA above 7.5\"*\n- *\"Who are the top students skilled in PyTorch, FastAPI, or Embedded IoT?\"*",
+        "Hello! I am Podex AI, your assistant for the MBCET Pod.ai reverse-recruitment portal.\n\nYou can ask me about the platform (for example: \"Who are you?\" or \"How many unplaced students are there?\") or search for candidates (for example: \"Find app development students with no backlogs and CGPA above 7.5\").",
     },
   ]);
   const [inputMsg, setInputMsg] = useState("");
@@ -21,9 +36,8 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
 
   if (!isOpen) return null;
 
-  const handleSend = async (e) => {
-    e?.preventDefault();
-    const query = inputMsg.trim();
+  const sendMessage = async (textToSend) => {
+    const query = (textToSend ?? inputMsg).trim();
     if (!query || loading) return;
 
     const userMsg = { role: "user", content: query };
@@ -46,8 +60,8 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
 
       const assistantMsg = {
         role: "assistant",
-        content: data.reply || "Sorry, I couldn't generate a response for that query.",
-        matchResult: data.match_result,
+        content: cleanChatText(data.reply) || "Sorry, I could not generate a response for that query.",
+        matchResult: data.is_general_qa ? null : data.match_result,
         query: query,
       };
       setMessages((prev) => [...prev, assistantMsg]);
@@ -64,6 +78,11 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
     }
   };
 
+  const handleSend = (e) => {
+    e?.preventDefault();
+    sendMessage(inputMsg);
+  };
+
   return (
     <div className="chat-drawer-backdrop" onClick={onClose}>
       <div className="chat-drawer-panel" onClick={(e) => e.stopPropagation()}>
@@ -74,7 +93,7 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
             </div>
             <div>
               <h3>Podex AI Assistant</h3>
-              <p>Natural Language Candidate Search &amp; RAG Reasoning</p>
+              <p>Portal Q&amp;A &amp; Natural Language Candidate Search</p>
             </div>
           </div>
           <button type="button" className="chat-close-btn" onClick={onClose}>
@@ -90,7 +109,7 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
               </div>
               <div className="chat-bubble-content">
                 <div className="chat-text" style={{ whiteSpace: "pre-wrap" }}>
-                  {msg.content}
+                  {cleanChatText(msg.content)}
                 </div>
 
                 {msg.matchResult && msg.matchResult.candidates && msg.matchResult.candidates.length > 0 && (
@@ -131,11 +150,25 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
               </div>
               <div className="chat-bubble-content loading">
                 <RefreshCw className="icon-xs spinner" />
-                <span>Searching B.Tech Pod database &amp; reasoning with Cloud AI...</span>
+                <span>Thinking and checking MBCET Podex data...</span>
               </div>
             </div>
           )}
           <div ref={messagesEndRef} />
+        </div>
+
+        <div className="chat-quick-prompts">
+          {QUICK_QUESTIONS.map((q) => (
+            <button
+              key={q}
+              type="button"
+              className="chat-quick-chip"
+              onClick={() => sendMessage(q)}
+              disabled={loading}
+            >
+              {q}
+            </button>
+          ))}
         </div>
 
         <form className="chat-input-bar" onSubmit={handleSend}>
@@ -144,7 +177,7 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
             className="chat-input"
             value={inputMsg}
             onChange={(e) => setInputMsg(e.target.value)}
-            placeholder="Ask AI: e.g. 'Show top app development candidates with no backlogs'..."
+            placeholder="Ask about Podex or search skills..."
           />
           <button type="submit" className="chat-send-btn" disabled={loading || !inputMsg.trim()}>
             <Send className="icon-xs" />

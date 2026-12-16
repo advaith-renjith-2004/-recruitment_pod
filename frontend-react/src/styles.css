@@ -125,10 +125,11 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
 }
 
 .brand-title {
-  font-size: 1.15rem;
+  font-size: 1.22rem;
   margin: 0;
   line-height: 1.1;
   font-weight: 700;
+  color: inherit;
 }
 
 .mbcet-badge {
@@ -145,7 +146,8 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
 .brand-sub {
   margin: 0.15rem 0 0;
   font-size: 0.73rem;
-  color: var(--ink-secondary);
+  opacity: 0.72;
+  color: inherit;
 }
 
 .view-tabs {
@@ -1866,6 +1868,33 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
 
 .btn-apply-chat-filter:hover {
   background: var(--accent-orange-hover);
+}
+
+.chat-quick-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.65rem 1rem 0.25rem;
+  background: #ffffff;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.chat-quick-chip {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--ink-primary);
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chat-quick-chip:hover:not(:disabled) {
+  border-color: var(--accent-orange);
+  color: var(--accent-orange);
+  background: rgba(254, 88, 0, 0.06);
 }
 
 .chat-input-bar {

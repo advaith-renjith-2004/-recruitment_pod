@@ -959,6 +959,30 @@ class PodMatchEngine:
         if "no backlog" in msg_lower or "0 backlog" in msg_lower or "zero backlog" in msg_lower or "clean" in msg_lower:
             eff_max_bl = 0
 
+        general_qa_patterns = [
+            r"\bwho are you\b",
+            r"\bwhat are you\b",
+            r"\bwhat is podex\b",
+            r"\babout podex\b",
+            r"\babout this\b",
+            r"\bhow does (this|podex|it) work\b",
+            r"\bwhat can you do\b",
+            r"\bhelp\b",
+            r"\bhello\b",
+            r"\bhi\b",
+            r"\bhey\b",
+            r"\bhow many students\b",
+            r"\bbranches\b",
+            r"\blogin\b",
+            r"\broles\b",
+            r"\bbias\b",
+            r"\bmbcet\b",
+            r"\bcgpu\b",
+            r"\baverage cgpa\b",
+            r"\bmean cgpa\b",
+        ]
+        is_general_qa = any(re.search(pat, msg_lower) for pat in general_qa_patterns)
+
         # Extract core domain / skill search phrase from conversational prompt
         search_query = re.sub(
             r"\b(show|me|find|who|are|the|top|students?|candidates?|skilled|in|experienced|with|having|no\s+backlogs?|zero\s+backlogs?|0\s+backlogs?|backlogs?|cgpa\s*(?:above|>=|>|over|at least)?\s*\d(?:\.\d{1,2})?|above\s+\d(?:\.\d{1,2})?|cutoff\s+\d(?:\.\d{1,2})?)\b",
@@ -970,12 +994,23 @@ class PodMatchEngine:
         if not search_query:
             search_query = clean_msg
 
-        match_result = self.match_candidates(
-            job_description=search_query,
-            min_cgpa=eff_min_cgpa,
-            max_live_backlogs=eff_max_bl,
-            allowed_branches=allowed_branches,
-            top_k=top_k,
+        match_result = (
+            {
+                "query": clean_msg,
+                "total_students": len(self.students),
+                "unplaced_students": sum(1 for s in self.students if not bool(s.get("already_placed"))),
+                "eligible_students": 0,
+                "returned_students": 0,
+                "candidates": [],
+            }
+            if is_general_qa
+            else self.match_candidates(
+                job_description=search_query,
+                min_cgpa=eff_min_cgpa,
+                max_live_backlogs=eff_max_bl,
+                allowed_branches=allowed_branches,
+                top_k=top_k,
+            )
         )
 
         candidates = match_result.get("candidates") or []
@@ -983,6 +1018,22 @@ class PodMatchEngine:
         llm_info = self.llm_status()
         used_cloud_llm = False
         reply_text = ""
+
+        audit_summary = self.get_admin_audit()
+        cohort_stats = audit_summary.get("cohort", {})
+        platform_context = {
+            "platform_name": "Podex (MBCET Pod.ai)",
+            "institution": "Mar Baselios College of Engineering and Technology (MBCET), Thiruvananthapuram",
+            "purpose": "AI-powered reverse-recruitment, bias-free candidate discovery, and placement cell management portal.",
+            "roles": [
+                "Company Recruiter (search anonymized student pods, filter by CGPA/backlogs/branch, export shortlists as CSV)",
+                "Placement Cell Faculty / CGPU (manage student records, verify academic credentials, audit cohort readiness)",
+                "Corporate Placement Dean / Admin (oversight of placement analytics, bias-free compliance, and roster editing)",
+            ],
+            "bias_free_policy": "Personal identifiers and demographics (name, age, gender, reservation category, phone, address) are stripped so ranking relies strictly on skills, CGPA, projects, internships, and backlog eligibility.",
+            "cohort_stats": cohort_stats,
+            "branches": [b.replace("B.Tech - ", "") for b in ALL_BRANCHES],
+        }
 
         if llm_info["cloud_llm_configured"]:
             api_url, api_key, model = self.hosted_llm_config()
@@ -1003,10 +1054,10 @@ class PodMatchEngine:
                 {
                     "role": "system",
                     "content": (
-                        "You are Podex AI, the MBCET Placement & Reverse-Recruitment Assistant. "
-                        "Answer the recruiter's query concisely using ONLY the grounded candidate data provided. "
-                        "Cite exact Pod IDs (e.g., POD-2027-XXXX), CGPAs, branches, and matching skills. "
-                        "If 0 candidates matched, suggest nearby skills from the cohort (e.g., React, FastAPI, Python, Docker, PyTorch, ETABS, Verilog, ROS2)."
+                        "You are Podex AI, the official assistant for the Podex (MBCET Pod.ai) reverse-recruitment portal at Mar Baselios College of Engineering and Technology (MBCET), Thiruvananthapuram. "
+                        "You can answer both general questions about who you are, how Podex works, login roles, bias-free compliance, and cohort statistics, AND candidate discovery queries. "
+                        "Use ONLY the grounded platform_context and top_candidates data provided. "
+                        "Write in clean, natural plain text. Do NOT use Markdown formatting (no **asterisks**, no `backticks`, no ### headings)."
                     ),
                 }
             ]
@@ -1019,7 +1070,9 @@ class PodMatchEngine:
                     "role": "user",
                     "content": json.dumps(
                         {
-                            "recruiter_query": clean_msg,
+                            "user_question": clean_msg,
+                            "is_general_question": is_general_qa,
+                            "platform_context": platform_context,
                             "total_qualified": match_result.get("eligible_students", 0),
                             "applied_min_cgpa": eff_min_cgpa,
                             "applied_max_live_backlogs": eff_max_bl,
@@ -1052,7 +1105,36 @@ class PodMatchEngine:
                 pass
 
         if not reply_text:
-            if candidates:
+            if is_general_qa:
+                if any(k in msg_lower for k in ("who are you", "what are you", "what is podex", "about podex", "about this", "hello", "hi", "hey")):
+                    reply_text = (
+                        f"I am Podex AI, the intelligent assistant for MBCET Pod.ai, the reverse-recruitment and bias-free talent discovery portal for Mar Baselios College of Engineering and Technology (MBCET), Thiruvananthapuram.\n\n"
+                        f"I can help you search across {cohort_stats.get('total_students', 1001)} B.Tech student profiles ({cohort_stats.get('unplaced_eligible', 601)} currently unplaced and eligible) by skills, CGPA, backlogs, and branch, or answer questions about how the portal works."
+                    )
+                elif any(k in msg_lower for k in ("how many", "stats", "average cgpa", "mean cgpa", "cohort", "unplaced")):
+                    reply_text = (
+                        f"MBCET 2027 Cohort Overview:\n"
+                        f"- Total Registered Pod Profiles: {cohort_stats.get('total_students', 1001)}\n"
+                        f"- Unplaced Eligible Pool: {cohort_stats.get('unplaced_eligible', 601)}\n"
+                        f"- Placed (Standard): {cohort_stats.get('placed_standard', 0)} | Placed (Dream): {cohort_stats.get('placed_dream', 0)}\n"
+                        f"- Mean Cohort CGPA: {cohort_stats.get('mean_cgpa', 7.01)} | Zero Live Backlogs: {cohort_stats.get('zero_backlog_pct', 0)}%"
+                    )
+                elif "branch" in msg_lower:
+                    reply_text = "MBCET B.Tech branches on Podex:\n- " + "\n- ".join(platform_context["branches"])
+                elif any(k in msg_lower for k in ("role", "login")):
+                    reply_text = (
+                        "Podex supports 3 institutional login roles:\n"
+                        "1. Company Recruiter: Search anonymized candidates, apply CGPA/backlog filters, and export CSV shortlists.\n"
+                        "2. Placement Cell Faculty (CGPU): Add or edit student pod records, verify credentials, and review cohort metrics.\n"
+                        "3. Corporate Placement Dean / Admin: Full governance, bias-free compliance audits, and roster management."
+                    )
+                elif "bias" in msg_lower:
+                    reply_text = platform_context["bias_free_policy"]
+                else:
+                    reply_text = (
+                        "Podex (MBCET Pod.ai) lets recruiters discover pre-screened, anonymized B.Tech talent by engineering depth, skills, CGPA, and backlog constraints, while giving Placement Cell faculty tools to manage and update the 1,001-student roster."
+                    )
+            elif candidates:
                 lines = [
                     f"Found {match_result.get('eligible_students', len(candidates))} matching unplaced candidates for \"{clean_msg}\":"
                 ]
@@ -1068,9 +1150,15 @@ class PodMatchEngine:
                     f"(Min CGPA {eff_min_cgpa:.2f}, Max Live BL {eff_max_bl}). Try lowering the CGPA cutoff or searching skills like React, FastAPI, Python, Docker, PyTorch, or Embedded C."
                 )
 
+        # Strip any accidental markdown symbols so the UI displays clean plain text
+        reply_text = re.sub(r"\*\*(.*?)\*\*", r"\1", reply_text)
+        reply_text = re.sub(r"`([^`]*)`", r"\1", reply_text)
+        reply_text = re.sub(r"^#{1,6}\s+", "", reply_text, flags=re.MULTILINE)
+
         return {
             "reply": reply_text,
             "used_cloud_llm": used_cloud_llm,
+            "is_general_qa": is_general_qa,
             "model": llm_info["model"],
             "applied_filters": {
                 "min_cgpa": eff_min_cgpa,
