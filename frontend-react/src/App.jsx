@@ -21,6 +21,7 @@ export default function App() {
   const [activeView, setActiveView] = useState("recruiter"); // recruiter, admin
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
+  const [prefilledStudent, setPrefilledStudent] = useState(null);
 
   // Filter state
   const [activePreset, setActivePreset] = useState("all");
@@ -196,9 +197,19 @@ export default function App() {
               runSearch={runSearch}
               resetFilters={resetFilters}
               onOpenAIChat={() => setIsAIChatOpen(true)}
+              userRole={session.role}
+              onEditStudent={(student) => {
+                setPrefilledStudent(student);
+                setActiveView("admin");
+              }}
             />
           ) : (
-            <AdminView branches={branches} onRecordUpdated={runSearch} />
+            <AdminView
+              branches={branches}
+              onRecordUpdated={runSearch}
+              prefilledStudent={prefilledStudent}
+              onClearPrefilled={() => setPrefilledStudent(null)}
+            />
           )}
         </main>
 
