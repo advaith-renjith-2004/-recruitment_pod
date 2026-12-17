@@ -134,7 +134,11 @@ export function Sidebar({
       {/* Mobile Backdrop */}
       {mobileOpen && <div className="sidebar-backdrop" onClick={closeMobile} />}
 
-      <aside className={`app-sidebar ${mobileOpen ? "open" : ""}`} aria-label="Primary Sidebar">
+      <aside
+        className={`app-sidebar ${mobileOpen ? "open" : ""}`}
+        aria-label="Primary Sidebar"
+        onWheel={(e) => e.stopPropagation()}
+      >
         {/* Top — Brand & Workspace */}
         <div className="sidebar-brand">
           <div className="sidebar-brand-row">
@@ -152,7 +156,7 @@ export function Sidebar({
         </div>
 
         {/* Scrollable Navigation + Quick Filters */}
-        <div className="sidebar-scroll-area">
+        <div className="sidebar-scroll-area" data-lenis-prevent>
           {/* Primary Navigation (Role-Based) */}
           <nav className="sidebar-nav-section" aria-label="Portal Navigation">
             <div className="sidebar-section-label">Discovery</div>

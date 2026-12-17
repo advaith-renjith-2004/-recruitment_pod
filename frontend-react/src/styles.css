@@ -1980,29 +1980,52 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
    ========================================================================== */
 .portal-layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: var(--bg-canvas);
 }
 
 .app-sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
+  position: relative;
+  flex-shrink: 0;
   width: 260px;
+  height: 100vh;
   background: #ffffff;
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   z-index: 90;
+  overflow: hidden;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .main-panel {
   flex: 1;
-  margin-left: 260px;
   min-width: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   padding: 1.5rem 1.75rem 4rem;
+}
+
+.main-panel::-webkit-scrollbar {
+  width: 7px;
+}
+
+.main-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.main-panel::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.main-panel::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
 }
 
 .workspace-fullwidth {
@@ -2462,6 +2485,9 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
 @media (max-width: 960px) {
   .portal-layout {
     flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
   }
 
   .mobile-header {
@@ -2510,6 +2536,10 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
   }
 
   .app-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
     transform: translateX(-100%);
     z-index: 95;
   }
@@ -2521,6 +2551,97 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
 
   .main-panel {
     margin-left: 0;
+    height: auto;
+    overflow-y: visible;
     padding: 1rem 1rem 3rem;
   }
+}
+
+/* ==========================================================================
+   Independent Recruiter Candidate Scroll Region & Pagination Bar
+   ========================================================================== */
+.candidates-scroll-region {
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 0.35rem;
+}
+
+.candidates-scroll-region::-webkit-scrollbar {
+  width: 6px;
+}
+
+.candidates-scroll-region::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.candidates-scroll-region::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.candidates-scroll-region::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
+
+.candidates-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 0.85rem 1.15rem;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.pagination-summary {
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pagination-page-pill {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  background: var(--surface-subtle);
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-pill);
+}
+
+.btn-pagination {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--border-strong);
+  background: #ffffff;
+  color: var(--ink-primary);
+  padding: 0.38rem 0.85rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.btn-pagination:hover:not(:disabled) {
+  border-color: var(--accent-orange);
+  background: var(--accent-orange);
+  color: #ffffff;
+}
+
+.btn-pagination:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }

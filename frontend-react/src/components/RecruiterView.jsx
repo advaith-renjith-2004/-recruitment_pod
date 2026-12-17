@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ScrollLiftCard } from "./ScrollMotionPrimitives";
 import {
   SlidersHorizontal,
@@ -8,6 +8,8 @@ import {
   BookmarkCheck,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Sparkles,
   Layers,
   GraduationCap,
@@ -115,6 +117,25 @@ export function RecruiterView({
   userRole,
 }) {
   const [expandedCard, setExpandedCard] = useState(null);
+  const [candidatePage, setCandidatePage] = useState(0);
+  const candidatesScrollRef = useRef(null);
+
+  const CANDIDATES_PER_PAGE = 15;
+  const totalCandidatePages = Math.max(1, Math.ceil(candidates.length / CANDIDATES_PER_PAGE));
+
+  useEffect(() => {
+    setCandidatePage(0);
+  }, [candidates]);
+
+  const paginatedCandidates = candidates.slice(
+    candidatePage * CANDIDATES_PER_PAGE,
+    (candidatePage + 1) * CANDIDATES_PER_PAGE
+  );
+
+  const handlePageChange = (nextPage) => {
+    setCandidatePage(nextPage);
+    candidatesScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const toggleShortlist = (id) => {
     setShortlist((prev) => ({
@@ -264,13 +285,20 @@ export function RecruiterView({
               </button>
             </div>
           ) : (
-            <div className="candidates-list">
-              {candidates.map((c, idx) => {
-                const isShortlisted = !!shortlist[c.student_id];
-                const isExpanded = expandedCard === c.student_id;
-                const matchPct = Math.round(c.match_score ?? 0);
-                const domainScore = Math.round(c.domain_fit_score ?? 0);
-                const meritScore = Math.round(c.ml_merit_score ?? 0);
+            <div
+              className="candidates-scroll-region"
+              ref={candidatesScrollRef}
+              data-lenis-prevent
+              onWheel={(e) => e.stopPropagation()}
+            >
+              <div className="candidates-list">
+                {paginatedCandidates.map((c, pageIdx) => {
+                  const idx = candidatePage * CANDIDATES_PER_PAGE + pageIdx;
+                  const isShortlisted = !!shortlist[c.student_id];
+                  const isExpanded = expandedCard === c.student_id;
+                  const matchPct = Math.round(c.match_score ?? 0);
+                  const domainScore = Math.round(c.domain_fit_score ?? 0);
+                  const meritScore = Math.round(c.ml_merit_score ?? 0);
 
                 return (
                   <ScrollLiftCard
@@ -432,6 +460,39 @@ export function RecruiterView({
                   </ScrollLiftCard>
                 );
               })}
+              </div>
+
+              {totalCandidatePages > 1 && (
+                <div className="candidates-pagination-bar">
+                  <span className="pagination-summary mono">
+                    Showing {candidatePage * CANDIDATES_PER_PAGE + 1}–
+                    {Math.min((candidatePage + 1) * CANDIDATES_PER_PAGE, candidates.length)} of {candidates.length} candidates
+                  </span>
+                  <div className="pagination-controls">
+                    <button
+                      type="button"
+                      className="btn-pagination"
+                      disabled={candidatePage === 0}
+                      onClick={() => handlePageChange(Math.max(0, candidatePage - 1))}
+                    >
+                      <ChevronLeft className="icon-xs" />
+                      <span>Previous</span>
+                    </button>
+                    <span className="pagination-page-pill mono">
+                      Page {candidatePage + 1} / {totalCandidatePages}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn-pagination"
+                      disabled={candidatePage >= totalCandidatePages - 1}
+                      onClick={() => handlePageChange(Math.min(totalCandidatePages - 1, candidatePage + 1))}
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="icon-xs" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </section>

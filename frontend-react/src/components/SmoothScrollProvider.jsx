@@ -9,6 +9,12 @@ export function SmoothScrollProvider({ children }) {
       duration: 1.1,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      prevent: (node) =>
+        Boolean(
+          node.closest(
+            ".app-sidebar, .sidebar-scroll-area, .main-panel, .chat-drawer-panel, .chat-messages-container"
+          )
+        ),
     });
 
     let rafId;

@@ -1153,29 +1153,51 @@ th {
 
 .portal-layout {
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: var(--bg-canvas);
 }
 
 .app-sidebar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
+  position: relative;
+  flex-shrink: 0;
   width: 260px;
+  height: 100vh;
   background: #ffffff;
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   z-index: 60;
+  overflow: hidden;
   transition: transform 0.22s ease;
 }
 
 .main-panel {
   flex: 1;
-  margin-left: 260px;
   min-width: 0;
-  width: calc(100% - 260px);
+  height: 100vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.main-panel::-webkit-scrollbar {
+  width: 7px;
+}
+
+.main-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.main-panel::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+
+.main-panel::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
 }
 
 .main-panel .container {
@@ -1584,6 +1606,9 @@ th {
 @media (max-width: 960px) {
   .portal-layout {
     flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
   }
 
   .mobile-header {
@@ -1591,6 +1616,10 @@ th {
   }
 
   .app-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
     transform: translateX(-100%);
   }
 
@@ -1606,6 +1635,8 @@ th {
   .main-panel {
     margin-left: 0;
     width: 100%;
+    height: auto;
+    overflow-y: visible;
   }
 
   .main-panel .container {
