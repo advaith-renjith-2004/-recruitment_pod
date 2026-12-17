@@ -12,7 +12,7 @@ export function SmoothScrollProvider({ children }) {
       prevent: (node) =>
         Boolean(
           node.closest(
-            ".app-sidebar, .sidebar-scroll-area, .main-panel, .chat-drawer-panel, .chat-messages-container"
+            ".app-sidebar, .sidebar-scroll-area, .main-panel, .candidates-scroll-region, .chat-drawer-panel, .chat-messages-container"
           )
         ),
     });
