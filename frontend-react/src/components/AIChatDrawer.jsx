@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Sparkles, X, Send, Bot, User, RefreshCw, ArrowRight } from "lucide-react";
+import { Sparkles, X, Send, Bot, User, RefreshCw, ArrowRight, Compass } from "lucide-react";
 
 function cleanChatText(raw) {
   if (!raw) return "";
@@ -10,10 +10,11 @@ function cleanChatText(raw) {
     .replace(/^#{1,6}\s+/gm, "");
 }
 
-const QUICK_QUESTIONS = [
+const DEFAULT_NUGGETS = [
   "Who are you?",
   "How many unplaced students?",
-  "Find app development students with no backlogs",
+  "Find app development candidates",
+  "Show candidates with CGPA above 8.0",
 ];
 
 export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBacklogs }) {
@@ -26,7 +27,20 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
   ]);
   const [inputMsg, setInputMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [activeNuggets, setActiveNuggets] = useState(DEFAULT_NUGGETS);
   const messagesEndRef = useRef(null);
+
+  // Isolate scroll: freeze body scrolling when drawer is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -65,6 +79,10 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
         query: query,
       };
       setMessages((prev) => [...prev, assistantMsg]);
+
+      if (data.followup_suggestions && data.followup_suggestions.length > 0) {
+        setActiveNuggets(data.followup_suggestions);
+      }
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -85,7 +103,11 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
 
   return (
     <div className="chat-drawer-backdrop" onClick={onClose}>
-      <div className="chat-drawer-panel" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="chat-drawer-panel"
+        onClick={(e) => e.stopPropagation()}
+        onWheel={(e) => e.stopPropagation()}
+      >
         <div className="chat-drawer-header">
           <div className="chat-header-title">
             <div className="chat-bot-icon">
@@ -157,18 +179,25 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
           <div ref={messagesEndRef} />
         </div>
 
-        <div className="chat-quick-prompts">
-          {QUICK_QUESTIONS.map((q) => (
-            <button
-              key={q}
-              type="button"
-              className="chat-quick-chip"
-              onClick={() => sendMessage(q)}
-              disabled={loading}
-            >
-              {q}
-            </button>
-          ))}
+        {/* Smart Dynamic Follow-Up Suggestion Nuggets */}
+        <div className="chat-nuggets-section">
+          <div className="nuggets-title-row">
+            <Compass className="icon-xs text-accent" />
+            <span>Follow-up Suggestions</span>
+          </div>
+          <div className="chat-quick-prompts">
+            {activeNuggets.map((nugget, nIdx) => (
+              <button
+                key={nIdx}
+                type="button"
+                className="chat-quick-chip"
+                onClick={() => sendMessage(nugget)}
+                disabled={loading}
+              >
+                {nugget}
+              </button>
+            ))}
+          </div>
         </div>
 
         <form className="chat-input-bar" onSubmit={handleSend}>

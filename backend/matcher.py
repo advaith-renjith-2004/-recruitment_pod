@@ -1158,6 +1158,8 @@ class PodMatchEngine:
         reply_text = re.sub(r"`([^`]*)`", r"\1", reply_text)
         reply_text = re.sub(r"^#{1,6}\s+", "", reply_text, flags=re.MULTILINE)
 
+        followup_nuggets = self._generate_followup_suggestions(clean_msg, is_general_qa, match_result.get("eligible_students", 0), top_preview)
+
         return {
             "reply": reply_text,
             "used_cloud_llm": used_cloud_llm,
@@ -1168,4 +1170,54 @@ class PodMatchEngine:
                 "max_live_backlogs": eff_max_bl,
             },
             "match_result": match_result,
+            "followup_suggestions": followup_nuggets,
         }
+
+    def _generate_followup_suggestions(
+        self,
+        query: str,
+        is_general_qa: bool,
+        eligible_count: int,
+        top_candidates: list[dict[str, Any]],
+    ) -> list[str]:
+        q_lower = (query or "").lower()
+        if is_general_qa or "who are you" in q_lower or "hello" in q_lower or "hi" in q_lower:
+            return [
+                "Find app development candidates",
+                "How many unplaced students are there?",
+                "What are the B.Tech branches?",
+                "Show candidates with CGPA above 8.0",
+            ]
+        if "how many" in q_lower or "stats" in q_lower or "branch" in q_lower:
+            return [
+                "Find fullstack Python engineers",
+                "Show PyTorch & RAG AI candidates",
+                "Filter candidates with 0 backlogs",
+                "How does bias-free governance work?",
+            ]
+        if eligible_count > 0:
+            suggestions: list[str] = []
+            if "cgpa" not in q_lower:
+                suggestions.append(f"{query} with CGPA above 8.0")
+            if "backlog" not in q_lower:
+                suggestions.append(f"{query} with 0 backlogs")
+            if any(k in q_lower for k in ("app", "web", "software", "dev")):
+                suggestions.append("Show Embedded IoT & TinyML candidates")
+                suggestions.append("Show Civil BIM & Infrastructure talent")
+            elif any(k in q_lower for k in ("civil", "bim", "structural")):
+                suggestions.append("Show Structural BIM candidates with ETABS")
+                suggestions.append("Filter 0 backlogs in Civil Engineering")
+            elif any(k in q_lower for k in ("embedded", "iot", "stm32")):
+                suggestions.append("Show STM32 & KiCad firmware candidates")
+                suggestions.append("Show VLSI & FPGA hardware engineers")
+            else:
+                suggestions.append(f"Top 5 candidates for {query}")
+                suggestions.append("Compare with Full-Stack & Cloud Backend")
+            return suggestions[:4]
+        else:
+            return [
+                "Show all unplaced candidates",
+                "Lower CGPA cutoff to 6.0",
+                "Find React & FastAPI developers",
+                "Show PyTorch & Scikit-Learn candidates",
+            ]
