@@ -26,12 +26,37 @@ from backend.matcher import (
     normalize_branch_name,
 )
 
+try:
+    from backend.firebase_store import (
+        STUDENTS_COLLECTION,
+        get_firestore_client,
+        get_firestore_status,
+        list_firestore_students,
+        upsert_student_record,
+    )
+except Exception as _fs_import_exc:  # pragma: no cover
+    STUDENTS_COLLECTION = "pod_students"
+    _FS_IMPORT_ERROR = f"Firestore helper unavailable: {_fs_import_exc}"
+
+    def get_firestore_client() -> Any | None:
+        return None
+
+    def get_firestore_status() -> dict[str, Any]:
+        return {"configured": False, "collection": STUDENTS_COLLECTION, "error": _FS_IMPORT_ERROR}
+
+    def upsert_student_record(payload: dict[str, Any]) -> dict[str, Any]:
+        raise RuntimeError(_FS_IMPORT_ERROR)
+
+    def list_firestore_students() -> list[dict[str, Any]]:
+        return []
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 REACT_DIST_DIR = BASE_DIR / "frontend-react" / "dist"
 FRONTEND_DIR = REACT_DIST_DIR if REACT_DIST_DIR.exists() else BASE_DIR / "frontend"
 TMP_DIR = Path(tempfile.gettempdir())
 
 engine = PodMatchEngine()
+_FIRESTORE_SYNCED = False
 
 
 def _is_writable_path(path: Path) -> bool:
@@ -257,9 +282,73 @@ def _append_or_update_csv(record: dict[str, Any]) -> Path:
     return target_path
 
 
+def _sync_firestore_into_engine(force: bool = False) -> tuple[int, str | None]:
+    """Merge persisted Firestore pod_students records into engine.students without losing base CSV records."""
+    global _FIRESTORE_SYNCED
+    if _FIRESTORE_SYNCED and not force:
+        return 0, None
+
+    try:
+        client = get_firestore_client()
+        if client is None:
+            _FIRESTORE_SYNCED = True
+            status = get_firestore_status()
+            return 0, status.get("error")
+
+        fs_records = list_firestore_students()
+        students = engine.students
+        by_id = {
+            str(s.get("student_id", "")).strip().upper(): idx
+            for idx, s in enumerate(students)
+            if s.get("student_id")
+        }
+
+        merged_count = 0
+        for fs_item in fs_records:
+            pod_id = str(fs_item.get("student_id") or fs_item.get("pod_id") or "").strip().upper()
+            if not pod_id:
+                continue
+
+            branch_val = normalize_branch_name(str(fs_item.get("branch") or "Electrical and Computer Engineering"))
+            college_id = str(fs_item.get("college_id") or "").strip().upper() or generate_college_id(
+                pod_id, branch_val, 0, None
+            )
+            email_val = str(fs_item.get("email") or fs_item.get("college_email") or "").strip() or build_college_email(
+                college_id
+            )
+
+            normalized = {
+                **fs_item,
+                "student_id": pod_id,
+                "college_id": college_id,
+                "email": email_val,
+                "college_email": email_val,
+                "branch": branch_val,
+                "cgpa": round(float(fs_item.get("cgpa") or 0.0), 2),
+                "live_backlogs": int(float(fs_item.get("live_backlogs") or 0)),
+                "closed_backlogs": int(float(fs_item.get("closed_backlogs") or 0)),
+            }
+
+            if pod_id in by_id:
+                idx = by_id[pod_id]
+                students[idx] = {**students[idx], **normalized}
+            else:
+                by_id[pod_id] = len(students)
+                students.append(normalized)
+            merged_count += 1
+
+        if merged_count > 0:
+            engine.invalidate_roster_cache()
+        _FIRESTORE_SYNCED = True
+        return merged_count, None
+    except Exception as exc:
+        return 0, f"Firestore sync error: {exc}"
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     _ = engine.students
+    _sync_firestore_into_engine(force=True)
     _ = engine.fit_artifact
     yield
 
@@ -328,8 +417,10 @@ def serve_favicon() -> FileResponse:
 
 @app.get("/api/health")
 def health_check() -> dict[str, Any]:
+    _sync_firestore_into_engine()
     active_csv = _resolve_writable_csv_path()
     llm_info = engine.llm_status()
+    fs_status = get_firestore_status()
     return {
         "status": "ok",
         "hosting": "vercel_serverless" if os.getenv("VERCEL") else "local_or_server",
@@ -342,11 +433,15 @@ def health_check() -> dict[str, Any]:
         "cloud_llm_configured": llm_info["cloud_llm_configured"],
         "llm_provider": llm_info["provider"],
         "llm_model": llm_info["model"],
+        "firestore_configured": bool(fs_status.get("configured")),
+        "firestore_collection": fs_status.get("collection", STUDENTS_COLLECTION),
+        "firestore_error": fs_status.get("error"),
     }
 
 
 @app.get("/api/metadata")
 def get_metadata() -> dict[str, Any]:
+    _sync_firestore_into_engine()
     cgpas = [float(s.get("cgpa") or 0.0) for s in engine.students]
     return {
         "branches": ALL_BRANCHES,
@@ -359,6 +454,7 @@ def get_metadata() -> dict[str, Any]:
 
 @app.post("/api/match")
 def match_candidates(req: MatchRequestPayload) -> dict[str, Any]:
+    _sync_firestore_into_engine()
     return engine.match_candidates(
         job_description=req.job_description,
         min_cgpa=req.min_cgpa,
@@ -400,16 +496,39 @@ def admin_audit() -> dict[str, Any]:
 
 @app.get("/api/admin/students")
 def list_students() -> dict[str, Any]:
+    _sync_firestore_into_engine()
     return {"students": engine.students, "total": len(engine.students)}
 
 
 @app.post("/api/admin/students")
 def upsert_student(payload: StudentRecordInput) -> dict[str, Any]:
+    _sync_firestore_into_engine()
     existing = next(
         (s for s in engine.students if str(s.get("student_id", "")).upper() == payload.pod_id),
         None,
     )
     record = _build_student_record(payload, existing=existing)
+
+    firestore_saved = False
+    firestore_error: str | None = None
+    fs_status = get_firestore_status()
+    if fs_status.get("configured"):
+        try:
+            fs_payload = {
+                **record,
+                "pod_id": payload.pod_id,
+                "projects_count": len(record.get("projects") or []),
+                "internships_count": len(record.get("internships") or []),
+                "top_skills": record.get("skills") or [],
+                "status": payload.status,
+            }
+            fs_record = upsert_student_record(fs_payload)
+            record = {**record, **fs_record}
+            firestore_saved = True
+        except Exception as exc:
+            firestore_error = f"Firestore upsert failed: {exc}"
+    else:
+        firestore_error = fs_status.get("error")
 
     try:
         saved_csv_path = _append_or_update_csv(record)
@@ -418,8 +537,11 @@ def upsert_student(payload: StudentRecordInput) -> dict[str, Any]:
 
     _upsert_in_memory_student(record)
     return {
-        "status": "saved_to_csv",
+        "status": "saved_to_firestore_and_csv" if firestore_saved else "saved_to_csv",
         "csv_file": str(saved_csv_path),
+        "firestore_saved": firestore_saved,
+        "firestore_collection": fs_status.get("collection", STUDENTS_COLLECTION),
+        "firestore_error": firestore_error,
         "student_id": payload.pod_id,
         "student": record,
     }
