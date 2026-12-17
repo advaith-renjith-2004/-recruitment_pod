@@ -165,6 +165,63 @@ export function RecruiterView({
     document.body.removeChild(link);
   };
 
+  return (
+    <div className="recruiter-view">
+      <ScrollLiftCard className="hero-card" travel={20}>
+        <div className="hero-eyebrow">
+          <Sparkles className="icon-xs" />
+          <span>Reverse Recruitment Engine &bull; Matcher 2.0</span>
+        </div>
+        <h2 className="hero-title">
+          Discover Pre-Screened, Anonymized B.Tech Talent by Engineering Depth
+        </h2>
+        <div className="prompt-row">
+          <textarea
+            className="jd-textarea"
+            value={jd}
+            onChange={(e) => setJd(e.target.value)}
+            placeholder="Search any skill, role, or student ID (e.g. 'app development', 'React', 'FastAPI', 'PyTorch', 'BIM', 'POD-2027-0010')..."
+          />
+          <div className="search-button-group">
+            <button className="btn-primary" onClick={runSearch} disabled={loading}>
+              {loading ? "Matching..." : "Run Podex"}
+            </button>
+            <button type="button" className="btn-ai-assistant" onClick={onOpenAIChat}>
+              <Bot className="icon-xs" />
+              <span>Ask Podex AI</span>
+            </button>
+          </div>
+        </div>
+        <div className="preset-row">
+          <span className="preset-label">Quick Presets:</span>
+          {Object.entries(PRESETS).map(([key, p]) => (
+            <button
+              key={key}
+              type="button"
+              className={`preset-chip ${activePreset === key ? "active" : ""}`}
+              onClick={() => applyPreset(key)}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </ScrollLiftCard>
+
+      <div className="funnel-strip">
+        {[
+          { num: stats.total, label: "Total Pod Profiles", sub: "MBCET 2027 Cohort" },
+          { num: stats.unplaced, label: "Unplaced Talent Pool", sub: "Available Candidates" },
+          { num: stats.qualified, label: "Filter Qualified", sub: "Meets Constraints" },
+          { num: stats.engine, label: "Ranking Engine", sub: "Hybrid LLM + Merit" },
+        ].map((item) => (
+          <ScrollLiftCard key={item.label} className="funnel-box" travel={18}>
+            <div className="funnel-num">{item.num}</div>
+            <div className="funnel-label">{item.label}</div>
+            <div className="funnel-sub">{item.sub}</div>
+          </ScrollLiftCard>
+        ))}
+      </div>
+
       <div className="workspace-fullwidth">
         {/* Main Candidate Discovery Grid */}
         <section className="candidates-section">
