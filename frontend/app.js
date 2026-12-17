@@ -99,6 +99,8 @@ const ROLE_CONFIG = {
 
 const state = {
   branches: [],
+  selectedBranches: new Set(),
+  branchPage: 0,
   maxLiveBacklogs: 10,
   shortlisted: new Map(),
   lastCandidates: [],
@@ -570,12 +572,29 @@ function bindPortalControls() {
     });
   });
 
+  document.getElementById("branchPrevPageBtn")?.addEventListener("click", () => {
+    if (state.branchPage > 0) {
+      state.branchPage--;
+      renderBranchChecklist();
+    }
+  });
+
+  document.getElementById("branchNextPageBtn")?.addEventListener("click", () => {
+    const totalPages = Math.ceil((state.branches.length || 1) / 4);
+    if (state.branchPage < totalPages - 1) {
+      state.branchPage++;
+      renderBranchChecklist();
+    }
+  });
+
   document.getElementById("toggleAllBranchesBtn")?.addEventListener("click", () => {
-    const boxes = [...document.querySelectorAll(".branch-checkbox")];
-    const allChecked = boxes.every((b) => b.checked);
-    boxes.forEach((b) => {
-      b.checked = !allChecked;
-    });
+    const allSelected = state.branches.length > 0 && state.selectedBranches.size === state.branches.length;
+    if (allSelected) {
+      state.selectedBranches.clear();
+    } else {
+      state.selectedBranches = new Set(state.branches);
+    }
+    renderBranchChecklist();
     runSearch();
   });
 
@@ -591,9 +610,9 @@ function bindPortalControls() {
     document.querySelectorAll("#backlogSegments .seg-btn").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.val) === 10);
     });
-    document.querySelectorAll(".branch-checkbox").forEach((b) => {
-      b.checked = true;
-    });
+    state.selectedBranches = new Set(state.branches);
+    state.branchPage = 0;
+    renderBranchChecklist();
     const topKEl = document.getElementById("topKSelect");
     if (topKEl) topKEl.value = "0";
     runSearch();
@@ -647,14 +666,16 @@ function bindPortalControls() {
         ? preset.branches.map((br) => shortBranch(br).trim().toLowerCase())
         : null;
 
-      document.querySelectorAll(".branch-checkbox").forEach((b) => {
-        if (!normalizedTargets) {
-          b.checked = true;
-        } else {
-          const valNorm = shortBranch(b.value).trim().toLowerCase();
-          b.checked = normalizedTargets.includes(valNorm);
-        }
-      });
+      if (!normalizedTargets) {
+        state.selectedBranches = new Set(state.branches);
+      } else {
+        state.selectedBranches = new Set(
+          state.branches.filter((br) =>
+            normalizedTargets.includes(shortBranch(br).trim().toLowerCase())
+          )
+        );
+      }
+      renderBranchChecklist();
 
       runSearch();
     });
@@ -819,20 +840,23 @@ async function loadHealth() {
   }
 }
 
-async function loadMetadata() {
-  const res = await fetch("/api/metadata");
-  if (!res.ok) {
-    throw new Error(`Metadata request failed (${res.status})`);
-  }
-  const data = await res.json();
-  state.branches = data.branches || [];
+function renderBranchChecklist() {
   const container = document.getElementById("branchChecklist");
   if (!container) return;
-  container.innerHTML = state.branches
+
+  const perPage = 4;
+  const totalPages = Math.ceil((state.branches.length || 1) / perPage);
+  state.branchPage = Math.max(0, Math.min(state.branchPage, totalPages - 1));
+  const start = state.branchPage * perPage;
+  const pageItems = state.branches.slice(start, start + perPage);
+
+  container.innerHTML = pageItems
     .map(
       (b) => `
       <label class="branch-item">
-        <input class="branch-checkbox" type="checkbox" value="${esc(b)}" checked />
+        <input class="branch-checkbox" type="checkbox" value="${esc(b)}" ${
+        state.selectedBranches.has(b) ? "checked" : ""
+      } />
         <span>${esc(shortBranch(b))}</span>
       </label>
     `
@@ -840,10 +864,38 @@ async function loadMetadata() {
     .join("");
 
   container.querySelectorAll(".branch-checkbox").forEach((box) => {
-    box.addEventListener("change", () => {
+    box.addEventListener("change", (e) => {
+      if (e.target.checked) {
+        state.selectedBranches.add(e.target.value);
+      } else {
+        state.selectedBranches.delete(e.target.value);
+      }
       runSearch();
     });
   });
+
+  const pageRow = document.getElementById("branchPaginationRow");
+  const pageText = document.getElementById("branchPageText");
+  const prevBtn = document.getElementById("branchPrevPageBtn");
+  const nextBtn = document.getElementById("branchNextPageBtn");
+  if (pageRow) {
+    pageRow.style.display = totalPages > 1 ? "flex" : "none";
+  }
+  if (pageText) pageText.textContent = `Branches ${state.branchPage + 1}/${totalPages}`;
+  if (prevBtn) prevBtn.disabled = state.branchPage === 0;
+  if (nextBtn) nextBtn.disabled = state.branchPage >= totalPages - 1;
+}
+
+async function loadMetadata() {
+  const res = await fetch("/api/metadata");
+  if (!res.ok) {
+    throw new Error(`Metadata request failed (${res.status})`);
+  }
+  const data = await res.json();
+  state.branches = data.branches || [];
+  state.selectedBranches = new Set(state.branches);
+  state.branchPage = 0;
+  renderBranchChecklist();
 }
 
 async function runSearch() {
@@ -851,10 +903,9 @@ async function runSearch() {
   const btnLabel = document.getElementById("searchBtnLabel");
   const jd = document.getElementById("jdPrompt")?.value.trim() || "";
 
-  const branchBoxes = [...document.querySelectorAll(".branch-checkbox")];
-  const checkedBranches = branchBoxes.filter((b) => b.checked).map((b) => b.value);
+  const checkedBranches = [...state.selectedBranches];
 
-  if (branchBoxes.length > 0 && checkedBranches.length === 0) {
+  if (state.branches.length > 0 && checkedBranches.length === 0) {
     const qualEl = document.getElementById("statQualified");
     if (qualEl) qualEl.textContent = "0";
     state.lastCandidates = [];
