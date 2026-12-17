@@ -103,15 +103,8 @@ export function RecruiterView({
   setJd,
   activePreset,
   applyPreset,
-  minCgpa,
-  setMinCgpa,
-  maxBacklogs,
-  setMaxBacklogs,
-  topK,
-  setTopK,
-  branches,
-  selectedBranches,
-  setSelectedBranches,
+  shortlist,
+  setShortlist,
   stats,
   candidates,
   loading,
@@ -121,7 +114,6 @@ export function RecruiterView({
   onEditStudent,
   userRole,
 }) {
-  const [shortlist, setShortlist] = useState({});
   const [expandedCard, setExpandedCard] = useState(null);
 
   const toggleShortlist = (id) => {
@@ -173,178 +165,11 @@ export function RecruiterView({
     document.body.removeChild(link);
   };
 
-  const handleBranchToggle = (branch) => {
-    if (selectedBranches.includes(branch)) {
-      setSelectedBranches(selectedBranches.filter((b) => b !== branch));
-    } else {
-      setSelectedBranches([...selectedBranches, branch]);
-    }
-  };
-
-  const selectAllBranches = () => setSelectedBranches([...branches]);
-  const clearAllBranches = () => setSelectedBranches([]);
-
-  return (
-    <div className="recruiter-view">
-      <ScrollLiftCard className="hero-card" travel={20}>
-        <div className="hero-eyebrow">
-          <Sparkles className="icon-xs" />
-          <span>Reverse Recruitment Engine &bull; Matcher 2.0</span>
-        </div>
-        <h2 className="hero-title">
-          Discover Pre-Screened, Anonymized B.Tech Talent by Engineering Depth
-        </h2>
-        <div className="prompt-row">
-          <textarea
-            className="jd-textarea"
-            value={jd}
-            onChange={(e) => setJd(e.target.value)}
-            placeholder="Search any skill, role, or student ID (e.g. 'app development', 'React', 'FastAPI', 'PyTorch', 'BIM', 'POD-2027-0010')..."
-          />
-          <div className="search-button-group">
-            <button className="btn-primary" onClick={runSearch} disabled={loading}>
-              {loading ? "Matching..." : "Run Podex"}
-            </button>
-            <button type="button" className="btn-ai-assistant" onClick={onOpenAIChat}>
-              <Bot className="icon-xs" />
-              <span>Ask Podex AI</span>
-            </button>
-          </div>
-        </div>
-        <div className="preset-row">
-          <span className="preset-label">Quick Presets:</span>
-          {Object.entries(PRESETS).map(([key, p]) => (
-            <button
-              key={key}
-              type="button"
-              className={`preset-chip ${activePreset === key ? "active" : ""}`}
-              onClick={() => applyPreset(key)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </ScrollLiftCard>
-
-      <div className="funnel-strip">
-        {[
-          { num: stats.total, label: "Total Pod Profiles", sub: "MBCET 2027 Cohort" },
-          { num: stats.unplaced, label: "Unplaced Talent Pool", sub: "Available Candidates" },
-          { num: stats.qualified, label: "Filter Qualified", sub: "Meets Constraints" },
-          { num: stats.engine, label: "Ranking Engine", sub: "Hybrid LLM + Merit" },
-        ].map((item) => (
-          <ScrollLiftCard key={item.label} className="funnel-box" travel={18}>
-            <div className="funnel-num">{item.num}</div>
-            <div className="funnel-label">{item.label}</div>
-            <div className="funnel-sub">{item.sub}</div>
-          </ScrollLiftCard>
-        ))}
-      </div>
-
-      <div className="workspace-layout">
-        {/* Eligibility Constraints Sidebar */}
-        <aside className="filters-sidebar">
-          <div className="sidebar-header">
-            <div className="sidebar-title">
-              <SlidersHorizontal className="icon-sm" />
-              <span>Eligibility Constraints</span>
-            </div>
-            <button type="button" className="btn-reset" onClick={resetFilters} title="Reset all filters">
-              <RotateCcw className="icon-xs" />
-              <span>Reset</span>
-            </button>
-          </div>
-
-          <div className="filter-group">
-            <div className="filter-label-row">
-              <label>Minimum CGPA Cutoff</label>
-              <span className="filter-val mono">{Number(minCgpa).toFixed(2)}</span>
-            </div>
-            <input
-              type="range"
-              min="0.0"
-              max="10.0"
-              step="0.25"
-              value={minCgpa}
-              onChange={(e) => setMinCgpa(parseFloat(e.target.value))}
-              className="range-input"
-            />
-          </div>
-
-          <div className="filter-group">
-            <label className="filter-label">Max Live Backlogs</label>
-            <div className="segmented-control">
-              {[
-                { label: "0 (Clean)", val: 0 },
-                { label: "≤ 1", val: 1 },
-                { label: "≤ 2", val: 2 },
-                { label: "All", val: 10 },
-              ].map((opt) => (
-                <button
-                  key={opt.val}
-                  type="button"
-                  className={`segmented-btn ${maxBacklogs === opt.val ? "active" : ""}`}
-                  onClick={() => setMaxBacklogs(opt.val)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="filter-group">
-            <label className="filter-label">Candidate Limit (Top-K)</label>
-            <div className="segmented-control">
-              {[
-                { label: "All", val: 0 },
-                { label: "Top 5", val: 5 },
-                { label: "Top 10", val: 10 },
-                { label: "Top 25", val: 25 },
-              ].map((opt) => (
-                <button
-                  key={opt.val}
-                  type="button"
-                  className={`segmented-btn ${topK === opt.val ? "active" : ""}`}
-                  onClick={() => setTopK(opt.val)}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="filter-group">
-            <div className="filter-label-row">
-              <label>Allowed B.Tech Branches ({selectedBranches.length}/{branches.length})</label>
-              <div className="branch-toggle-actions">
-                <button type="button" className="btn-link" onClick={selectAllBranches}>All</button>
-                <span>&bull;</span>
-                <button type="button" className="btn-link" onClick={clearAllBranches}>Clear</button>
-              </div>
-            </div>
-            <div className="branch-checkboxes">
-              {branches.map((b) => {
-                const shortName = b.replace("B.Tech - ", "");
-                const isChecked = selectedBranches.includes(b);
-                return (
-                  <label key={b} className="checkbox-row">
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => handleBranchToggle(b)}
-                    />
-                    <span>{shortName}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        </aside>
-
+      <div className="workspace-fullwidth">
         {/* Main Candidate Discovery Grid */}
         <section className="candidates-section">
           {/* Floating Shortlist Bar */}
-          <div className="shortlist-bar">
+          <div id="shortlistBar" className="shortlist-bar">
             <div className="shortlist-info">
               <FileSpreadsheet className="icon-sm" />
               <span>

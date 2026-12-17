@@ -178,7 +178,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
   return (
     <div className="admin-view">
       {/* Top Banner KPI strip */}
-      <div className="admin-kpi-strip">
+      <div id="adminOverviewSection" className="admin-kpi-strip">
         <ScrollLiftCard className="admin-kpi-card" travel={16}>
           <div className="kpi-val">{totalStudents}</div>
           <div className="kpi-label">Registered Pod Students</div>
@@ -203,7 +203,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
 
       <div className="admin-layout">
         {/* Student Pod Entry & Update Form */}
-        <section className="admin-form-section" ref={formRef}>
+        <section id="adminManageSection" className="admin-form-section" ref={formRef}>
           <div className={`card-box ${editingPodId ? "editing-mode" : ""}`}>
             <div className="card-box-header">
               {editingPodId ? <Edit3 className="icon-sm text-accent" /> : <UserPlus className="icon-sm" />}
@@ -422,7 +422,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
       </div>
 
       {/* Anonymized Roster Explorer Table */}
-      <section className="roster-explorer-section">
+      <section id="adminRosterSection" className="roster-explorer-section">
         <div className="card-box">
           <div className="roster-header">
             <div>

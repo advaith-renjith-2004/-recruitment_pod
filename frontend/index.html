@@ -104,119 +104,102 @@
   </section>
 
   <!-- MAIN PORTAL SHELL (HIDDEN UNTIL AUTHENTICATED) -->
-  <div id="portal-shell" class="hidden">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="brand">
-          <div class="brand-mark">PX</div>
-          <div>
-            <h1 class="brand-title">Podex</h1>
-            <p class="brand-sub">MBCET Pod.ai Reverse-Recruitment &amp; Bias-Free Discovery</p>
-          </div>
-        </div>
-
-        <nav class="nav-tabs" aria-label="Portal Views">
-          <button class="nav-tab active" id="navRecruiterTab" data-view="recruiter-view" type="button">Recruiter
-            Search</button>
-          <button class="nav-tab" id="navAdminTab" data-view="admin-view" type="button">Placement Cell Audit</button>
-        </nav>
-
-        <div class="header-status">
-          <button id="install-pwa-btn" class="btn-install-pwa hidden" type="button" title="Install Podex App">
-            Install App
-          </button>
-
-          <span class="status-pill" id="ollamaStatusPill">
-            <span class="status-dot" id="ollamaDot"></span>
-            <span id="ollamaStatusText">Auto-Syncing Cloud Engine...</span>
-          </span>
-
-          <div class="profile-menu-wrap">
-            <button id="profile-btn" class="profile-btn" type="button" aria-expanded="false"
-              aria-controls="profile-popover">
-              <span class="profile-avatar" id="profileAvatar">AR</span>
-              <span class="profile-meta">
-                <span class="profile-name" id="profileBtnName">User</span>
-                <span class="profile-role" id="profileBtnRole">Role</span>
-              </span>
-            </button>
-
-            <div id="profile-popover" class="profile-popover hidden" role="dialog" aria-label="User Session Details">
-              <div class="popover-header">
-                <div class="popover-avatar" id="popoverAvatar">AR</div>
-                <div>
-                  <div class="popover-name" id="popoverName">User Name</div>
-                  <div class="popover-role-badge" id="popoverRole">Role Title</div>
-                </div>
-              </div>
-              <div class="popover-details">
-                <div class="popover-row">
-                  <span class="popover-key">Access Scope</span>
-                  <span class="popover-val" id="popoverScope">--</span>
-                </div>
-                <div class="popover-row">
-                  <span class="popover-key">Organization</span>
-                  <span class="popover-val" id="popoverOrg">--</span>
-                </div>
-                <div class="popover-row">
-                  <span class="popover-key">Official ID / Email</span>
-                  <span class="popover-val mono" id="popoverEmail">--</span>
-                </div>
-                <div class="popover-row">
-                  <span class="popover-key">Session Started</span>
-                  <span class="popover-val mono" id="popoverLoginTime">--</span>
-                </div>
-              </div>
-              <button id="logoutBtn" class="btn-logout" type="button">Switch Role / Log Out</button>
-            </div>
-          </div>
-        </div>
+  <div id="portal-shell" class="portal-layout hidden">
+    <!-- MOBILE HEADER -->
+    <header class="mobile-header">
+      <button id="sidebarToggleBtn" class="hamburger-btn" type="button" aria-label="Toggle Navigation Drawer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+      <div class="mobile-brand">
+        <img src="/favicon.png" alt="PX" class="brand-emblem-img" />
+        <span class="mobile-brand-title">Podex</span>
       </div>
+      <span class="mobile-role-pill" id="mobileRoleBadge">Recruiter</span>
     </header>
 
-    <main class="container">
-      <!-- RECRUITER SEARCH VIEW -->
-      <section id="recruiter-view" class="view-panel active">
-        <div class="hero-card">
-          <div class="hero-eyebrow">Live Auto-Filtered Discovery &bull; Domain-Strict Ranking + Merit Score</div>
-          <h2 class="hero-title">Discover Pre-Screened, Anonymized B.Tech Talent by Engineering Depth</h2>
-          <p class="hero-desc">
-            Leave the search box blank to browse the full eligible student roster, or enter a specific role/stack to
-            filter by domain, sidebar constraints, and merit. Results update automatically as you type or adjust
-            filters.
-          </p>
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
 
-          <div class="prompt-row">
-            <textarea id="jdPrompt" class="jd-textarea"
-              placeholder="Leave empty to view the full student roster, or type a specific role/domain (e.g., Structural Engineering, Embedded IoT, Full-Stack Python)..."></textarea>
-            <button id="searchBtn" class="btn-primary" type="button">
-              <span id="searchBtnLabel">Run Podex</span>
+    <!-- FIXED LEFT SIDEBAR (260px Desktop, Drawer on Mobile) -->
+    <aside id="appSidebar" class="app-sidebar" aria-label="Sidebar Navigation">
+      <!-- Top: Brand & Workspace -->
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <img src="/favicon.png" alt="Podex PX" class="brand-emblem-img" />
+          <div class="sidebar-brand-text">
+            <h1 class="brand-title">Podex</h1>
+            <span class="mbcet-mini-badge">MBCET Pod.ai</span>
+          </div>
+          <button id="sidebarCloseBtn" class="sidebar-close-mobile" type="button" aria-label="Close Sidebar">&times;</button>
+        </div>
+        <div class="sidebar-role-badge" id="sidebarRoleBadge">Company Recruiter</div>
+      </div>
+
+      <!-- Primary Navigation (Role-Based) -->
+      <div class="sidebar-scroll-area">
+        <nav class="sidebar-nav" aria-label="Primary Navigation">
+          <div class="sidebar-section-label">Discovery</div>
+
+          <button class="sidebar-nav-item nav-tab active" id="navRecruiterTab" data-view="recruiter-view" type="button">
+            <span>Candidate Search</span>
+          </button>
+
+          <button class="sidebar-nav-item" id="navShortlistTab" type="button">
+            <span>Shortlisted Pods</span>
+            <span class="sidebar-count-badge" id="sidebarShortlistBadge">0</span>
+          </button>
+
+          <div class="sidebar-presets-group">
+            <button class="sidebar-nav-item sidebar-collapse-btn" id="togglePresetsBtn" type="button" aria-expanded="true">
+              <span>Role Presets</span>
+              <span class="chevron-icon">&#9662;</span>
+            </button>
+            <div class="sidebar-preset-links" id="sidebarPresetLinks">
+              <button class="sidebar-sub-link preset-chip active" type="button" data-preset="all">All Students</button>
+              <button class="sidebar-sub-link preset-chip" type="button" data-preset="embedded">Embedded IoT &amp; TinyML</button>
+              <button class="sidebar-sub-link preset-chip" type="button" data-preset="fullstack">Full-Stack &amp; Cloud</button>
+              <button class="sidebar-sub-link preset-chip" type="button" data-preset="genai">Applied AI / RAG / Vision</button>
+              <button class="sidebar-sub-link preset-chip" type="button" data-preset="ev">EV Powertrain &amp; BMS</button>
+              <button class="sidebar-sub-link preset-chip" type="button" data-preset="mech">Robotics, CAD &amp; CFD</button>
+              <button class="sidebar-sub-link preset-chip" type="button" data-preset="civil">Structural &amp; BIM</button>
+            </div>
+          </div>
+
+          <!-- Placement Cell & Admin Navigation (Hidden for Recruiters) -->
+          <div id="placementAdminNavGroup" class="sidebar-admin-group hidden">
+            <div class="sidebar-section-label" style="margin-top: 0.75rem;">Placement Cell</div>
+
+            <button class="sidebar-nav-item nav-tab" id="navAdminTab" data-view="admin-view" data-admin-section="cohortKpiGrid" type="button">
+              <span>Overview &amp; Audit</span>
+            </button>
+
+            <button class="sidebar-nav-item nav-tab" id="navManageStudentsTab" data-view="admin-view" data-admin-section="studentEntryCard" type="button">
+              <span>Manage Students</span>
+            </button>
+
+            <button class="sidebar-nav-item nav-tab" id="navStudentRosterTab" data-view="admin-view" data-admin-section="rosterCard" type="button">
+              <span>Student Roster</span>
             </button>
           </div>
+        </nav>
 
-          <div class="preset-row">
-            <span class="preset-label">Quick Presets:</span>
-            <button class="preset-chip" type="button" data-preset="all">All Students</button>
-            <button class="preset-chip" type="button" data-preset="structural">Structural Engineering</button>
-            <button class="preset-chip" type="button" data-preset="embedded">Embedded IoT &amp; TinyML</button>
-            <button class="preset-chip" type="button" data-preset="fullstack">Full-Stack &amp; Cloud Backend</button>
-            <button class="preset-chip" type="button" data-preset="genai">Applied AI / RAG / Vision</button>
-            <button class="preset-chip" type="button" data-preset="ev">EV Powertrain &amp; BMS</button>
-            <button class="preset-chip" type="button" data-preset="mech">Robotics, CAD &amp; CFD</button>
+        <!-- Middle: Collapsible Quick Filters (Active only in Candidate Search) -->
+        <div id="sidebarQuickFilters" class="sidebar-filters-panel">
+          <div class="sidebar-filters-header">
+            <button id="toggleFiltersCollapseBtn" class="sidebar-collapse-btn" type="button" aria-expanded="true">
+              <span>Quick Filters</span>
+              <span class="chevron-icon">&#9662;</span>
+            </button>
+            <button id="resetFiltersBtn" class="btn-link" type="button">Reset</button>
           </div>
-        </div>
 
-        <div class="workspace-grid">
-          <!-- Constraint Rail -->
-          <aside class="filter-card">
-            <div class="filter-header">
-              <h3>Eligibility Constraints</h3>
-              <button id="resetFiltersBtn" class="btn-link" type="button">Reset</button>
-            </div>
-
+          <div id="sidebarFiltersBody" class="sidebar-filters-body">
             <div class="filter-group">
               <div class="filter-label-row">
-                <span>Minimum CGPA</span>
+                <span>Min CGPA</span>
                 <span class="value-badge mono" id="cgpaReadout">0.00</span>
               </div>
               <input id="minCgpaSlider" type="range" min="0" max="9.5" step="0.05" value="0.00" />
@@ -237,7 +220,7 @@
 
             <div class="filter-group">
               <div class="filter-label-row">
-                <span>Allowed B.Tech Branches</span>
+                <span>B.Tech Branches</span>
                 <button id="toggleAllBranchesBtn" class="btn-link" type="button">All / None</button>
               </div>
               <div class="branch-list" id="branchChecklist"></div>
@@ -245,7 +228,7 @@
 
             <div class="filter-group" style="margin-bottom: 0;">
               <div class="filter-label-row">
-                <span>Max Candidates Returned</span>
+                <span>Max Returned</span>
               </div>
               <select id="topKSelect" class="select-input">
                 <option value="10">Top 10 Ranked</option>
@@ -253,47 +236,96 @@
                 <option value="0" selected>All Matching Students</option>
               </select>
             </div>
-          </aside>
+          </div>
+        </div>
+      </div>
 
-          <!-- Results Column -->
-          <div>
-            <div class="funnel-strip" id="funnelStrip">
-              <div class="funnel-box">
-                <div class="funnel-num" id="statTotal">--</div>
-                <div class="funnel-label">Pod Batch Profiles</div>
-              </div>
-              <div class="funnel-box">
-                <div class="funnel-num" id="statUnplaced">--</div>
-                <div class="funnel-label">Unplaced Eligible Pool</div>
-              </div>
-              <div class="funnel-box">
-                <div class="funnel-num" id="statQualified">--</div>
-                <div class="funnel-label">Filter Qualified</div>
-              </div>
-              <div class="funnel-box">
-                <div class="funnel-num" id="statExplainer">--</div>
-                <div class="funnel-label">Ranking Engine</div>
-              </div>
+      <!-- Bottom: AI Engine Status, PWA & Profile Card -->
+      <div class="sidebar-bottom">
+        <div class="sidebar-status-row">
+          <span class="status-pill" id="ollamaStatusPill" style="width: 100%; justify-content: flex-start;">
+            <span class="status-dot" id="ollamaDot"></span>
+            <span id="ollamaStatusText">Syncing Engine...</span>
+          </span>
+        </div>
+
+        <button id="install-pwa-btn" class="btn-install-pwa hidden" type="button" title="Install Podex App" style="width: 100%; justify-content: center;">
+          Install Podex App
+        </button>
+
+        <div class="sidebar-profile-card">
+          <div class="profile-avatar" id="profileAvatar">AR</div>
+          <div class="sidebar-profile-info">
+            <div class="profile-name" id="profileBtnName">User</div>
+            <div class="profile-role" id="profileBtnRole">Role</div>
+          </div>
+          <button id="logoutBtn" class="btn-logout-icon" type="button" title="Sign Out / Switch Role">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT PANEL (Clean, Full-Width Right) -->
+    <main class="main-panel">
+      <div class="container">
+      <!-- RECRUITER SEARCH VIEW -->
+      <section id="recruiter-view" class="view-panel active">
+        <div class="hero-card">
+          <div class="hero-eyebrow">Live Auto-Filtered Discovery &bull; Domain-Strict Ranking + Merit Score</div>
+          <h2 class="hero-title">Discover Pre-Screened, Anonymized B.Tech Talent by Engineering Depth</h2>
+          <p class="hero-desc">
+            Leave the search box blank to browse the full eligible student roster, or enter a specific role/stack to
+            filter by domain, sidebar constraints, and merit. Results update automatically as you type or adjust
+            filters.
+          </p>
+
+          <div class="prompt-row">
+            <textarea id="jdPrompt" class="jd-textarea"
+              placeholder="Leave empty to view the full student roster, or type a specific role/domain (e.g., Structural Engineering, Embedded IoT, Full-Stack Python)..."></textarea>
+            <button id="searchBtn" class="btn-primary" type="button">
+              <span id="searchBtnLabel">Run Podex</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="workspace-main-full">
+          <div class="funnel-strip" id="funnelStrip">
+            <div class="funnel-box">
+              <div class="funnel-num" id="statTotal">--</div>
+              <div class="funnel-label">Pod Batch Profiles</div>
             </div>
-
-            <div class="shortlist-bar" id="shortlistBar" style="display: none;">
-              <div>
-                <strong id="shortlistCountText">0 candidates shortlisted</strong>
-                <span style="font-size: 0.82rem; color: #115e59; margin-left: 0.4rem;">
-                  (Ready to share anonymized Pod IDs with Placement Cell)
-                </span>
-              </div>
-              <div style="display: flex; gap: 0.5rem;">
-                <button id="exportShortlistBtn" class="btn-teal" type="button">Export Shortlist JSON</button>
-                <button id="clearShortlistBtn" class="btn-outline" type="button">Clear</button>
-              </div>
+            <div class="funnel-box">
+              <div class="funnel-num" id="statUnplaced">--</div>
+              <div class="funnel-label">Unplaced Eligible Pool</div>
             </div>
+            <div class="funnel-box">
+              <div class="funnel-num" id="statQualified">--</div>
+              <div class="funnel-label">Filter Qualified</div>
+            </div>
+            <div class="funnel-box">
+              <div class="funnel-num" id="statExplainer">--</div>
+              <div class="funnel-label">Ranking Engine</div>
+            </div>
+          </div>
 
-            <div id="resultsContainer" class="candidates-list">
-              <div class="empty-state">
-                <h3>Loading Student Roster...</h3>
-                <p>Fetching candidates automatically.</p>
-              </div>
+          <div class="shortlist-bar" id="shortlistBar" style="display: none;">
+            <div>
+              <strong id="shortlistCountText">0 candidates shortlisted</strong>
+              <span style="font-size: 0.82rem; color: #115e59; margin-left: 0.4rem;">
+                (Ready to share anonymized Pod IDs with Placement Cell)
+              </span>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              <button id="exportShortlistBtn" class="btn-teal" type="button">Export Shortlist JSON</button>
+              <button id="clearShortlistBtn" class="btn-outline" type="button">Clear</button>
+            </div>
+          </div>
+
+          <div id="resultsContainer" class="candidates-list">
+            <div class="empty-state">
+              <h3>Loading Student Roster...</h3>
+              <p>Fetching candidates automatically.</p>
             </div>
           </div>
         </div>
@@ -302,7 +334,7 @@
       <!-- PLACEMENT CELL ADMIN / AUDIT VIEW -->
       <section id="admin-view" class="view-panel">
         <div class="admin-grid">
-          <div class="panel-card">
+          <div class="panel-card" id="rosterCard">
             <div class="panel-title">
               <span>Cohort Overview (2023&ndash;2027 Pod.ai)</span>
               <span class="branch-tag mono" id="auditBatchBadge">Cohort Profiles</span>
@@ -422,17 +454,14 @@
         </div>
 
         <div class="admin-grid">
-          <div class="panel-card">
+          <div class="panel-card" id="branchAuditCard">
             <div class="panel-title">
               <span>Branch-Wise Placement &amp; Unplaced Pool</span>
-              <span style="font-size: 0.76rem; color: var(--ink-muted);">
-                Coral: Unplaced &bull; Amber: Standard &bull; Teal: Dream
-              </span>
             </div>
             <div id="branchAuditBars"></div>
           </div>
 
-          <div class="panel-card">
+          <div class="panel-card" id="biasAuditCard">
             <div class="panel-title">
               <span>Bias-Free Feature Governance Audit</span>
               <span class="badge-placed">PII &amp; Demographics Stripped</span>
@@ -441,7 +470,7 @@
           </div>
         </div>
 
-        <div class="panel-card">
+        <div class="panel-card" id="rosterCard">
           <div class="panel-title">
             <span>Anonymized Pod Roster Explorer</span>
             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -474,6 +503,7 @@
         </div>
       </section>
     </main>
+    </div>
   </div>
 
   <script src="/static/app.js"></script>

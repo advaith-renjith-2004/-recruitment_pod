@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { SmoothScrollProvider } from "./components/SmoothScrollProvider";
-import { Navbar } from "./components/Navbar";
+import { Sidebar } from "./components/Sidebar";
 import { LoginModal } from "./components/LoginModal";
 import { LoginScreen } from "./components/LoginScreen";
 import { AIChatDrawer } from "./components/AIChatDrawer";
@@ -34,6 +34,8 @@ export default function App() {
 
   // Data & loading state
   const [stats, setStats] = useState({ total: 0, unplaced: 0, qualified: 0, engine: "Domain + Merit Engine" });
+  const [healthStatus, setHealthStatus] = useState({ ok: true, label: "Checking AI Engine..." });
+  const [shortlist, setShortlist] = useState({});
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -79,7 +81,7 @@ export default function App() {
     });
   };
 
-  // Fetch branch metadata
+  // Fetch branch metadata & health status
   useEffect(() => {
     fetch("/api/metadata")
       .then((r) => r.json())
@@ -89,6 +91,22 @@ export default function App() {
         setSelectedBranches(list);
       })
       .catch((err) => console.error("Failed to load metadata", err));
+
+    fetch("/api/health")
+      .then((r) => r.json())
+      .then((data) => {
+        const hasCloud = Boolean(data.cloud_llm_configured);
+        const hasOllama = Boolean(data.ollama_available);
+        const label = hasCloud
+          ? `Cloud AI: ${data.cloud_model || "llama-3.3-70b"}`
+          : hasOllama
+          ? `Local AI: ${data.ollama_model || "Ollama"}`
+          : "Domain + Merit Engine";
+        setHealthStatus({ ok: true, label });
+      })
+      .catch(() => {
+        setHealthStatus({ ok: false, label: "Engine Offline" });
+      });
   }, []);
 
   // Auto run search when filters change
@@ -155,42 +173,70 @@ export default function App() {
     setSelectedBranches([...branches]);
   };
 
+  const handleNavigateShortlist = () => {
+    setActiveView("recruiter");
+    setTimeout(() => {
+      document.getElementById("shortlistBar")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  };
+
+  const handleNavigateAdminSection = (section) => {
+    setActiveView("admin");
+    const targetId =
+      section === "manage"
+        ? "adminManageSection"
+        : section === "roster"
+        ? "adminRosterSection"
+        : "adminOverviewSection";
+    setTimeout(() => {
+      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  };
+
+  const shortlistCount = Object.values(shortlist).filter(Boolean).length;
+
   if (!session) {
     return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
   }
 
   return (
     <SmoothScrollProvider>
-      <div className="app-shell">
-        <Navbar
-          activeRole={session.role}
-          setActiveRole={(r) => {
-            if (r === "guest") handleSignOut();
-          }}
+      <div className="portal-layout">
+        <Sidebar
+          session={session}
           activeView={activeView}
-          setActiveView={setActiveView}
-          engineStatus={stats.engine}
+          onSelectView={setActiveView}
+          onNavigateShortlist={handleNavigateShortlist}
+          onNavigateAdminSection={handleNavigateAdminSection}
+          shortlistCount={shortlistCount}
+          activePreset={activePreset}
+          applyPreset={applyPreset}
+          minCgpa={minCgpa}
+          setMinCgpa={setMinCgpa}
+          maxBacklogs={maxBacklogs}
+          setMaxBacklogs={setMaxBacklogs}
+          topK={topK}
+          setTopK={setTopK}
+          branches={branches}
+          selectedBranches={selectedBranches}
+          setSelectedBranches={setSelectedBranches}
+          resetFilters={resetFilters}
+          healthStatus={healthStatus}
           installPrompt={installPrompt}
           onInstallClick={handleInstallClick}
           onOpenLogin={() => setIsLoginModalOpen(true)}
+          onSignOut={handleSignOut}
         />
 
-        <main className="main-content">
+        <main className="main-panel">
           {activeView === "recruiter" ? (
             <RecruiterView
               jd={jd}
               setJd={setJd}
               activePreset={activePreset}
               applyPreset={applyPreset}
-              minCgpa={minCgpa}
-              setMinCgpa={setMinCgpa}
-              maxBacklogs={maxBacklogs}
-              setMaxBacklogs={setMaxBacklogs}
-              topK={topK}
-              setTopK={setTopK}
-              branches={branches}
-              selectedBranches={selectedBranches}
-              setSelectedBranches={setSelectedBranches}
+              shortlist={shortlist}
+              setShortlist={setShortlist}
               stats={stats}
               candidates={candidates}
               loading={loading}

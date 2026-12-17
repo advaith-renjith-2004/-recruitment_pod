@@ -234,21 +234,57 @@ function setActiveLoginTab(role) {
   });
 }
 
-function switchPortalView(viewId) {
+function closeMobileSidebar() {
+  const sidebar = document.getElementById("appSidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  if (sidebar) sidebar.classList.remove("open");
+  if (backdrop) backdrop.classList.add("hidden");
+}
+
+function openMobileSidebar() {
+  const sidebar = document.getElementById("appSidebar");
+  const backdrop = document.getElementById("sidebarBackdrop");
+  if (sidebar) sidebar.classList.add("open");
+  if (backdrop) backdrop.classList.remove("hidden");
+}
+
+function switchPortalView(viewId, adminSectionId = null) {
   const isRecruiter = state.session?.role === "recruiter";
   const targetView = isRecruiter ? "recruiter-view" : viewId;
 
   document.querySelectorAll(".nav-tab").forEach((b) => {
-    b.classList.toggle("active", b.dataset.view === targetView);
+    if (targetView === "recruiter-view") {
+      b.classList.toggle("active", b.dataset.view === "recruiter-view");
+    } else if (adminSectionId) {
+      b.classList.toggle("active", b.dataset.view === "admin-view" && b.dataset.adminSection === adminSectionId);
+    } else {
+      b.classList.toggle("active", b.dataset.view === targetView && (!b.dataset.adminSection || b.dataset.adminSection === "cohortKpiGrid"));
+    }
   });
+
   document.querySelectorAll(".view-panel").forEach((p) => {
     p.classList.toggle("active", p.id === targetView);
   });
 
+  const quickFilters = document.getElementById("sidebarQuickFilters");
+  if (quickFilters) {
+    quickFilters.classList.toggle("hidden", targetView !== "recruiter-view");
+  }
+
+  closeMobileSidebar();
+
   if (targetView === "recruiter-view") {
     runSearch();
-  } else if (targetView === "admin-view" && !state.auditData) {
-    loadAdminAudit();
+  } else if (targetView === "admin-view") {
+    if (!state.auditData) {
+      loadAdminAudit().then(() => {
+        if (adminSectionId) {
+          document.getElementById(adminSectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    } else if (adminSectionId) {
+      document.getElementById(adminSectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 }
 
@@ -261,6 +297,13 @@ function applyRoleAccessAndProfile(session) {
   if (avatarEl) avatarEl.textContent = initials;
   if (nameEl) nameEl.textContent = session.name;
   if (roleEl) roleEl.textContent = session.roleLabel;
+
+  const shortRoleLabel =
+    session.role === "recruiter" ? "Recruiter" : session.role === "placement" ? "CGPU" : "Admin";
+  const sidebarRoleBadge = document.getElementById("sidebarRoleBadge");
+  const mobileRoleBadge = document.getElementById("mobileRoleBadge");
+  if (sidebarRoleBadge) sidebarRoleBadge.textContent = shortRoleLabel;
+  if (mobileRoleBadge) mobileRoleBadge.textContent = shortRoleLabel;
 
   const popAvatar = document.getElementById("popoverAvatar");
   const popName = document.getElementById("popoverName");
@@ -278,15 +321,16 @@ function applyRoleAccessAndProfile(session) {
   if (popEmail) popEmail.textContent = session.email;
   if (popTime) popTime.textContent = session.loginTime || "--";
 
+  const adminNavGroup = document.getElementById("placementAdminNavGroup");
   const adminTab = document.getElementById("navAdminTab");
-  if (adminTab) {
-    if (session.role === "recruiter") {
-      adminTab.classList.add("hidden");
-      switchPortalView("recruiter-view");
-    } else {
-      adminTab.classList.remove("hidden");
-      switchPortalView("admin-view");
-    }
+  if (session.role === "recruiter") {
+    if (adminNavGroup) adminNavGroup.classList.add("hidden");
+    if (adminTab) adminTab.classList.add("hidden");
+    switchPortalView("recruiter-view");
+  } else {
+    if (adminNavGroup) adminNavGroup.classList.remove("hidden");
+    if (adminTab) adminTab.classList.remove("hidden");
+    switchPortalView("admin-view", "cohortKpiGrid");
   }
 }
 
@@ -468,14 +512,42 @@ function bindPortalControls() {
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const viewId = btn.dataset.view;
+      const adminSection = btn.dataset.adminSection || null;
       if (state.session?.role === "recruiter" && viewId === "admin-view") {
         return;
       }
-      switchPortalView(viewId);
-      if (viewId === "admin-view" && !state.auditData) {
-        await loadAdminAudit();
-      }
+      switchPortalView(viewId, adminSection);
     });
+  });
+
+  document.getElementById("sidebarToggleBtn")?.addEventListener("click", openMobileSidebar);
+  document.getElementById("sidebarCloseBtn")?.addEventListener("click", closeMobileSidebar);
+  document.getElementById("sidebarBackdrop")?.addEventListener("click", closeMobileSidebar);
+
+  document.getElementById("togglePresetsBtn")?.addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    const links = document.getElementById("sidebarPresetLinks");
+    if (!links) return;
+    const isHidden = links.classList.toggle("hidden");
+    btn.setAttribute("aria-expanded", String(!isHidden));
+  });
+
+  document.getElementById("toggleFiltersCollapseBtn")?.addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    const body = document.getElementById("sidebarFiltersBody");
+    if (!body) return;
+    const isHidden = body.classList.toggle("hidden");
+    btn.setAttribute("aria-expanded", String(!isHidden));
+  });
+
+  document.getElementById("navShortlistTab")?.addEventListener("click", () => {
+    switchPortalView("recruiter-view");
+    const bar = document.getElementById("shortlistBar");
+    if (state.shortlisted.size > 0 && bar) {
+      bar.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      document.getElementById("resultsContainer")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   });
 
   const slider = document.getElementById("minCgpaSlider");
@@ -1046,6 +1118,8 @@ function updateShortlistBar() {
   if (bar) bar.style.display = count > 0 ? "flex" : "none";
   const countEl = document.getElementById("shortlistCountText");
   if (countEl) countEl.textContent = `${count} candidate${count === 1 ? "" : "s"} shortlisted`;
+  const sideBadge = document.getElementById("sidebarShortlistBadge");
+  if (sideBadge) sideBadge.textContent = String(count);
 }
 
 function exportShortlist() {
