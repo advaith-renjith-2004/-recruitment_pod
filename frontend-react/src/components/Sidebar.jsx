@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   RotateCcw,
   Download,
   LogOut,
@@ -55,6 +56,14 @@ export function Sidebar({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [presetsExpanded, setPresetsExpanded] = useState(true);
   const [filtersExpanded, setFiltersExpanded] = useState(true);
+  const [branchPage, setBranchPage] = useState(0);
+
+  const BRANCHES_PER_PAGE = 4;
+  const totalBranchPages = Math.ceil((branches.length || 1) / BRANCHES_PER_PAGE);
+  const displayedBranches = branches.slice(
+    branchPage * BRANCHES_PER_PAGE,
+    (branchPage + 1) * BRANCHES_PER_PAGE
+  );
 
   const role = session?.role || "recruiter";
   const isPlacementOrAdmin = role === "cgpu" || role === "admin";
@@ -353,7 +362,7 @@ export function Sidebar({
                     </div>
                   </div>
 
-                  {/* Branch Checkboxes */}
+                  {/* Branch Checkboxes with Auto-Pagination */}
                   <div className="filter-group">
                     <div className="filter-label-row">
                       <label>
@@ -370,7 +379,7 @@ export function Sidebar({
                       </div>
                     </div>
                     <div className="branch-checkboxes sidebar-branch-list">
-                      {branches.map((b) => {
+                      {displayedBranches.map((b) => {
                         const shortName = b.replace("B.Tech - ", "");
                         const isChecked = selectedBranches.includes(b);
                         return (
@@ -385,6 +394,33 @@ export function Sidebar({
                         );
                       })}
                     </div>
+                    {totalBranchPages > 1 && (
+                      <div className="sidebar-pagination-row">
+                        <span className="pagination-text mono">
+                          Branches {branchPage + 1}/{totalBranchPages}
+                        </span>
+                        <div className="pagination-btn-group">
+                          <button
+                            type="button"
+                            className="btn-page-nav"
+                            disabled={branchPage === 0}
+                            onClick={() => setBranchPage((p) => Math.max(0, p - 1))}
+                            title="Previous branch page"
+                          >
+                            <ChevronLeft className="icon-xs" />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-page-nav"
+                            disabled={branchPage >= totalBranchPages - 1}
+                            onClick={() => setBranchPage((p) => Math.min(totalBranchPages - 1, p + 1))}
+                            title="Next branch page"
+                          >
+                            <ChevronRight className="icon-xs" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
