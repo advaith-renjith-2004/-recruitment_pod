@@ -23,6 +23,26 @@ export default function App() {
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
   const [prefilledStudent, setPrefilledStudent] = useState(null);
 
+  // Theme State (light | dark)
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("podex_theme") || "light";
+    } catch {
+      return "light";
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem("podex_theme", theme);
+    } catch {}
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  };
+
   // Filter state
   const [activePreset, setActivePreset] = useState("all");
   const [jd, setJd] = useState("");
@@ -226,6 +246,8 @@ export default function App() {
           onInstallClick={handleInstallClick}
           onOpenLogin={() => setIsLoginModalOpen(true)}
           onSignOut={handleSignOut}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
 
         <main className="main-panel">

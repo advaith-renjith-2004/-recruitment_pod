@@ -16,6 +16,8 @@ import {
   UserCheck,
   Menu,
   X,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 const SIDEBAR_PRESETS = [
@@ -52,6 +54,8 @@ export function Sidebar({
   onInstallClick,
   onOpenLogin,
   onSignOut,
+  theme,
+  onToggleTheme,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [presetsExpanded, setPresetsExpanded] = useState(true);
@@ -455,6 +459,14 @@ export function Sidebar({
               <div className="profile-role">{getRoleFullLabel(role)}</div>
             </div>
             <div className="profile-card-actions">
+              <button
+                type="button"
+                className="btn-profile-icon"
+                onClick={onToggleTheme}
+                title={theme === "dark" ? "Switch to Light Theme" : "Switch to Black & Dark Theme"}
+              >
+                {theme === "dark" ? <Sun className="icon-xs" /> : <Moon className="icon-xs" />}
+              </button>
               <button
                 type="button"
                 className="btn-profile-icon"

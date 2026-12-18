@@ -98,6 +98,7 @@ const ROLE_CONFIG = {
 };
 
 const state = {
+  theme: localStorage.getItem("podex_theme") || "light",
   branches: [],
   selectedBranches: new Set(),
   branchPage: 0,
@@ -430,6 +431,27 @@ function bindLoginAndProfileShell() {
       const prevRole = state.session?.role || "recruiter";
       clearSession();
       showLoginGate(prevRole);
+    });
+  }
+
+  const applyTheme = (theme) => {
+    state.theme = theme;
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem("podex_theme", theme);
+    } catch {}
+    const icon = document.getElementById("themeToggleIcon");
+    if (icon) {
+      icon.textContent = theme === "dark" ? "☀️" : "🌙";
+    }
+  };
+
+  applyTheme(state.theme);
+
+  const themeToggleBtn = document.getElementById("themeToggleBtn");
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", () => {
+      applyTheme(state.theme === "dark" ? "light" : "dark");
     });
   }
 }
