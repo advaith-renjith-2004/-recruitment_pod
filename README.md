@@ -22,6 +22,7 @@
 <br />
 
 ### 📖 [How to Use Podex: Read the Interactive User Guide & Walkthrough →](USER_GUIDE.md)
+### 🔗 [GitHub Repository: advaith-renjith-2004/-recruitment_pod →](https://github.com/advaith-renjith-2004/-recruitment_pod)
 
 </div>
 
@@ -186,8 +187,8 @@ POD_generation/
 
 ### 1. Clone & Create Virtual Environment
 ```powershell
-git clone <repository-url>
-cd POD_generation
+git clone https://github.com/advaith-renjith-2004/-recruitment_pod.git
+cd -recruitment_pod
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
