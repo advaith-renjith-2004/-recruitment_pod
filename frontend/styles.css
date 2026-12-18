@@ -1843,3 +1843,16 @@ th {
   border-color: var(--border-subtle);
   color: var(--ink-primary);
 }
+
+[data-theme="dark"] .profile-avatar,
+[data-theme="dark"] .popover-avatar {
+  background: #fafafa;
+  color: #0c0b0c;
+}
+
+[data-theme="dark"] .btn-outline,
+[data-theme="dark"] .btn-secondary {
+  background: var(--surface-subtle);
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
