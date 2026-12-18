@@ -5,7 +5,7 @@
 # Podex AI v2.0
 
 **Institutional Placement & Candidate Discovery Engine**  
-*Reverse-recruitment portal for pre-screened, bias-free, anonymized B.Tech talent discovery — built for MBCET Career Guidance & Placement Unit (CGPU) and Campus Recruiters.*
+*Reverse-recruitment portal for pre-screened, bias-free, anonymized B.Tech talent discovery — built for Career Guidance & Placement Unit (CGPU) and Campus Recruiters.*
 
 <br />
 
