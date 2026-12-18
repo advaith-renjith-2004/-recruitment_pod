@@ -239,4 +239,4 @@ pytest -v
 
 ## 📄 License
 
-Distributed under the **MIT License**. Built for **Mar Baselios College of Engineering and Technology (MBCET)**.
+Distributed under the **MIT License**.
