@@ -43,29 +43,131 @@
 
 ## 🏗️ System Architecture
 
+```mermaid
+flowchart TD
+    User((Portal User)) -->|opens portal| LoginGate["Role-Based Sign-In Gate<br/>LoginScreen.jsx / LoginModal.jsx"]
+
+    subgraph CLIENT["FRONTEND PORTAL (React SPA & Vanilla PWA)"]
+        AppShell["App Shell & Session<br/>App.jsx / app.js"]
+        Sidebar["Collapsible Sidebar<br/>Sidebar.jsx"]
+        LoginGate -->|Recruiter / CGPU / Admin| AppShell
+        AppShell -->|renders navigation| Sidebar
+    end
+
+    subgraph RECRUITER_FLOW["RECRUITER & AI WORKFLOWS"]
+        RecruiterView["Candidate Search & Presets<br/>RecruiterView.jsx"]
+        QuickFilters["Paginated Quick Filters<br/>CGPA / Backlogs / Branches"]
+        Shortlist["Shortlisted Pods & CSV Export<br/>Export Shortlist"]
+        AIChat["Podex AI Chat Drawer<br/>AIChatDrawer.jsx"]
+    end
+
+    subgraph ADMIN_FLOW["PLACEMENT CELL & ADMIN"]
+        AdminAudit["Overview & Bias Audit<br/>AdminView.jsx"]
+        ManageStudents["Manage Students Form<br/>Add / Edit Records"]
+        StudentRoster["Searchable Student Roster<br/>1,001 Anonymized Pods"]
+    end
+
+    Sidebar -->|Recruiter / All Roles| RecruiterView
+    Sidebar -->|applies constraints| QuickFilters
+    Sidebar -->|jumps to export| Shortlist
+    RecruiterView -->|Ask Podex AI| AIChat
+    Sidebar -->|CGPU & Admin Only| AdminAudit
+    Sidebar -->|CGPU & Admin Only| ManageStudents
+    Sidebar -->|CGPU & Admin Only| StudentRoster
+
+    subgraph BACKEND["FASTAPI SERVER (backend/main.py)"]
+        MatchAPI["POST /api/match<br/>Eligibility Gate + 60/40 Ranker"]
+        ChatAPI["POST /api/chat<br/>Intent Router + Follow-up Nuggets"]
+        AdminAPI["GET/POST /api/admin/*<br/>Cohort Audit & Student CRUD"]
+        HealthAPI["GET /api/health & /api/metadata<br/>Engine & Branch Telemetry"]
+    end
+
+    RecruiterView -->|JD & filters| MatchAPI
+    QuickFilters -->|live re-query| MatchAPI
+    AIChat -->|natural language query| ChatAPI
+    AdminAudit -->|fetch metrics| AdminAPI
+    ManageStudents -->|upsert pod record| AdminAPI
+    StudentRoster -->|fetch roster| AdminAPI
+    AppShell -->|startup check| HealthAPI
+
+    subgraph ENGINE_DATA["ML ENGINE & PERSISTENCE LAYER"]
+        Matcher["Hybrid Match Engine<br/>backend/matcher.py"]
+        Semantic["Semantic Embeddings<br/>MiniLM-L6-v2 + Synonym Map"]
+        MeritModel["Tabular Merit Scorer<br/>RandomForestClassifier .joblib"]
+        LLM["Cloud Llama 3.3 70B<br/>or Local Ollama"]
+        Firestore[("Firebase Firestore<br/>pod_students collection")]
+        CSVData[("Cohort CSV & Metrics<br/>mbcet_cohort_1001.csv")]
+    end
+
+    MatchAPI -->|scores candidates| Matcher
+    Matcher -->|60% domain fit| Semantic
+    Matcher -->|40% merit score| MeritModel
+    ChatAPI -->|generates Q&A & nuggets| LLM
+    ChatAPI -->|candidate lookup| Matcher
+    AdminAPI -->|durable upsert & sync| Firestore
+    AdminAPI -->|local backup write| CSVData
+    Matcher -->|loads cohort| CSVData
+```
+
+---
+
+## 📁 Project Structure
+
 ```text
-+-----------------------------------------------------------------------+
-|                       Podex Client (React / Vanilla)                  |
-|  - Role-Based Sidebar (Recruiter / CGPU / Admin)                      |
-|  - Candidate Search + Presets + Paginated Quick Filters               |
-|  - Podex AI Chat Drawer (Isolated Scroll + Follow-up Nuggets)         |
-+-----------------------------------+-----------------------------------+
-                                    |  REST API (/api/*)
-                                    v
-+-----------------------------------------------------------------------+
-|                       FastAPI Backend (backend/main.py)               |
-|  - /api/match       -> Eligibility Gate + Hybrid 60/40 Scorer         |
-|  - /api/chat        -> Intent Router + Podex AI + Suggestion Nuggets  |
-|  - /api/admin/*     -> Cohort Audit Metrics + Firestore/CSV CRUD      |
-+-------------------+-------------------------------+-------------------+
-                    |                               |
-                    v                               v
-+-----------------------------------+   +-------------------------------+
-|    ML & AI Engine (matcher.py)    |   |   Data & Persistence Layer    |
-|  - MiniLM-L6-v2 / Synonym Map     |   |  - Firebase Firestore         |
-|  - RandomForestClassifier (.joblib)|   |  - mbcet_cohort_1001.csv      |
-|  - Cloud Llama-3.3-70b / Ollama   |   |  - models/metrics.json        |
-+-----------------------------------+   +-------------------------------+
+POD_generation/
+├── backend/                               # FastAPI Python Backend & ML Services
+│   ├── __init__.py
+│   ├── app.py                             # Legacy/standalone FastAPI app module
+│   ├── firebase_store.py                  # Google Cloud Firestore client & pod_students CRUD helper
+│   ├── main.py                            # Primary FastAPI entrypoint (API routes, SPA serving, Firestore sync)
+│   ├── matcher.py                         # Hybrid 60/40 matching engine, synonym expansion & AI chat router
+│   └── schemas.py                         # Pydantic request/response schemas
+├── data/                                  # Datasets & Cohort Generation Scripts
+│   ├── processed/                         # Bias-stripped cleaned datasets & audit_summary.json
+│   ├── raw/                               # Raw source datasets
+│   ├── fetch_data.py                      # Dataset download & sensitive-column stripping pipeline
+│   ├── generate_mock_pod.py               # Anonymized 1,001-student MBCET cohort generator
+│   ├── mbcet_cohort_1001.csv              # Active 1,001-student cohort dataset
+│   └── mock_pod_students.json             # Structured JSON student profiles
+├── frontend/                              # Vanilla JS PWA Fallback & Shared Assets
+│   ├── icons/                             # PWA app icons
+│   ├── app.js                             # Vanilla portal logic, role access & paginated filters
+│   ├── favicon.png                        # Podex PX emblem
+│   ├── index.html                         # Collapsible sidebar portal HTML
+│   ├── manifest.json                      # PWA install manifest
+│   ├── styles.css                         # Institutional design system & sidebar layout styles
+│   └── sw.js                              # Offline service worker
+├── frontend-react/                        # Primary React + Vite Frontend SPA
+│   ├── public/                            # Static PWA assets (favicon.png, manifest.json, sw.js)
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── AdminView.jsx              # Placement Cell KPIs, bias audit, student CRUD & roster table
+│   │   │   ├── AIChatDrawer.jsx           # Isolated-scroll AI chat drawer with follow-up nuggets
+│   │   │   ├── LoginModal.jsx             # Quick role-switcher modal
+│   │   │   ├── LoginScreen.jsx            # Multi-role sign-in gate (Recruiter / CGPU / Admin)
+│   │   │   ├── RecruiterView.jsx          # JD prompt, paginated candidate cards & CSV shortlist export
+│   │   │   ├── ScrollMotionPrimitives.jsx # Scroll-lift card animation primitives
+│   │   │   ├── Sidebar.jsx                # Role-based collapsible sidebar & paginated branch filters
+│   │   │   └── SmoothScrollProvider.jsx   # Lenis smooth-scroll provider with region isolation
+│   │   ├── App.jsx                        # Root application state & role-based routing
+│   │   ├── main.jsx                       # React DOM mount
+│   │   └── styles.css                     # Complete React portal, sidebar & chat drawer styles
+│   ├── index.html                         # Vite HTML entry
+│   ├── package.json                       # React, Lucide, Lenis & Vite dependencies
+│   └── vite.config.js                     # Vite bundler configuration
+├── ml/                                    # Machine Learning Training Pipeline
+│   └── train_scorer.py                    # Trains RandomForestClassifier & exports metrics.json
+├── models/                                # Trained ML Artifacts
+│   ├── fit_model.joblib                   # Serialized tabular merit scorer
+│   └── metrics.json                       # Model evaluation metrics (accuracy, F1, ROC-AUC)
+├── tests/                                 # Automated Test Suite
+│   ├── test_firestore.py                  # Firestore sync, upsert & route backwards-compatibility tests
+│   └── test_matcher.py                    # Dataset integrity & matching engine tests
+├── pyproject.toml                         # Python project config & pytest/Vercel entrypoint
+├── requirements.txt                       # Python backend & ML dependencies
+├── USER_GUIDE.md                          # Step-by-step interactive user guide & walkthrough
+├── vercel.json                            # Vercel serverless deployment configuration
+└── README.md                              # Project overview, architecture & setup documentation
 ```
 
 ---
