@@ -3,10 +3,48 @@ import { SmoothScrollProvider } from "./components/SmoothScrollProvider";
 import { Sidebar } from "./components/Sidebar";
 import { LoginModal } from "./components/LoginModal";
 import { LoginScreen } from "./components/LoginScreen";
+import { LandingPage } from "./components/LandingPage";
 import { AIChatDrawer } from "./components/AIChatDrawer";
+import { HrTaskPanel } from "./components/HrTaskPanel";
+import { HrCgpuChat } from "./components/HrCgpuChat";
 import { RecruiterView, PRESETS } from "./components/RecruiterView";
 import { AdminView } from "./components/AdminView";
 import "./styles.css";
+
+const INITIAL_HR_TASKS = [
+  {
+    id: "TASK-1042",
+    title: "Full-Stack Cloud & FastAPI Engineers (2027 Batch)",
+    jd: "Hiring Full-Stack & Cloud Backend Engineers proficient in Python FastAPI, React TypeScript, PostgreSQL, Docker, and Kubernetes for scalable SaaS microservices.",
+    minCgpa: 7.0,
+    maxBacklogs: 0,
+    targetCount: 5,
+    assignedRecruiter: "talent@infospica.com",
+    deadline: "2026-12-30",
+    status: "In Progress",
+    createdAt: "12/20/2026",
+    createdBy: "hr.lead@infospica.com",
+  },
+];
+
+const INITIAL_HR_CHAT = [
+  {
+    id: "MSG-1",
+    senderRole: "cgpu",
+    senderName: "Prof. Placement Coordinator",
+    senderEmail: "cgpu.coord@mbcet.ac.in",
+    text: "Welcome to the MBCET CGPU coordination channel. Feel free to reach out for interview slot scheduling or student verification.",
+    timestamp: "09:30 AM",
+  },
+  {
+    id: "MSG-2",
+    senderRole: "hr",
+    senderName: "InfoSpica HR Lead",
+    senderEmail: "hr.lead@infospica.com",
+    text: "Thanks! We have assigned our recruiter to shortlist 5 Full-Stack candidates and will share the approved list shortly.",
+    timestamp: "09:42 AM",
+  },
+];
 
 export default function App() {
   const [session, setSession] = useState(() => {
@@ -18,10 +56,62 @@ export default function App() {
     }
   });
 
-  const [activeView, setActiveView] = useState("recruiter"); // recruiter, admin
+  const [activeView, setActiveView] = useState(() => {
+    if (session?.role === "cgpu" || session?.role === "admin") return "admin";
+    if (session?.role === "hr") return "hr-tasks";
+    return "recruiter";
+  });
+  const [showLanding, setShowLanding] = useState(() => !session);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
+  const [isHrChatOpen, setIsHrChatOpen] = useState(false);
   const [prefilledStudent, setPrefilledStudent] = useState(null);
+
+  // HR Tasks, Recruiter Submissions, & HR-CGPU Chat State
+  const [hrTasks, setHrTasks] = useState(() => {
+    try {
+      const saved = localStorage.getItem("podex_hr_tasks");
+      return saved ? JSON.parse(saved) : INITIAL_HR_TASKS;
+    } catch {
+      return INITIAL_HR_TASKS;
+    }
+  });
+
+  const [recruiterSubmissions, setRecruiterSubmissions] = useState(() => {
+    try {
+      const saved = localStorage.getItem("podex_recruiter_submissions");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [hrChatMessages, setHrChatMessages] = useState(() => {
+    try {
+      const saved = localStorage.getItem("podex_hr_chat");
+      return saved ? JSON.parse(saved) : INITIAL_HR_CHAT;
+    } catch {
+      return INITIAL_HR_CHAT;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("podex_hr_tasks", JSON.stringify(hrTasks));
+    } catch {}
+  }, [hrTasks]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("podex_recruiter_submissions", JSON.stringify(recruiterSubmissions));
+    } catch {}
+  }, [recruiterSubmissions]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("podex_hr_chat", JSON.stringify(hrChatMessages));
+    } catch {}
+  }, [hrChatMessages]);
 
   // Theme State (light | dark)
   const [theme, setTheme] = useState(() => {
@@ -63,22 +153,109 @@ export default function App() {
   // Persist session changes
   const handleLoginSuccess = (newSession) => {
     setSession(newSession);
+    setShowLanding(false);
     try {
       localStorage.setItem("podex_session", JSON.stringify(newSession));
     } catch {}
 
     if (newSession.role === "cgpu" || newSession.role === "admin") {
       setActiveView("admin");
+    } else if (newSession.role === "hr") {
+      setActiveView("hr-tasks");
     } else {
       setActiveView("recruiter");
     }
   };
 
+  const handleQuickLogin = (role) => {
+    const presets = {
+      hr: {
+        role: "hr",
+        email: "hr.lead@infospica.com",
+        name: "InfoSpica HR Lead & Manager",
+        org: "InfoSpica Solutions / Corporate Partner",
+        scope: "Task Assignment, Recruiter Review & CGPU Chat",
+        avatar: "HR",
+      },
+      recruiter: {
+        role: "recruiter",
+        email: "talent@infospica.com",
+        name: "InfoSpica Talent Recruiter",
+        org: "InfoSpica Solutions / Corporate Partner",
+        scope: "Candidate Search & Shortlist Submission to HR",
+        avatar: "TR",
+      },
+      cgpu: {
+        role: "cgpu",
+        email: "cgpu.coord@mbcet.ac.in",
+        name: "Prof. Placement Coordinator",
+        org: "MBCET CGPU Placement Cell",
+        scope: "Cohort Management, Student CRUD & HR Chat",
+        avatar: "PC",
+      },
+      admin: {
+        role: "admin",
+        email: "dean.placements@mbcet.ac.in",
+        name: "Dean of Corporate Relations",
+        org: "MBCET Executive Administration",
+        scope: "Full Institutional Governance & Audit",
+        avatar: "AD",
+      },
+    };
+    const chosen = presets[role] || presets.recruiter;
+    handleLoginSuccess({
+      ...chosen,
+      loginTime: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    });
+  };
+
   const handleSignOut = () => {
     setSession(null);
+    setShowLanding(true);
     try {
       localStorage.removeItem("podex_session");
     } catch {}
+  };
+
+  // HR Task & Submission Handlers
+  const handleCreateHrTask = (newTask) => {
+    setHrTasks((prev) => [newTask, ...prev]);
+  };
+
+  const handleSubmitShortlistToHr = (submissionData) => {
+    const newSubmission = {
+      id: `SUB-${Math.floor(1000 + Math.random() * 9000)}`,
+      taskTitle: submissionData.taskTitle,
+      candidates: submissionData.candidates,
+      note: submissionData.note,
+      recruiterName: session?.name || "InfoSpica Talent Recruiter",
+      recruiterEmail: session?.email || "talent@infospica.com",
+      submittedAt: new Date().toLocaleString([], {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      status: "Pending HR Review",
+    };
+    setRecruiterSubmissions((prev) => [newSubmission, ...prev]);
+  };
+
+  const handleApproveSubmission = (subId) => {
+    setRecruiterSubmissions((prev) =>
+      prev.map((s) => (s.id === subId ? { ...s, status: "Approved by HR" } : s))
+    );
+  };
+
+  const handleSendHrChatMessage = (msg) => {
+    setHrChatMessages((prev) => [...prev, msg]);
+  };
+
+  const handleApplyTaskToSearch = (task) => {
+    setJd(task.jd || "");
+    if (typeof task.minCgpa === "number") setMinCgpa(task.minCgpa);
+    if (typeof task.maxBacklogs === "number") setMaxBacklogs(task.maxBacklogs);
+    setActiveView("recruiter");
   };
 
   // Listen for PWA install prompt
@@ -215,6 +392,15 @@ export default function App() {
 
   const shortlistCount = Object.values(shortlist).filter(Boolean).length;
 
+  if (showLanding) {
+    return (
+      <LandingPage
+        onOpenLogin={() => setShowLanding(false)}
+        onQuickLogin={handleQuickLogin}
+      />
+    );
+  }
+
   if (!session) {
     return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
   }
@@ -248,10 +434,22 @@ export default function App() {
           onSignOut={handleSignOut}
           theme={theme}
           onToggleTheme={toggleTheme}
+          onNavigateHome={() => setShowLanding(true)}
+          onOpenChat={() => setIsHrChatOpen(true)}
         />
 
         <main className="main-panel">
-          {activeView === "recruiter" ? (
+          {activeView === "hr-tasks" ? (
+            <HrTaskPanel
+              session={session}
+              tasks={hrTasks}
+              onCreateTask={handleCreateHrTask}
+              submissions={recruiterSubmissions}
+              onApproveSubmission={handleApproveSubmission}
+              onOpenChat={() => setIsHrChatOpen(true)}
+              onApplyTaskToSearch={handleApplyTaskToSearch}
+            />
+          ) : activeView === "recruiter" ? (
             <RecruiterView
               jd={jd}
               setJd={setJd}
@@ -266,6 +464,9 @@ export default function App() {
               resetFilters={resetFilters}
               onOpenAIChat={() => setIsAIChatOpen(true)}
               userRole={session.role}
+              activeTasks={hrTasks}
+              onSubmitShortlistToHr={handleSubmitShortlistToHr}
+              onApplyTask={handleApplyTaskToSearch}
               onEditStudent={(student) => {
                 setPrefilledStudent(student);
                 setActiveView("admin");
@@ -288,7 +489,16 @@ export default function App() {
           maxBacklogs={maxBacklogs}
           onApplyFilter={(queryText) => {
             setJd(queryText);
+            setActiveView("recruiter");
           }}
+        />
+
+        <HrCgpuChat
+          isOpen={isHrChatOpen}
+          onClose={() => setIsHrChatOpen(false)}
+          session={session}
+          messages={hrChatMessages}
+          onSendMessage={handleSendHrChatMessage}
         />
 
         <LoginModal
