@@ -2847,8 +2847,13 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
   color: var(--ink-primary);
 }
 
+[data-theme="dark"] .score-breakdown {
+  background: #18181b;
+  border-color: var(--border-strong);
+}
+
 [data-theme="dark"] .progress-track {
-  background: var(--surface-subtle);
+  background: #27272a;
 }
 
 [data-theme="dark"] .ai-reasoning-box {
