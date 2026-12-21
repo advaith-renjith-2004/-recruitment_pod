@@ -3,12 +3,9 @@ import {
   MessageSquare,
   Send,
   X,
-  Building2,
   Briefcase,
   Users,
-  Clock,
-  Sparkles,
-  Bot,
+  CheckCheck,
 } from "lucide-react";
 
 export function HrCgpuChat({ isOpen, onClose, session, messages, onSendMessage }) {
@@ -98,12 +95,14 @@ export function HrCgpuChat({ isOpen, onClose, session, messages, onSendMessage }
                       <Briefcase className="icon-xs" />
                     )}
                   </div>
-                  <div className={`chat-bubble-content ${isMine ? "my-message" : "other-message"}`}>
-                    <div className="msg-header-line">
-                      <span className="msg-sender-name">{msg.senderName}</span>
-                      <span className="msg-timestamp">{msg.timestamp}</span>
+                  <div className={`chat-bubble-content hr-wa-bubble ${isMine ? "my-message" : "other-message"}`}>
+                    <div className="hr-wa-sender">{msg.senderName}</div>
+                    <div className="hr-wa-divider" />
+                    <div className="hr-wa-body">{msg.text}</div>
+                    <div className="hr-wa-footer">
+                      <span className="hr-wa-time">{msg.timestamp}</span>
+                      {isMine && <CheckCheck className="hr-wa-ticks" />}
                     </div>
-                    <div className="chat-text">{msg.text}</div>
                   </div>
                 </div>
               );
