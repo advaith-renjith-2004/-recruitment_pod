@@ -1,23 +1,30 @@
 import { useState } from "react";
-import { Building2, Briefcase, GraduationCap, X, Check, Lock } from "lucide-react";
+import { Users, Building2, Briefcase, GraduationCap, X, Check, Lock } from "lucide-react";
 
 export function LoginModal({ isOpen, onClose, activeRole, onSelectRole }) {
-  const [selectedRole, setSelectedRole] = useState(activeRole === "guest" ? "recruiter" : activeRole);
+  const [selectedRole, setSelectedRole] = useState(activeRole === "guest" ? "hr" : activeRole);
 
   if (!isOpen) return null;
 
   const roles = [
     {
+      id: "hr",
+      title: "HR Lead / Manager",
+      desc: "Assign recruitment tasks to recruiters, review candidate shortlists & chat with Placement Cell.",
+      icon: Users,
+      badge: "HR Manager",
+    },
+    {
       id: "recruiter",
       title: "Company Recruiter",
-      desc: "Access candidate discovery, AI prompt search, eligibility filters & shortlist export.",
+      desc: "Access candidate discovery, AI search, eligibility filters & submit shortlists to HR.",
       icon: Building2,
-      badge: "Industry Partner",
+      badge: "Talent Partner",
     },
     {
       id: "cgpu",
       title: "Placement Cell (CGPU)",
-      desc: "Manage student pod records, verify academic credentials, view audit metrics & export lists.",
+      desc: "Manage student pod records, verify academic credentials, view audit metrics & chat with HR.",
       icon: Briefcase,
       badge: "Faculty / CGPU",
     },
@@ -37,18 +44,18 @@ export function LoginModal({ isOpen, onClose, activeRole, onSelectRole }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-card wide-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
             <h3 className="modal-title">Select Institutional Access Role</h3>
-            <p className="modal-sub">Podex MBCET Pod.ai Multi-Role Authentication</p>
+            <p className="modal-sub">Podex MBCET Pod.ai 4-Role Portal Authentication</p>
           </div>
           <button type="button" className="btn-close" onClick={onClose}>
             <X className="icon-sm" />
           </button>
         </div>
 
-        <div className="role-grid">
+        <div className="role-grid four-cols">
           {roles.map((r) => {
             const Icon = r.icon;
             const isSelected = selectedRole === r.id;

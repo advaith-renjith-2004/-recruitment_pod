@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { Building2, Briefcase, GraduationCap, ArrowRight, ShieldCheck, Lock } from "lucide-react";
+import { Users, Building2, Briefcase, GraduationCap, ArrowRight, Lock } from "lucide-react";
 
 export function LoginScreen({ onLoginSuccess }) {
-  const [activeTab, setActiveTab] = useState("recruiter"); // recruiter, cgpu, admin
+  const [activeTab, setActiveTab] = useState("hr"); // hr, recruiter, cgpu, admin
+
+  const [hrEmail, setHrEmail] = useState("hr.lead@infospica.com");
+  const [hrPass, setHrPass] = useState("hr2026");
 
   const [recruiterEmail, setRecruiterEmail] = useState("talent@infospica.com");
   const [recruiterPass, setRecruiterPass] = useState("recruiter2026");
@@ -20,15 +23,20 @@ export function LoginScreen({ onLoginSuccess }) {
       loginTime: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
 
-    if (role === "recruiter") {
-      session.name = "InfoSpica Talent Acquisition";
+    if (role === "hr") {
+      session.name = "InfoSpica HR Lead & Manager";
       session.org = "InfoSpica Solutions / Corporate Partner";
-      session.scope = "Candidate Discovery & Shortlist Export";
-      session.avatar = "IS";
+      session.scope = "Task Assignment, Recruiter Review & CGPU Chat";
+      session.avatar = "HR";
+    } else if (role === "recruiter") {
+      session.name = "InfoSpica Talent Recruiter";
+      session.org = "InfoSpica Solutions / Corporate Partner";
+      session.scope = "Candidate Search & Shortlist Submission to HR";
+      session.avatar = "TR";
     } else if (role === "cgpu") {
       session.name = "Prof. Placement Coordinator";
       session.org = "MBCET CGPU Placement Cell";
-      session.scope = "Cohort Management & Record Entry";
+      session.scope = "Cohort Management, Student CRUD & HR Chat";
       session.avatar = "PC";
     } else if (role === "admin") {
       session.name = "Dean of Corporate Relations";
@@ -52,14 +60,23 @@ export function LoginScreen({ onLoginSuccess }) {
           </div>
         </div>
 
-        <div className="login-role-tabs" role="tablist">
+        {/* 4-Role Navigation Tabs */}
+        <div className="login-role-tabs four-tabs" role="tablist">
+          <button
+            type="button"
+            className={`login-role-tab ${activeTab === "hr" ? "active" : ""}`}
+            onClick={() => setActiveTab("hr")}
+          >
+            <Users className="icon-sm" />
+            <span>HR Lead Log In</span>
+          </button>
           <button
             type="button"
             className={`login-role-tab ${activeTab === "recruiter" ? "active" : ""}`}
             onClick={() => setActiveTab("recruiter")}
           >
             <Building2 className="icon-sm" />
-            <span>Company Recruiter Log In</span>
+            <span>Recruiter Log In</span>
           </button>
           <button
             type="button"
@@ -67,7 +84,7 @@ export function LoginScreen({ onLoginSuccess }) {
             onClick={() => setActiveTab("cgpu")}
           >
             <Briefcase className="icon-sm" />
-            <span>Placement Cell Faculty Log In</span>
+            <span>Placement Cell Log In</span>
           </button>
           <button
             type="button"
@@ -75,9 +92,65 @@ export function LoginScreen({ onLoginSuccess }) {
             onClick={() => setActiveTab("admin")}
           >
             <GraduationCap className="icon-sm" />
-            <span>Corporate Placement Dean Log In</span>
+            <span>Dean Log In</span>
           </button>
         </div>
+
+        {/* HR Lead Panel */}
+        {activeTab === "hr" && (
+          <form
+            className="login-form-panel"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleLogin("hr", hrEmail);
+            }}
+          >
+            <div className="login-role-notice hr">
+              <Users className="icon-sm" />
+              <div>
+                <strong>HR Lead Scope:</strong> Assign hiring tasks to recruiters, review candidate shortlists submitted by recruiters, approve top talent, and chat directly with Placement Cell coordinators.
+              </div>
+            </div>
+
+            <div className="login-field">
+              <label>Corporate Email / HR Lead ID</label>
+              <input
+                type="text"
+                className="login-input"
+                value={hrEmail}
+                onChange={(e) => setHrEmail(e.target.value)}
+                placeholder="hr.lead@company.com"
+                required
+              />
+            </div>
+
+            <div className="login-field">
+              <label>Access Password</label>
+              <input
+                type="password"
+                className="login-input"
+                value={hrPass}
+                onChange={(e) => setHrPass(e.target.value)}
+                placeholder="Enter password"
+                required
+              />
+            </div>
+
+            <div className="login-button-row">
+              <button type="submit" className="btn-login-submit">
+                <span>Sign In as HR Manager</span>
+                <ArrowRight className="icon-xs" />
+              </button>
+              <button
+                type="button"
+                className="btn-login-demo"
+                onClick={() => handleLogin("hr", "hr.lead@infospica.com")}
+              >
+                Instant Demo Login (HR)
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* Recruiter Panel */}
         {activeTab === "recruiter" && (
@@ -91,7 +164,7 @@ export function LoginScreen({ onLoginSuccess }) {
             <div className="login-role-notice">
               <Building2 className="icon-sm" />
               <div>
-                <strong>Recruiter Access Scope:</strong> Search anonymized unplaced student pods by skill depth, filter by CGPA/branch/backlogs, and export candidate shortlists.
+                <strong>Recruiter Scope:</strong> View assigned tasks from HR, search anonymized student pods by skill depth, filter eligibility, and submit candidate shortlists to HR.
               </div>
             </div>
 
@@ -147,7 +220,7 @@ export function LoginScreen({ onLoginSuccess }) {
             <div className="login-role-notice cgpu">
               <Briefcase className="icon-sm" />
               <div>
-                <strong>Placement Cell Faculty Scope:</strong> Manage student pod records, update placement statuses, verify credentials, and audit branch readiness.
+                <strong>Placement Cell Scope:</strong> Manage student pod records, update placement statuses, verify credentials, and chat directly with Corporate HR Managers.
               </div>
             </div>
 
@@ -203,7 +276,7 @@ export function LoginScreen({ onLoginSuccess }) {
             <div className="login-role-notice admin">
               <GraduationCap className="icon-sm" />
               <div>
-                <strong>Corporate Placement Dean Scope:</strong> Executive oversight of batch placement analytics, Firestore sync governance, and PII-stripped compliance audits.
+                <strong>Placement Dean Scope:</strong> Executive oversight of batch placement analytics, Firestore sync governance, and PII-stripped compliance audits.
               </div>
             </div>
 
