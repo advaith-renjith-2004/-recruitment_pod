@@ -18,6 +18,10 @@ import {
   X,
   Sun,
   Moon,
+  Home,
+  Users,
+  ClipboardList,
+  MessageSquare,
 } from "lucide-react";
 
 const SIDEBAR_PRESETS = [
@@ -56,6 +60,8 @@ export function Sidebar({
   onSignOut,
   theme,
   onToggleTheme,
+  onNavigateHome,
+  onOpenChat,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [presetsExpanded, setPresetsExpanded] = useState(true);
@@ -70,15 +76,19 @@ export function Sidebar({
   );
 
   const role = session?.role || "recruiter";
+  const isHr = role === "hr";
+  const isRecruiter = role === "recruiter";
   const isPlacementOrAdmin = role === "cgpu" || role === "admin";
 
   const getCompactRoleBadge = (r) => {
+    if (r === "hr") return "HR Lead";
     if (r === "cgpu" || r === "placement") return "CGPU";
     if (r === "admin") return "Admin";
     return "Recruiter";
   };
 
   const getRoleFullLabel = (r) => {
+    if (r === "hr") return "HR & Hiring Lead";
     if (r === "cgpu" || r === "placement") return "Placement Cell (CGPU)";
     if (r === "admin") return "College Admin";
     return "Company Recruiter";
@@ -87,7 +97,9 @@ export function Sidebar({
   const displayName =
     session?.name ||
     session?.email ||
-    (role === "cgpu"
+    (role === "hr"
+      ? "InfoSpica HR Lead"
+      : role === "cgpu"
       ? "CGPU Coordinator"
       : role === "admin"
       ? "MBCET Admin"
@@ -146,10 +158,24 @@ export function Sidebar({
         {/* Top — Brand & Workspace */}
         <div className="sidebar-brand">
           <div className="sidebar-brand-row">
-            <img src="/favicon.png" alt="Podex PX" className="brand-emblem" />
+            <button
+              type="button"
+              className="brand-home-link"
+              onClick={onNavigateHome}
+              title="Return to Podex Landing Home Page"
+            >
+              <img src="/favicon.png" alt="Podex PX" className="brand-emblem" />
+            </button>
             <div className="sidebar-brand-text">
               <div className="brand-title-row">
-                <h1 className="brand-title">Podex</h1>
+                <button
+                  type="button"
+                  className="brand-title-btn"
+                  onClick={onNavigateHome}
+                  title="Return to Home Page"
+                >
+                  <h1 className="brand-title">Podex</h1>
+                </button>
                 <span className="mbcet-badge">MBCET</span>
               </div>
               <span className={`role-mode-badge role-${role}`}>
@@ -163,7 +189,21 @@ export function Sidebar({
         <div className="sidebar-scroll-area" data-lenis-prevent>
           {/* Primary Navigation (Role-Based) */}
           <nav className="sidebar-nav-section" aria-label="Portal Navigation">
-            <div className="sidebar-section-label">Discovery</div>
+            {/* Quick Home navigation */}
+            <button
+              type="button"
+              className="sidebar-nav-item home-nav-item"
+              onClick={() => {
+                onNavigateHome();
+                closeMobile();
+              }}
+              title="View Podex Portal Home Page"
+            >
+              <Home className="icon-sm" />
+              <span>Portal Home</span>
+            </button>
+
+            <div className="sidebar-section-label">Candidate Discovery</div>
 
             <button
               type="button"
@@ -233,7 +273,57 @@ export function Sidebar({
               )}
             </div>
 
-            {/* Placement Cell & Admin Navigation (Hidden for Recruiters) */}
+            {/* HR Campaign Management Section (Visible for HR Manager) */}
+            {isHr && (
+              <div className="sidebar-admin-group">
+                <div className="sidebar-section-label">Recruiter Campaign</div>
+
+                <button
+                  type="button"
+                  className={`sidebar-nav-item ${activeView === "hr-tasks" ? "active" : ""}`}
+                  onClick={() => {
+                    onSelectView("hr-tasks");
+                    closeMobile();
+                  }}
+                >
+                  <ClipboardList className="icon-sm" />
+                  <span>HR Tasks &amp; Submissions</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="sidebar-nav-item"
+                  onClick={() => {
+                    onOpenChat();
+                    closeMobile();
+                  }}
+                >
+                  <MessageSquare className="icon-sm text-accent" />
+                  <span>Chat with Placement Cell</span>
+                </button>
+              </div>
+            )}
+
+            {/* Recruiter Section (Visible for Recruiter) */}
+            {isRecruiter && (
+              <div className="sidebar-admin-group">
+                <div className="sidebar-section-label">Campaign Tasks</div>
+
+                <button
+                  type="button"
+                  className="sidebar-nav-item"
+                  onClick={() => {
+                    onSelectView("recruiter");
+                    closeMobile();
+                  }}
+                >
+                  <ClipboardList className="icon-sm" />
+                  <span>Assigned HR Tasks</span>
+                </button>
+              </div>
+            )}
+
+            {/* Placement Cell & Admin Navigation (Hidden for Recruiters & HR) */}
             {isPlacementOrAdmin && (
               <div className="sidebar-admin-group">
                 <div className="sidebar-section-label">Placement Cell</div>
@@ -272,6 +362,18 @@ export function Sidebar({
                 >
                   <Table2 className="icon-sm" />
                   <span>Student Roster</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="sidebar-nav-item"
+                  onClick={() => {
+                    onOpenChat();
+                    closeMobile();
+                  }}
+                >
+                  <MessageSquare className="icon-sm text-accent" />
+                  <span>Chat with HR Managers</span>
                 </button>
               </div>
             )}
