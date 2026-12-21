@@ -1,18 +1,16 @@
 import React, { useState } from "react";
+import { ScrollLiftCard } from "./ScrollMotionPrimitives";
 import {
   ClipboardList,
   Plus,
-  Send,
   CheckCircle2,
-  Clock,
-  UserCheck,
-  Building2,
   FileSpreadsheet,
   MessageSquare,
   Sparkles,
   ArrowRight,
   ChevronDown,
   ChevronUp,
+  X,
 } from "lucide-react";
 
 export function HrTaskPanel({
@@ -68,79 +66,121 @@ export function HrTaskPanel({
     });
   };
 
-  return (
-    <div className="hr-task-panel">
-      {/* Top Action Header */}
-      <div className="hr-panel-header">
-        <div>
-          <h2 className="hr-panel-title">
-            <ClipboardList className="icon-sm text-accent" />
-            <span>HR Recruitment Campaign &amp; Recruiter Task Oversight</span>
-          </h2>
-          <p className="hr-panel-sub">
-            Assign candidate search specifications to recruiters, review candidate shortlists submitted by recruiters, and message Placement Cell coordinators.
-          </p>
-        </div>
+  const pendingCount = submissions.filter((s) => s.status === "Pending HR Review").length;
+  const approvedCount = submissions.filter((s) => s.status === "Approved by HR").length;
+  const totalTarget = tasks.reduce((sum, t) => sum + (Number(t.targetCount) || 0), 0);
 
-        <div className="hr-header-actions">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={onOpenChat}
-            title="Chat directly with MBCET Placement Cell coordinators"
-          >
-            <MessageSquare className="icon-xs" />
-            <span>Chat with Placement Cell</span>
-          </button>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => setShowCreateModal(true)}
-          >
-            <Plus className="icon-xs" />
-            <span>Assign New Task to Recruiter</span>
-          </button>
-        </div>
+  return (
+    <div className="admin-view hr-task-panel">
+      {/* Top KPI Strip matching AdminView & RecruiterView */}
+      <div className="admin-kpi-strip">
+        <ScrollLiftCard className="admin-kpi-card" travel={16}>
+          <div className="kpi-val">{tasks.length}</div>
+          <div className="kpi-label">Active Hiring Tasks</div>
+          <div className="kpi-sub">Assigned to Recruiters</div>
+        </ScrollLiftCard>
+        <ScrollLiftCard className="admin-kpi-card" travel={16}>
+          <div className="kpi-val">{pendingCount}</div>
+          <div className="kpi-label">Pending HR Review</div>
+          <div className="kpi-sub">Recruiter Shortlists</div>
+        </ScrollLiftCard>
+        <ScrollLiftCard className="admin-kpi-card" travel={16}>
+          <div className="kpi-val">{approvedCount}</div>
+          <div className="kpi-label">Approved Shortlists</div>
+          <div className="kpi-sub">Ready for CGPU Slots</div>
+        </ScrollLiftCard>
+        <ScrollLiftCard className="admin-kpi-card" travel={16}>
+          <div className="kpi-val">{totalTarget}</div>
+          <div className="kpi-label">Target Headcount</div>
+          <div className="kpi-sub">Campaign Goal</div>
+        </ScrollLiftCard>
       </div>
 
+      {/* Top Hero / Campaign Oversight Header matching RecruiterView hero-card */}
+      <ScrollLiftCard className="hero-card hr-hero-card" travel={18}>
+        <div className="hr-hero-top">
+          <div>
+            <div className="hero-eyebrow">
+              <Sparkles className="icon-xs" />
+              <span>HR Management Console &bull; Recruiter Oversight</span>
+            </div>
+            <h2 className="hero-title" style={{ marginBottom: "0.35rem" }}>
+              HR Recruitment Campaign &amp; Recruiter Task Oversight
+            </h2>
+            <p className="card-box-desc" style={{ marginBottom: 0 }}>
+              Assign candidate search specifications to recruiters, review shortlisted candidate pools, and message Placement Cell coordinators.
+            </p>
+          </div>
+
+          <div className="hr-header-actions">
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={onOpenChat}
+              title="Chat directly with MBCET Placement Cell coordinators"
+            >
+              <MessageSquare className="icon-xs" />
+              <span>Chat with Placement Cell</span>
+            </button>
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setShowCreateModal(true)}
+            >
+              <Plus className="icon-xs" />
+              <span>Assign New Task</span>
+            </button>
+          </div>
+        </div>
+      </ScrollLiftCard>
+
       {/* Recruiter Submissions Pending Review Section */}
-      <div className="hr-section">
-        <div className="hr-section-title">
+      <section className="card-box">
+        <div className="card-box-header">
           <FileSpreadsheet className="icon-sm" />
           <h3>Recruiter Submissions Pending HR Approval ({submissions.length})</h3>
         </div>
+        <p className="card-box-desc">
+          Inspect candidate pods shortlisted by your recruiters and approve finalized pools for Placement Cell interview scheduling.
+        </p>
 
         {submissions.length === 0 ? (
-          <div className="empty-box">
-            <p>No shortlists submitted by recruiters yet.</p>
-            <p className="sub-text">Assigned recruiters will search and submit candidate pools here for your approval.</p>
+          <div className="empty-state-card">
+            <p className="empty-state-title">No shortlists submitted by recruiters yet.</p>
+            <p className="empty-state-sub">
+              Assigned recruiters will search, filter, and submit candidate pools here for your approval.
+            </p>
           </div>
         ) : (
           <div className="submissions-list">
             {submissions.map((sub) => {
               const isExpanded = expandedSubmission === sub.id;
+              const isApproved = sub.status === "Approved by HR";
               return (
-                <div key={sub.id} className={`submission-card ${sub.status.toLowerCase()}`}>
-                  <div className="submission-card-header">
-                    <div>
-                      <div className="sub-tag-row">
-                        <span className={`sub-status-tag ${sub.status.toLowerCase().replace(/\s+/g, "-")}`}>
+                <div key={sub.id} className="submission-card">
+                  <div className="submission-card-top">
+                    <div className="submission-meta">
+                      <div className="submission-badge-row">
+                        <span className={`status-pill ${isApproved ? "approved" : "pending"}`}>
                           {sub.status}
                         </span>
-                        <span className="mono sub-id">{sub.id}</span>
-                        <span className="sub-recruiter">From: <strong>{sub.recruiterName || sub.recruiterEmail}</strong></span>
+                        <span className="task-id-badge">{sub.id}</span>
+                        <span className="submission-time">
+                          From: <strong>{sub.recruiterName || sub.recruiterEmail}</strong>
+                          {sub.submittedAt ? ` • ${sub.submittedAt}` : ""}
+                        </span>
                       </div>
-                      <h4 className="sub-task-title">Task: {sub.taskTitle || "Target Candidate Search"}</h4>
+                      <h4>Task: {sub.taskTitle || "Target Candidate Search"}</h4>
                     </div>
 
-                    <div className="sub-header-right">
-                      <span className="candidate-count-pill mono">
-                        {sub.candidates?.length || 0} Candidates Shortlisted
+                    <div className="submission-actions">
+                      <span className="spec-chip mono">
+                        {sub.candidates?.length || 0} Candidates
                       </span>
-                      {sub.status === "Pending HR Review" && (
+                      {!isApproved && (
                         <button
                           type="button"
-                          className="btn-primary btn-sm"
+                          className="btn-approve"
                           onClick={() => onApproveSubmission(sub.id)}
                         >
                           <CheckCircle2 className="icon-xs" />
@@ -150,14 +190,14 @@ export function HrTaskPanel({
                     </div>
                   </div>
 
-                  <p className="sub-notes">
-                    <strong>Recruiter Note:</strong> "{sub.note || "Selected top matching candidates for your review."}"
-                  </p>
+                  <div className="submission-note-box">
+                    <strong>Recruiter Note:</strong> &ldquo;{sub.note || "Selected top matching candidates for your review."}&rdquo;
+                  </div>
 
                   <div className="sub-card-footer">
                     <button
                       type="button"
-                      className="btn-link"
+                      className="btn-drawer-toggle"
                       onClick={() => setExpandedSubmission(isExpanded ? null : sub.id)}
                     >
                       {isExpanded ? (
@@ -199,23 +239,26 @@ export function HrTaskPanel({
             })}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* Active Tasks Table Section */}
-      <div className="hr-section">
-        <div className="hr-section-title">
+      {/* Active Tasks Section */}
+      <section className="card-box">
+        <div className="card-box-header">
           <ClipboardList className="icon-sm" />
           <h3>Active Recruitment Tasks Assigned to Recruiters ({tasks.length})</h3>
         </div>
+        <p className="card-box-desc">
+          Role specifications and eligibility cutoffs currently assigned to your recruiting team.
+        </p>
 
         {tasks.length === 0 ? (
-          <div className="empty-box">
-            <p>No recruitment tasks assigned yet.</p>
+          <div className="empty-state-card">
+            <p className="empty-state-title">No recruitment tasks assigned yet.</p>
             <button
               type="button"
               className="btn-secondary btn-sm"
               onClick={() => setShowCreateModal(true)}
-              style={{ marginTop: "0.5rem" }}
+              style={{ marginTop: "0.75rem" }}
             >
               Assign First Task
             </button>
@@ -223,15 +266,13 @@ export function HrTaskPanel({
         ) : (
           <div className="tasks-grid">
             {tasks.map((t) => (
-              <div key={t.id} className="task-card">
+              <div key={t.id} className="hr-task-card">
                 <div className="task-card-header">
-                  <span className="task-id mono">{t.id}</span>
-                  <span className={`task-status-pill ${t.status.toLowerCase().replace(/\s+/g, "-")}`}>
-                    {t.status}
-                  </span>
+                  <span className="task-id-badge">{t.id}</span>
+                  <span className="task-status-pill">{t.status}</span>
                 </div>
-                <h4 className="task-title">{t.title}</h4>
-                <p className="task-jd">{t.jd}</p>
+                <h4>{t.title}</h4>
+                <p className="task-jd-preview">{t.jd}</p>
 
                 <div className="task-specs-row">
                   <span className="spec-chip">Min CGPA: <strong>{Number(t.minCgpa).toFixed(2)}</strong></span>
@@ -240,42 +281,45 @@ export function HrTaskPanel({
                 </div>
 
                 <div className="task-card-footer">
-                  <div className="task-assignee">
-                    <span>Assigned to: <strong>{t.assignedRecruiter}</strong></span>
-                  </div>
+                  <span className="task-assignee">
+                    Assigned: <strong>{t.assignedRecruiter}</strong>
+                  </span>
                   <button
                     type="button"
                     className="btn-secondary btn-xs"
                     onClick={() => onApplyTaskToSearch(t)}
                     title="Load these task specifications into Candidate Search"
                   >
-                    <ArrowRight className="icon-xs" />
                     <span>Search Fit Candidates</span>
+                    <ArrowRight className="icon-xs" />
                   </button>
                 </div>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Create New Task Modal */}
       {showCreateModal && (
         <div className="modal-backdrop" onClick={() => setShowCreateModal(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>Assign Recruitment Task to Recruiter</h3>
+              <div>
+                <h3 className="modal-title">Assign Recruitment Task to Recruiter</h3>
+                <p className="modal-sub">Define role specs and eligibility cutoffs for your recruiting team</p>
+              </div>
               <button
                 type="button"
                 className="btn-close"
                 onClick={() => setShowCreateModal(false)}
               >
-                &times;
+                <X className="icon-sm" />
               </button>
             </div>
 
             <form onSubmit={handleSubmitNewTask} className="task-form">
-              <div className="form-field">
+              <div className="form-group">
                 <label>Task Title / Role Target</label>
                 <input
                   type="text"
@@ -287,7 +331,7 @@ export function HrTaskPanel({
                 />
               </div>
 
-              <div className="form-field">
+              <div className="form-group">
                 <label>Job Description / Stack Specifications</label>
                 <textarea
                   className="jd-textarea"
@@ -299,8 +343,8 @@ export function HrTaskPanel({
                 />
               </div>
 
-              <div className="form-grid">
-                <div className="form-field">
+              <div className="form-grid-2">
+                <div className="form-group">
                   <label>Min CGPA Cutoff</label>
                   <input
                     type="number"
@@ -314,10 +358,10 @@ export function HrTaskPanel({
                   />
                 </div>
 
-                <div className="form-field">
+                <div className="form-group">
                   <label>Max Live Backlogs</label>
                   <select
-                    className="form-select"
+                    className="form-input"
                     value={taskForm.maxBacklogs}
                     onChange={(e) => setTaskForm({ ...taskForm, maxBacklogs: e.target.value })}
                   >
@@ -328,7 +372,7 @@ export function HrTaskPanel({
                   </select>
                 </div>
 
-                <div className="form-field">
+                <div className="form-group">
                   <label>Target Candidate Count</label>
                   <input
                     type="number"
@@ -340,7 +384,7 @@ export function HrTaskPanel({
                   />
                 </div>
 
-                <div className="form-field">
+                <div className="form-group">
                   <label>Assigned Recruiter</label>
                   <input
                     type="email"
@@ -352,17 +396,20 @@ export function HrTaskPanel({
                 </div>
               </div>
 
-              <div className="modal-actions">
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setShowCreateModal(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn-primary">
-                  Assign Task to Recruiter
-                </button>
+              <div className="modal-footer" style={{ paddingTop: "0.75rem", marginTop: "0.5rem" }}>
+                <div />
+                <div className="modal-actions">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setShowCreateModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="btn-primary">
+                    Assign Task to Recruiter
+                  </button>
+                </div>
               </div>
             </form>
           </div>
