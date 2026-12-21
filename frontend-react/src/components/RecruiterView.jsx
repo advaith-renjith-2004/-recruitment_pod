@@ -18,6 +18,10 @@ import {
   FileSpreadsheet,
   Bot,
   Edit3,
+  Send,
+  ClipboardList,
+  ArrowRight,
+  X,
 } from "lucide-react";
 
 export const PRESETS = {
@@ -115,9 +119,15 @@ export function RecruiterView({
   onOpenAIChat,
   onEditStudent,
   userRole,
+  activeTasks = [],
+  onSubmitShortlistToHr,
+  onApplyTask,
 }) {
   const [expandedCard, setExpandedCard] = useState(null);
   const [candidatePage, setCandidatePage] = useState(0);
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [submissionNote, setSubmissionNote] = useState("");
+  const [submissionSuccess, setSubmissionSuccess] = useState(false);
   const candidatesScrollRef = useRef(null);
 
   const CANDIDATES_PER_PAGE = 15;
@@ -186,8 +196,55 @@ export function RecruiterView({
     document.body.removeChild(link);
   };
 
+  const handleConfirmSubmitToHr = (e) => {
+    e.preventDefault();
+    if (onSubmitShortlistToHr) {
+      onSubmitShortlistToHr({
+        candidates: shortlistedCandidates,
+        note: submissionNote.trim(),
+        taskTitle: activeTasks[0]?.title || "General Candidate Search",
+      });
+      setShowSubmitModal(false);
+      setSubmissionNote("");
+      setSubmissionSuccess(true);
+      setTimeout(() => setSubmissionSuccess(false), 5000);
+    }
+  };
+
   return (
     <div className="recruiter-view">
+      {/* Recruiter Assigned Task Banner */}
+      {userRole === "recruiter" && activeTasks.length > 0 && (
+        <div className="assigned-task-banner">
+          <div className="task-banner-left">
+            <ClipboardList className="icon-sm text-accent" />
+            <div>
+              <strong>HR Task Assigned:</strong> {activeTasks[0].title}
+              <span className="task-banner-sub">
+                Target: {activeTasks[0].targetCount} Candidates &bull; Min CGPA: {activeTasks[0].minCgpa} &bull; Max BL: {activeTasks[0].maxBacklogs}
+              </span>
+            </div>
+          </div>
+          {onApplyTask && (
+            <button
+              type="button"
+              className="btn-primary btn-xs"
+              onClick={() => onApplyTask(activeTasks[0])}
+            >
+              <span>Apply Task Specs</span>
+              <ArrowRight className="icon-xs" />
+            </button>
+          )}
+        </div>
+      )}
+
+      {submissionSuccess && (
+        <div className="feedback-alert success" style={{ marginBottom: "1rem" }}>
+          <CheckCircle2 className="icon-sm" />
+          <span>Successfully submitted shortlist package to HR Manager! HR will review and approve.</span>
+        </div>
+      )}
+
       <ScrollLiftCard className="hero-card" travel={20}>
         <div className="hero-eyebrow">
           <Sparkles className="icon-xs" />
@@ -264,10 +321,23 @@ export function RecruiterView({
                   Clear Selection
                 </button>
               )}
-              <button type="button" className="btn-export" onClick={exportCSV}>
-                <Download className="icon-xs" />
-                <span>Export {shortlistedCandidates.length > 0 ? "Shortlist" : "All"} CSV</span>
-              </button>
+              {userRole === "recruiter" ? (
+                <button
+                  type="button"
+                  className="btn-primary btn-sm"
+                  disabled={shortlistedCandidates.length === 0}
+                  onClick={() => setShowSubmitModal(true)}
+                  title="Submit shortlisted candidate package directly to HR Manager"
+                >
+                  <Send className="icon-xs" />
+                  <span>Submit Shortlist to HR ({shortlistedCandidates.length})</span>
+                </button>
+              ) : (
+                <button type="button" className="btn-export" onClick={exportCSV}>
+                  <Download className="icon-xs" />
+                  <span>Export {shortlistedCandidates.length > 0 ? "Shortlist" : "All"} CSV</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -497,6 +567,68 @@ export function RecruiterView({
           )}
         </section>
       </div>
+
+      {/* Submit Shortlist to HR Modal */}
+      {showSubmitModal && (
+        <div className="modal-backdrop" onClick={() => setShowSubmitModal(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <h3 className="modal-title">Submit Shortlist Package to HR Manager</h3>
+                <p className="modal-sub">
+                  Sending {shortlistedCandidates.length} pre-screened candidate pods to HR review inbox
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-close"
+                onClick={() => setShowSubmitModal(false)}
+              >
+                <X className="icon-sm" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmSubmitToHr} className="task-form">
+              <div className="form-field">
+                <label>Recruiter Review Notes for HR</label>
+                <textarea
+                  className="jd-textarea"
+                  value={submissionNote}
+                  onChange={(e) => setSubmissionNote(e.target.value)}
+                  placeholder="e.g. Filtered candidate pods with top match scores. Strong hands-on capstone project depth and zero live backlogs."
+                  rows={3}
+                  required
+                />
+              </div>
+
+              <div className="sub-cand-summary-box">
+                <span className="summary-title">Candidates Included in Package:</span>
+                <div className="summary-chips-wrap">
+                  {shortlistedCandidates.map((c) => (
+                    <span key={c.student_id} className="summary-chip mono">
+                      {c.student_id} ({c.match_score}%)
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="modal-actions">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setShowSubmitModal(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn-primary">
+                  <Send className="icon-xs" />
+                  <span>Confirm &amp; Send to HR Manager</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
