@@ -14,7 +14,7 @@ import {
   MessageSquare,
   Lock,
 } from "lucide-react";
-import { PodexHeroBackdrop } from "./PodexHeroBackdrop";
+import { PodexHeroMeshBackdrop } from "./PodexHeroMeshBackdrop";
 
 export function LandingPage({ onOpenLogin, onQuickLogin }) {
   return (
@@ -60,7 +60,7 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
 
       {/* Hero Section */}
       <div className="landing-hero-stage">
-        <PodexHeroBackdrop />
+        <PodexHeroMeshBackdrop />
         <section className="landing-hero">
         <div className="landing-hero-badge">
           <Sparkles className="icon-xs" />
