@@ -67,10 +67,10 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
           <span>Reverse-Recruitment &bull; Bias-Free 60/40 Matcher &bull; MBCET 2027 Cohort</span>
         </div>
         <h1 className="landing-hero-headline">
-          Discover Pre-Screened Engineering Talent by True Technical Depth
+          Engineers Matched by Proof, Not Resumes
         </h1>
         <p className="landing-hero-body">
-          Podex eliminates resume clutter and biased filtering. Describe your exact engineering stack or role requirements, set hard academic cutoffs, and instantly receive pre-screened candidate shortlists powered by hybrid semantic vector search and ML merit scoring.
+          Podex pairs semantic stack matching with ML merit scoring so recruiters and placement teams review verified builders&mdash;no keyword luck.
         </p>
 
         <div className="landing-hero-ctas">
