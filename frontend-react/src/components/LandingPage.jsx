@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Lock,
 } from "lucide-react";
+import { PodexHeroBackdrop } from "./PodexHeroBackdrop";
 
 export function LandingPage({ onOpenLogin, onQuickLogin }) {
   return (
@@ -58,7 +59,9 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
       </header>
 
       {/* Hero Section */}
-      <section className="landing-hero">
+      <div className="landing-hero-stage">
+        <PodexHeroBackdrop />
+        <section className="landing-hero">
         <div className="landing-hero-badge">
           <Sparkles className="icon-xs" />
           <span>Reverse-Recruitment &bull; Bias-Free 60/40 Matcher &bull; MBCET 2027 Cohort</span>
@@ -103,7 +106,8 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
             <span className="stat-text">HR, Recruiter, CGPU, Admin</span>
           </div>
         </div>
-      </section>
+        </section>
+      </div>
 
       {/* 4 Roles Workflow Section */}
       <section className="landing-roles-section">

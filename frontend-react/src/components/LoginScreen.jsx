@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Users, Building2, Briefcase, GraduationCap, ArrowRight, Lock } from "lucide-react";
+import { PodexHeroBackdrop } from "./PodexHeroBackdrop";
 
 export function LoginScreen({ onLoginSuccess }) {
   const [activeTab, setActiveTab] = useState("hr"); // hr, recruiter, cgpu, admin
@@ -50,6 +51,7 @@ export function LoginScreen({ onLoginSuccess }) {
 
   return (
     <div className="login-gate-screen">
+      <PodexHeroBackdrop />
       <div className="login-card-container">
         <div className="login-brand-header">
           <div className="login-brand-mark">PX</div>
