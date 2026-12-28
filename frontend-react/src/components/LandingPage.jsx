@@ -13,11 +13,12 @@ import {
   FileSpreadsheet,
   MessageSquare,
   Lock,
+  Download,
 } from "lucide-react";
 import { PodexHeroMeshBackdrop } from "./PodexHeroMeshBackdrop";
 import { PodexReveal } from "./ScrollMotionPrimitives";
 
-export function LandingPage({ onOpenLogin, onQuickLogin }) {
+export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInstallClick }) {
   return (
     <div className="landing-page">
       {/* Top Banner Navigation */}
@@ -34,6 +35,17 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
         </div>
 
         <div className="landing-nav-actions">
+          {!isPwaInstalled && onInstallClick && (
+            <button
+              type="button"
+              className="btn-install"
+              onClick={onInstallClick}
+              title="Install Podex as a Progressive Web App"
+            >
+              <Download className="icon-xs" />
+              <span>Install App</span>
+            </button>
+          )}
           <button
             type="button"
             className="btn-secondary btn-sm"

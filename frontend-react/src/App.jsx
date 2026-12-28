@@ -147,6 +147,17 @@ export default function App() {
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [showPwaGuide, setShowPwaGuide] = useState(false);
+  const [isPwaInstalled, setIsPwaInstalled] = useState(() => {
+    try {
+      return (
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true
+      );
+    } catch {
+      return false;
+    }
+  });
 
   // Persist session changes
   const handleLoginSuccess = (newSession) => {
@@ -256,24 +267,37 @@ export default function App() {
     setActiveView("recruiter");
   };
 
-  // Listen for PWA install prompt
+  // Listen for PWA install prompt & installed event
   useEffect(() => {
     const handler = (e) => {
       e.preventDefault();
       setInstallPrompt(e);
     };
+    const installedHandler = () => {
+      setInstallPrompt(null);
+      setIsPwaInstalled(true);
+      setShowPwaGuide(false);
+    };
     window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", installedHandler);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("appinstalled", installedHandler);
+    };
   }, []);
 
   const handleInstallClick = () => {
-    if (!installPrompt) return;
-    installPrompt.prompt();
-    installPrompt.userChoice.then((choice) => {
-      if (choice.outcome === "accepted") {
-        setInstallPrompt(null);
-      }
-    });
+    if (installPrompt) {
+      installPrompt.prompt();
+      installPrompt.userChoice.then((choice) => {
+        if (choice.outcome === "accepted") {
+          setInstallPrompt(null);
+          setIsPwaInstalled(true);
+        }
+      });
+      return;
+    }
+    setShowPwaGuide(true);
   };
 
   // Fetch branch metadata & health status
@@ -390,12 +414,50 @@ export default function App() {
 
   const shortlistCount = Object.values(shortlist).filter(Boolean).length;
 
+  const pwaGuideModal = showPwaGuide ? (
+    <div className="modal-backdrop" onClick={() => setShowPwaGuide(false)}>
+      <div className="modal-card" style={{ maxWidth: "460px" }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <div>
+            <h3 className="modal-title">Install Podex App (PWA)</h3>
+            <p className="modal-sub">Run Podex as a standalone desktop or mobile app with offline shell support</p>
+          </div>
+          <button type="button" className="btn-close" onClick={() => setShowPwaGuide(false)}>
+            &times;
+          </button>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", fontSize: "0.86rem", color: "var(--ink-secondary)" }}>
+          <p style={{ margin: 0 }}>
+            <strong>Chrome / Edge (Desktop):</strong> Click the <strong>Install Podex</strong> icon in the right side of the address bar, or open <strong>Menu (&vellip;) &rarr; Cast, save, and share &rarr; Install page as app</strong>.
+          </p>
+          <p style={{ margin: 0 }}>
+            <strong>Android (Chrome):</strong> Tap <strong>Menu (&vellip;) &rarr; Add to Home screen / Install app</strong>.
+          </p>
+          <p style={{ margin: 0 }}>
+            <strong>iOS / macOS (Safari):</strong> Tap <strong>Share</strong> and choose <strong>Add to Home Screen / Add to Dock</strong>.
+          </p>
+        </div>
+        <div className="modal-footer" style={{ paddingTop: "1rem", marginTop: "1rem" }}>
+          <div />
+          <button type="button" className="btn-primary" onClick={() => setShowPwaGuide(false)}>
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   if (showLanding) {
     return (
-      <LandingPage
-        onOpenLogin={() => setShowLanding(false)}
-        onQuickLogin={handleQuickLogin}
-      />
+      <>
+        <LandingPage
+          onOpenLogin={() => setShowLanding(false)}
+          onQuickLogin={handleQuickLogin}
+          isPwaInstalled={isPwaInstalled}
+          onInstallClick={handleInstallClick}
+        />
+        {pwaGuideModal}
+      </>
     );
   }
 
@@ -426,6 +488,7 @@ export default function App() {
           resetFilters={resetFilters}
           healthStatus={healthStatus}
           installPrompt={installPrompt}
+          isPwaInstalled={isPwaInstalled}
           onInstallClick={handleInstallClick}
           onOpenLogin={() => setIsLoginModalOpen(true)}
           onSignOut={handleSignOut}
@@ -509,6 +572,7 @@ export default function App() {
             });
           }}
         />
+        {pwaGuideModal}
       </div>
   );
 }

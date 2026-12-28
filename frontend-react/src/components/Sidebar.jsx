@@ -55,6 +55,7 @@ export function Sidebar({
   resetFilters,
   healthStatus,
   installPrompt,
+  isPwaInstalled,
   onInstallClick,
   onOpenLogin,
   onSignOut,
@@ -545,8 +546,13 @@ export function Sidebar({
             <span className="engine-status-text">{healthStatus.label}</span>
           </div>
 
-          {installPrompt && (
-            <button type="button" className="btn-install-sidebar" onClick={onInstallClick}>
+          {!isPwaInstalled && (
+            <button
+              type="button"
+              className="btn-install-sidebar"
+              onClick={onInstallClick}
+              title={installPrompt ? "Install Podex App" : "How to install Podex PWA"}
+            >
               <Download className="icon-xs" />
               <span>Install Podex App</span>
             </button>

@@ -1,5 +1,11 @@
-const CACHE_NAME = "podex-shell-v2";
-const SHELL_ASSETS = ["/", "/manifest.json", "/favicon.png"];
+const CACHE_NAME = "podex-shell-v3";
+const SHELL_ASSETS = [
+  "/",
+  "/manifest.json",
+  "/favicon.png",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -370,6 +370,8 @@ app.add_middleware(
 if FRONTEND_DIR.exists():
     if (FRONTEND_DIR / "assets").exists():
         app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIR / "assets")), name="assets")
+    if (FRONTEND_DIR / "icons").exists():
+        app.mount("/icons", StaticFiles(directory=str(FRONTEND_DIR / "icons")), name="icons")
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 
