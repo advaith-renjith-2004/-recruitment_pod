@@ -1,10 +1,5 @@
-const CACHE_NAME = "pod-match-ai-shell-v1";
-const SHELL_ASSETS = [
-  "/",
-  "/static/styles.css",
-  "/static/app.js",
-  "/manifest.json"
-];
+const CACHE_NAME = "podex-shell-v2";
+const SHELL_ASSETS = ["/", "/manifest.json", "/favicon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -39,7 +34,7 @@ self.addEventListener("fetch", (event) => {
             JSON.stringify({ detail: "Offline: API unreachable right now." }),
             {
               status: 503,
-              headers: { "Content-Type": "application/json" }
+              headers: { "Content-Type": "application/json" },
             }
           )
       )
@@ -47,6 +42,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Network-first for HTML / navigation so new Vite builds always appear immediately
+  if (request.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200 && url.origin === self.location.origin) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || caches.match("/")))
+    );
+    return;
+  }
+
+  // Cache-first for hashed static assets (/assets/*)
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;

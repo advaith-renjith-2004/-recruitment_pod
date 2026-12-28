@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ScrollLiftCard } from "./ScrollMotionPrimitives";
+import { ScrollLiftCard, PodexReveal } from "./ScrollMotionPrimitives";
 import {
   SlidersHorizontal,
   RotateCcw,
@@ -300,7 +300,7 @@ export function RecruiterView({
         ))}
       </div>
 
-      <div className="workspace-fullwidth">
+      <PodexReveal className="workspace-fullwidth">
         {/* Main Candidate Discovery Grid */}
         <section className="candidates-section">
           {/* Floating Shortlist Bar */}
@@ -566,7 +566,7 @@ export function RecruiterView({
             </div>
           )}
         </section>
-      </div>
+      </PodexReveal>
 
       {/* Submit Shortlist to HR Modal */}
       {showSubmitModal && (
