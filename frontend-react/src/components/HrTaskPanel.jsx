@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ScrollLiftCard } from "./ScrollMotionPrimitives";
+import { ScrollLiftCard, PodexReveal } from "./ScrollMotionPrimitives";
 import {
   ClipboardList,
   Plus,
@@ -135,7 +135,8 @@ export function HrTaskPanel({
       </ScrollLiftCard>
 
       {/* Recruiter Submissions Pending Review Section */}
-      <section className="card-box">
+      <PodexReveal>
+        <section className="card-box">
         <div className="card-box-header">
           <FileSpreadsheet className="icon-sm" />
           <h3>Recruiter Submissions Pending HR Approval ({submissions.length})</h3>
@@ -240,9 +241,11 @@ export function HrTaskPanel({
           </div>
         )}
       </section>
+      </PodexReveal>
 
       {/* Active Tasks Section */}
-      <section className="card-box">
+      <PodexReveal delay={0.05}>
+        <section className="card-box">
         <div className="card-box-header">
           <ClipboardList className="icon-sm" />
           <h3>Active Recruitment Tasks Assigned to Recruiters ({tasks.length})</h3>
@@ -299,6 +302,7 @@ export function HrTaskPanel({
           </div>
         )}
       </section>
+      </PodexReveal>
 
       {/* Create New Task Modal */}
       {showCreateModal && (

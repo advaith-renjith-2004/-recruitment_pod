@@ -1,5 +1,4 @@
 ﻿import { useEffect, useState } from "react";
-import { SmoothScrollProvider } from "./components/SmoothScrollProvider";
 import { Sidebar } from "./components/Sidebar";
 import { LoginModal } from "./components/LoginModal";
 import { LoginScreen } from "./components/LoginScreen";
@@ -9,7 +8,6 @@ import { HrTaskPanel } from "./components/HrTaskPanel";
 import { HrCgpuChat } from "./components/HrCgpuChat";
 import { RecruiterView, PRESETS } from "./components/RecruiterView";
 import { AdminView } from "./components/AdminView";
-import "./styles.css";
 
 const INITIAL_HR_TASKS = [
   {
@@ -406,7 +404,6 @@ export default function App() {
   }
 
   return (
-    <SmoothScrollProvider>
       <div className="portal-layout">
         <Sidebar
           session={session}
@@ -513,6 +510,5 @@ export default function App() {
           }}
         />
       </div>
-    </SmoothScrollProvider>
   );
 }

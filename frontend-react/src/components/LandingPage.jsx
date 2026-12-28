@@ -15,6 +15,7 @@ import {
   Lock,
 } from "lucide-react";
 import { PodexHeroMeshBackdrop } from "./PodexHeroMeshBackdrop";
+import { PodexReveal } from "./ScrollMotionPrimitives";
 
 export function LandingPage({ onOpenLogin, onQuickLogin }) {
   return (
@@ -110,7 +111,8 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
       </div>
 
       {/* 4 Roles Workflow Section */}
-      <section className="landing-roles-section">
+      <PodexReveal>
+        <section className="landing-roles-section">
         <div className="section-header">
           <span className="section-eyebrow">Multi-Role Governance</span>
           <h2 className="section-title">Built for HR Leads, Recruiters, Placement Cell &amp; Deans</h2>
@@ -224,10 +226,12 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
             </button>
           </div>
         </div>
-      </section>
+        </section>
+      </PodexReveal>
 
       {/* Feature Highlights Grid */}
-      <section className="landing-features-section">
+      <PodexReveal delay={0.05}>
+        <section className="landing-features-section">
         <div className="section-header">
           <span className="section-eyebrow">Engine Innovation</span>
           <h2 className="section-title">Built for Modern Campus Recruitment</h2>
@@ -255,7 +259,8 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
             <p>Direct communication bridge between corporate HR hiring managers and campus placement coordinators.</p>
           </div>
         </div>
-      </section>
+        </section>
+      </PodexReveal>
 
       {/* Footer */}
       <footer className="landing-footer">

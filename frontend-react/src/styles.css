@@ -1,25 +1,52 @@
 ﻿:root {
-  --bg-canvas: #f6f6f7;
-  --surface-card: #ffffff;
-  --surface-subtle: #f3f4f6;
-  --surface-warm: #efebde;
-  --surface-dark: #0c0b0c;
-  --ink-primary: #0c0b0c;
-  --ink-secondary: #4b5563;
-  --ink-muted: #6b7280;
-  --accent-orange: #fe5800;
-  --accent-orange-hover: #e24e00;
-  --accent-teal: #0f766e;
-  --accent-amber: #d97706;
-  --border-subtle: #e5e7eb;
-  --border-strong: #d1d5db;
+  /* Podex Design System Tokens (Single Source of Truth) */
+  --podex-bg-canvas: #f6f6f7;
+  --podex-surface-card: #ffffff;
+  --podex-surface-subtle: #f3f4f6;
+  --podex-surface-warm: #efebde;
+  --podex-surface-dark: #0c0b0c;
+  --podex-ink-primary: #0c0b0c;
+  --podex-ink-secondary: #4b5563;
+  --podex-ink-muted: #6b7280;
+  --podex-accent: #fe5800;
+  --podex-accent-hover: #e24e00;
+  --podex-secondary: #0f766e;
+  --podex-amber: #d97706;
+  --podex-border-subtle: #e5e7eb;
+  --podex-border-strong: #d1d5db;
+  --podex-font-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --podex-font-display: "Space Grotesk", "Plus Jakarta Sans", "Inter", sans-serif;
+  --podex-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --podex-shadow-sm: 0 2px 8px -2px rgba(12, 11, 12, 0.06);
+  --podex-shadow-md: 0 8px 24px -4px rgba(12, 11, 12, 0.08);
+  --podex-shadow-subtle: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+  --podex-shadow-dropdown: 0 10px 25px -5px rgba(0, 0, 0, 0.12);
+
+  /* Semantic Aliases */
+  --bg-canvas: var(--podex-bg-canvas);
+  --surface-card: var(--podex-surface-card);
+  --surface-subtle: var(--podex-surface-subtle);
+  --surface-warm: var(--podex-surface-warm);
+  --surface-dark: var(--podex-surface-dark);
+  --ink-primary: var(--podex-ink-primary);
+  --ink-secondary: var(--podex-ink-secondary);
+  --ink-muted: var(--podex-ink-muted);
+  --accent: var(--podex-accent);
+  --accent-orange: var(--podex-accent);
+  --accent-orange-hover: var(--podex-accent-hover);
+  --accent-teal: var(--podex-secondary);
+  --accent-amber: var(--podex-amber);
+  --border-subtle: var(--podex-border-subtle);
+  --border-strong: var(--podex-border-strong);
+  --shadow-sm: var(--podex-shadow-sm);
+  --shadow-md: var(--podex-shadow-md);
+  --shadow-subtle: var(--podex-shadow-subtle);
+  --shadow-dropdown: var(--podex-shadow-dropdown);
   --radius-xl: 20px;
   --radius-lg: 14px;
   --radius-md: 10px;
   --radius-sm: 6px;
   --radius-pill: 999px;
-  --shadow-subtle: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
-  --shadow-dropdown: 0 10px 25px -5px rgba(0, 0, 0, 0.12);
 }
 
 *,
@@ -28,23 +55,38 @@
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
-  background: var(--bg-canvas);
-  color: var(--ink-primary);
-  font-family: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--podex-bg-canvas);
+  color: var(--podex-ink-primary);
+  font-family: var(--podex-font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
-  font-family: "Space Grotesk", "Plus Jakarta Sans", "Inter", sans-serif;
+h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-title, .section-title {
+  font-family: var(--podex-font-display);
   letter-spacing: -0.025em;
   margin-top: 0;
 }
 
 .mono {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--podex-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-val,
+.funnel-num,
+.stat-num,
+.score-circle-inner,
+.metric-chip,
+.roster-table td,
+.sub-pct,
+.score-tag,
+.spec-chip {
+  font-variant-numeric: tabular-nums;
 }
 
 .bold {
@@ -1516,11 +1558,11 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
   z-index: 10;
   max-width: 680px;
   width: 100%;
-  background: #ffffff;
-  border: 1px solid var(--border-subtle);
+  background: var(--podex-surface-card);
+  border: 1px solid var(--podex-border-subtle);
   border-radius: var(--radius-xl);
   padding: 2.25rem;
-  box-shadow: 0 12px 36px -6px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--podex-shadow-md);
 }
 
 .login-brand-header {
@@ -2675,22 +2717,24 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val {
    Dark / Black & White Theme Mode ([data-theme="dark"])
    ========================================================================== */
 [data-theme="dark"] {
-  --bg-canvas: #09090b;
-  --surface-card: #141417;
-  --surface-subtle: #1f1f23;
-  --surface-warm: #1f1f23;
-  --surface-dark: #fafafa;
-  --ink-primary: #f4f4f5;
-  --ink-secondary: #a1a1aa;
-  --ink-muted: #71717a;
-  --accent-orange: #fe5800;
-  --accent-orange-hover: #ff7728;
-  --accent-teal: #14b8a6;
-  --accent-amber: #f59e0b;
-  --border-subtle: #27272a;
-  --border-strong: #3f3f46;
-  --shadow-subtle: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
-  --shadow-dropdown: 0 10px 25px -5px rgba(0, 0, 0, 0.75);
+  --podex-bg-canvas: #09090b;
+  --podex-surface-card: #141417;
+  --podex-surface-subtle: #1f1f23;
+  --podex-surface-warm: #1f1f23;
+  --podex-surface-dark: #fafafa;
+  --podex-ink-primary: #f4f4f5;
+  --podex-ink-secondary: #a1a1aa;
+  --podex-ink-muted: #71717a;
+  --podex-accent: #fe5800;
+  --podex-accent-hover: #ff7728;
+  --podex-secondary: #14b8a6;
+  --podex-amber: #f59e0b;
+  --podex-border-subtle: #27272a;
+  --podex-border-strong: #3f3f46;
+  --podex-shadow-sm: 0 2px 10px -2px rgba(0, 0, 0, 0.45);
+  --podex-shadow-md: 0 8px 24px -4px rgba(0, 0, 0, 0.6);
+  --podex-shadow-subtle: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+  --podex-shadow-dropdown: 0 10px 25px -5px rgba(0, 0, 0, 0.75);
 }
 
 [data-theme="dark"] body {

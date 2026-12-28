@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ScrollLiftCard } from "./ScrollMotionPrimitives";
+import { ScrollLiftCard, PodexReveal } from "./ScrollMotionPrimitives";
 import {
   UserPlus,
   ShieldCheck,
@@ -386,7 +386,8 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
         </section>
 
         {/* Bias-Free Demographic Isolation Panel */}
-        <section className="admin-governance-section">
+        <PodexReveal>
+          <section className="admin-governance-section">
           <div className="card-box governance-box">
             <div className="card-box-header">
               <ShieldCheck className="icon-sm" />
@@ -419,10 +420,12 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
             </div>
           </div>
         </section>
+        </PodexReveal>
       </div>
 
       {/* Anonymized Roster Explorer Table */}
-      <section id="adminRosterSection" className="roster-explorer-section">
+      <PodexReveal delay={0.05}>
+        <section id="adminRosterSection" className="roster-explorer-section">
         <div className="card-box">
           <div className="roster-header">
             <div>
@@ -506,6 +509,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
           )}
         </div>
       </section>
+      </PodexReveal>
     </div>
   );
 }
