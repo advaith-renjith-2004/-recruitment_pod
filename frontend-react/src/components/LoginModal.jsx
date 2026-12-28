@@ -48,7 +48,7 @@ export function LoginModal({ isOpen, onClose, activeRole, onSelectRole }) {
         <div className="modal-header">
           <div>
             <h3 className="modal-title">Select Institutional Access Role</h3>
-            <p className="modal-sub">Podex MBCET Pod.ai 4-Role Portal Authentication</p>
+            <p className="modal-sub">Podex College Pod.ai 4-Role Portal Authentication</p>
           </div>
           <button type="button" className="btn-close" onClick={onClose}>
             <X className="icon-sm" />
@@ -82,7 +82,7 @@ export function LoginModal({ isOpen, onClose, activeRole, onSelectRole }) {
         <div className="modal-footer">
           <div className="demo-notice">
             <Lock className="icon-xs" />
-            <span>Instant Demo Sign-in Enabled for MBCET Evaluators</span>
+            <span>Instant Demo Sign-in Enabled for College Evaluators</span>
           </div>
           <div className="modal-actions">
             <button type="button" className="btn-secondary" onClick={onClose}>

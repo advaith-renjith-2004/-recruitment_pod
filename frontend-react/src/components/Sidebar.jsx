@@ -98,11 +98,11 @@ export function Sidebar({
     session?.name ||
     session?.email ||
     (role === "hr"
-      ? "InfoSpica HR Lead"
+      ? "Company HR Lead"
       : role === "cgpu"
       ? "CGPU Coordinator"
       : role === "admin"
-      ? "MBCET Admin"
+      ? "College Admin"
       : "Campus Recruiter");
 
   const initials = displayName
@@ -176,7 +176,7 @@ export function Sidebar({
                 >
                   <h1 className="brand-title">Podex</h1>
                 </button>
-                <span className="mbcet-badge">MBCET</span>
+                <span className="mbcet-badge">College</span>
               </div>
               <span className={`role-mode-badge role-${role}`}>
                 {getCompactRoleBadge(role)}

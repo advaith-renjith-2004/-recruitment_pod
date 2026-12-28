@@ -31,8 +31,8 @@ export function HrCgpuChat({ isOpen, onClose, session, messages, onSendMessage }
     onSendMessage({
       id: `MSG-${Date.now()}`,
       senderRole: role,
-      senderName: session?.name || (isHrOrRecruiter ? "InfoSpica HR Lead" : "Prof. Placement Coordinator"),
-      senderEmail: session?.email || (isHrOrRecruiter ? "hr.lead@infospica.com" : "cgpu.coord@mbcet.ac.in"),
+      senderName: session?.name || (isHrOrRecruiter ? "Company HR Lead" : "Prof. Placement Coordinator"),
+      senderEmail: session?.email || (isHrOrRecruiter ? "hr.lead@company.com" : "cgpu.coord@college.edu"),
       text: inputMsg.trim(),
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     });
@@ -56,7 +56,7 @@ export function HrCgpuChat({ isOpen, onClose, session, messages, onSendMessage }
             <div>
               <h3>
                 {isHrOrRecruiter
-                  ? "Chat with MBCET Placement Cell"
+                  ? "Chat with College Placement Cell"
                   : "Chat with Corporate HR Managers"}
               </h3>
               <p>

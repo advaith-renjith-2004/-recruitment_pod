@@ -32,7 +32,7 @@ export function HrTaskPanel({
     minCgpa: "7.0",
     maxBacklogs: "0",
     targetCount: "5",
-    assignedRecruiter: "talent@infospica.com",
+    assignedRecruiter: "talent@company.com",
     deadline: "2026-12-30",
   });
 
@@ -51,7 +51,7 @@ export function HrTaskPanel({
       deadline: taskForm.deadline,
       status: "In Progress",
       createdAt: new Date().toLocaleDateString(),
-      createdBy: session?.email || "hr.lead@infospica.com",
+      createdBy: session?.email || "hr.lead@company.com",
     });
 
     setShowCreateModal(false);
@@ -61,7 +61,7 @@ export function HrTaskPanel({
       minCgpa: "7.0",
       maxBacklogs: "0",
       targetCount: "5",
-      assignedRecruiter: "talent@infospica.com",
+      assignedRecruiter: "talent@company.com",
       deadline: "2026-12-30",
     });
   };
@@ -117,7 +117,7 @@ export function HrTaskPanel({
               type="button"
               className="btn-secondary"
               onClick={onOpenChat}
-              title="Chat directly with MBCET Placement Cell coordinators"
+              title="Chat directly with College Placement Cell coordinators"
             >
               <MessageSquare className="icon-xs" />
               <span>Chat with Placement Cell</span>

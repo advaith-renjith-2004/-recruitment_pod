@@ -182,7 +182,7 @@ export function RecruiterView({
       Math.round(c.domain_fit_score || 0),
       Math.round(c.ml_merit_score || 0),
       c.live_backlogs ?? 0,
-      c.anonymized_email || `${c.student_id.toLowerCase()}@mbcet.ac.in`,
+      c.anonymized_email || `${c.student_id.toLowerCase()}@college.edu`,
       `"${(c.skills || []).join(", ")}"`,
     ]);
 
@@ -190,7 +190,7 @@ export function RecruiterView({
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Podex_MBCET_Shortlist_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute("download", `Podex_College_Shortlist_${new Date().toISOString().slice(0, 10)}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -287,7 +287,7 @@ export function RecruiterView({
 
       <div className="funnel-strip">
         {[
-          { num: stats.total, label: "Total Pod Profiles", sub: "MBCET 2027 Cohort" },
+          { num: stats.total, label: "Total Pod Profiles", sub: "College 2027 Cohort" },
           { num: stats.unplaced, label: "Unplaced Talent Pool", sub: "Available Candidates" },
           { num: stats.qualified, label: "Filter Qualified", sub: "Meets Constraints" },
           { num: stats.engine, label: "Ranking Engine", sub: "Hybrid LLM + Merit" },

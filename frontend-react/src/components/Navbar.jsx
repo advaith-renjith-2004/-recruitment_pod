@@ -50,7 +50,7 @@ export function Navbar({
           <div>
             <div className="brand-title-row">
               <h1 className="brand-title">Podex</h1>
-              <span className="mbcet-badge">MBCET Pod.ai</span>
+              <span className="mbcet-badge">College Pod.ai</span>
             </div>
             <p className="brand-sub">Institutional Placement &amp; Candidate Discovery Engine</p>
           </div>
@@ -110,7 +110,7 @@ export function Navbar({
                 <div className="profile-popover-header">
                   <div className="popover-user-name">Active Session</div>
                   <div className="popover-user-role">{getRoleLabel(activeRole)}</div>
-                  <div className="popover-inst">Mar Baselios College of Engineering &amp; Tech</div>
+                  <div className="popover-inst">College Engineering &amp; Tech</div>
                 </div>
                 <div className="profile-popover-menu">
                   <button

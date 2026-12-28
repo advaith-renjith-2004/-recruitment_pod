@@ -5,16 +5,16 @@ import { PodexHeroMeshBackdrop } from "./PodexHeroMeshBackdrop";
 export function LoginScreen({ onLoginSuccess }) {
   const [activeTab, setActiveTab] = useState("hr"); // hr, recruiter, cgpu, admin
 
-  const [hrEmail, setHrEmail] = useState("hr.lead@infospica.com");
+  const [hrEmail, setHrEmail] = useState("hr.lead@company.com");
   const [hrPass, setHrPass] = useState("hr2026");
 
-  const [recruiterEmail, setRecruiterEmail] = useState("talent@infospica.com");
+  const [recruiterEmail, setRecruiterEmail] = useState("talent@company.com");
   const [recruiterPass, setRecruiterPass] = useState("recruiter2026");
 
-  const [cgpuEmail, setCgpuEmail] = useState("cgpu.coord@mbcet.ac.in");
+  const [cgpuEmail, setCgpuEmail] = useState("cgpu.coord@college.edu");
   const [cgpuPass, setCgpuPass] = useState("cgpu2026");
 
-  const [adminEmail, setAdminEmail] = useState("dean.placements@mbcet.ac.in");
+  const [adminEmail, setAdminEmail] = useState("dean.placements@college.edu");
   const [adminPass, setAdminPass] = useState("admin2026");
 
   const handleLogin = (role, email) => {
@@ -25,23 +25,23 @@ export function LoginScreen({ onLoginSuccess }) {
     };
 
     if (role === "hr") {
-      session.name = "InfoSpica HR Lead & Manager";
-      session.org = "InfoSpica Solutions / Corporate Partner";
+      session.name = "Company HR Lead & Manager";
+      session.org = "Company Solutions / Corporate Partner";
       session.scope = "Task Assignment, Recruiter Review & CGPU Chat";
       session.avatar = "HR";
     } else if (role === "recruiter") {
-      session.name = "InfoSpica Talent Recruiter";
-      session.org = "InfoSpica Solutions / Corporate Partner";
+      session.name = "Company Talent Recruiter";
+      session.org = "Company Solutions / Corporate Partner";
       session.scope = "Candidate Search & Shortlist Submission to HR";
       session.avatar = "TR";
     } else if (role === "cgpu") {
       session.name = "Prof. Placement Coordinator";
-      session.org = "MBCET CGPU Placement Cell";
+      session.org = "College CGPU Placement Cell";
       session.scope = "Cohort Management, Student CRUD & HR Chat";
       session.avatar = "PC";
     } else if (role === "admin") {
       session.name = "Dean of Corporate Relations";
-      session.org = "MBCET Executive Administration";
+      session.org = "College Executive Administration";
       session.scope = "Full Institutional Governance & Audit";
       session.avatar = "AD";
     }
@@ -56,7 +56,7 @@ export function LoginScreen({ onLoginSuccess }) {
         <div className="login-brand-header">
           <div className="login-brand-mark">PX</div>
           <div>
-            <span className="login-inst-eyebrow">Mar Baselios College of Engineering and Technology (MBCET)</span>
+            <span className="login-inst-eyebrow">Institutional College Placement &amp; Career Guidance Portal</span>
             <h1 className="login-app-title">Podex</h1>
             <p className="login-app-sub">Institutional Reverse-Recruitment &amp; Bias-Free Talent Discovery Portal</p>
           </div>
@@ -146,7 +146,7 @@ export function LoginScreen({ onLoginSuccess }) {
               <button
                 type="button"
                 className="btn-login-demo"
-                onClick={() => handleLogin("hr", "hr.lead@infospica.com")}
+                onClick={() => handleLogin("hr", "hr.lead@company.com")}
               >
                 Instant Demo Login (HR)
               </button>
@@ -202,7 +202,7 @@ export function LoginScreen({ onLoginSuccess }) {
               <button
                 type="button"
                 className="btn-login-demo"
-                onClick={() => handleLogin("recruiter", "talent@infospica.com")}
+                onClick={() => handleLogin("recruiter", "talent@company.com")}
               >
                 Instant Demo Login (Recruiter)
               </button>
@@ -227,13 +227,13 @@ export function LoginScreen({ onLoginSuccess }) {
             </div>
 
             <div className="login-field">
-              <label>MBCET CGPU Staff Email / Official ID</label>
+              <label>College CGPU Staff Email / Official ID</label>
               <input
                 type="text"
                 className="login-input"
                 value={cgpuEmail}
                 onChange={(e) => setCgpuEmail(e.target.value)}
-                placeholder="cgpu@mbcet.ac.in"
+                placeholder="cgpu@college.edu"
                 required
               />
             </div>
@@ -258,7 +258,7 @@ export function LoginScreen({ onLoginSuccess }) {
               <button
                 type="button"
                 className="btn-login-demo"
-                onClick={() => handleLogin("cgpu", "cgpu.coord@mbcet.ac.in")}
+                onClick={() => handleLogin("cgpu", "cgpu.coord@college.edu")}
               >
                 Instant Demo Login (Placement Cell)
               </button>
@@ -289,7 +289,7 @@ export function LoginScreen({ onLoginSuccess }) {
                 className="login-input"
                 value={adminEmail}
                 onChange={(e) => setAdminEmail(e.target.value)}
-                placeholder="dean.placements@mbcet.ac.in"
+                placeholder="dean.placements@college.edu"
                 required
               />
             </div>
@@ -314,7 +314,7 @@ export function LoginScreen({ onLoginSuccess }) {
               <button
                 type="button"
                 className="btn-login-demo"
-                onClick={() => handleLogin("admin", "dean.placements@mbcet.ac.in")}
+                onClick={() => handleLogin("admin", "dean.placements@college.edu")}
               >
                 Instant Demo Login (Placement Dean)
               </button>
@@ -324,7 +324,7 @@ export function LoginScreen({ onLoginSuccess }) {
 
         <div className="login-footer-security">
           <Lock className="icon-xs" />
-          <span>Biometric &amp; Institutional Single-Sign-On Verified &bull; MBCET Engineering Portal 2026</span>
+          <span>Biometric &amp; Institutional Single-Sign-On Verified &bull; College Engineering Portal 2026</span>
         </div>
       </div>
     </div>

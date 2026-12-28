@@ -26,7 +26,7 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
           <div>
             <div className="brand-title-row">
               <h1 className="landing-title">Podex</h1>
-              <span className="mbcet-badge">MBCET Pod.ai</span>
+              <span className="mbcet-badge">College Pod.ai</span>
             </div>
             <p className="landing-sub">Institutional Placement &amp; Candidate Discovery Engine</p>
           </div>
@@ -64,7 +64,7 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
         <section className="landing-hero">
         <div className="landing-hero-badge">
           <Sparkles className="icon-xs" />
-          <span>Reverse-Recruitment &bull; Bias-Free 60/40 Matcher &bull; MBCET 2027 Cohort</span>
+          <span>Reverse-Recruitment &bull; Bias-Free 60/40 Matcher &bull; College 2027 Cohort</span>
         </div>
         <h1 className="landing-hero-headline">
           Engineers Matched by Proof, Not Resumes
@@ -262,7 +262,7 @@ export function LandingPage({ onOpenLogin, onQuickLogin }) {
         <div className="footer-content">
           <div className="footer-left">
             <div className="landing-logo-mark small">PX</div>
-            <span>Podex AI &bull; Mar Baselios College of Engineering and Technology (MBCET)</span>
+            <span>Podex AI &bull; Institutional College Placement Portal</span>
           </div>
           <div className="footer-right">
             <Lock className="icon-xs" />

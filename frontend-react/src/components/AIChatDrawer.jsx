@@ -22,7 +22,7 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
     {
       role: "assistant",
       content:
-        "Hello! I am Podex AI, your assistant for the MBCET Pod.ai reverse-recruitment portal.\n\nYou can ask me about the platform (for example: \"Who are you?\" or \"How many unplaced students are there?\") or search for candidates (for example: \"Find app development students with no backlogs and CGPA above 7.5\").",
+        "Hello! I am Podex AI, your assistant for the College Pod.ai reverse-recruitment portal.\n\nYou can ask me about the platform (for example: \"Who are you?\" or \"How many unplaced students are there?\") or search for candidates (for example: \"Find app development students with no backlogs and CGPA above 7.5\").",
     },
   ]);
   const [inputMsg, setInputMsg] = useState("");
@@ -172,7 +172,7 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
               </div>
               <div className="chat-bubble-content loading">
                 <RefreshCw className="icon-xs spinner" />
-                <span>Thinking and checking MBCET Podex data...</span>
+                <span>Thinking and checking College Podex data...</span>
               </div>
             </div>
           )}

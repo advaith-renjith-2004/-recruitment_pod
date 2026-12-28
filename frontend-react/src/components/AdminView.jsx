@@ -182,7 +182,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
         <ScrollLiftCard className="admin-kpi-card" travel={16}>
           <div className="kpi-val">{totalStudents}</div>
           <div className="kpi-label">Registered Pod Students</div>
-          <div className="kpi-sub">MBCET 2027 Cohort</div>
+          <div className="kpi-sub">College 2027 Cohort</div>
         </ScrollLiftCard>
         <ScrollLiftCard className="admin-kpi-card" travel={16}>
           <div className="kpi-val">{unplacedStudents}</div>
@@ -218,7 +218,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
             <p className="card-box-desc">
               {editingPodId
                 ? `Modifying details for ${editingPodId}. Updates save to placement factors dataset and sync live.`
-                : "Add new student profiles or update existing records in the MBCET placement dataset. Updates automatically sync to Firebase Firestore."}
+                : "Add new student profiles or update existing records in the College placement dataset. Updates automatically sync to Firebase Firestore."}
             </p>
 
             {feedback && (
@@ -446,7 +446,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
           {loading ? (
             <div className="loading-state">
               <div className="spinner" />
-              <p>Loading MBCET Pod Roster...</p>
+              <p>Loading College Pod Roster...</p>
             </div>
           ) : (
             <div className="table-wrapper">
