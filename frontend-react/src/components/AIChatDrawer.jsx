@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Sparkles, X, Send, Bot, User, RefreshCw, ArrowRight, Compass } from "lucide-react";
+import { apiFetch } from "../utils/api";
 
 function cleanChatText(raw) {
   if (!raw) return "";
@@ -60,7 +61,7 @@ export function AIChatDrawer({ isOpen, onClose, onApplyFilter, minCgpa, maxBackl
     setLoading(true);
 
     try {
-      const res = await fetch("/api/chat", {
+      const res = await apiFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

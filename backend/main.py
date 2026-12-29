@@ -10,12 +10,25 @@ import shutil
 import tempfile
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator
+
+from backend.auth import (
+    authenticate_user,
+    clear_session_cookie,
+    create_session_token,
+    get_current_user,
+    load_auth_store,
+    record_audit_event,
+    register_company_recruiter,
+    require_roles,
+    save_auth_store,
+    set_session_cookie,
+)
 
 from backend.matcher import (
     ALL_BRANCHES,
@@ -85,6 +98,38 @@ def _resolve_writable_csv_path() -> Path:
     fallback_csv = TMP_DIR / "podex_data" / "placement_factors_cleaned.csv"
     fallback_csv.parent.mkdir(parents=True, exist_ok=True)
     return fallback_csv
+
+
+class LoginPayload(BaseModel):
+    email: str = Field(..., min_length=2, max_length=160)
+    password: str = Field(..., min_length=1, max_length=200)
+    expected_role: Literal["hr", "recruiter", "cgpu", "admin"] | None = None
+
+
+class RegisterCompanyPayload(BaseModel):
+    company_name: str = Field(..., min_length=2, max_length=160)
+    email: str = Field(..., min_length=3, max_length=160)
+    password: str = Field(..., min_length=8, max_length=200)
+    confirm_password: str = Field(..., min_length=8, max_length=200)
+    full_name: str | None = Field(default=None, max_length=120)
+
+
+class HrTaskCreatePayload(BaseModel):
+    id: str | None = Field(default=None, max_length=64)
+    title: str = Field(..., min_length=2, max_length=200)
+    jd: str = Field(..., min_length=2, max_length=4000)
+    minCgpa: float = Field(default=0.0, ge=0.0, le=10.0)
+    maxBacklogs: int = Field(default=10, ge=0, le=30)
+    targetCount: int = Field(default=5, ge=1, le=500)
+    assignedRecruiter: str = Field(default="", max_length=160)
+    deadline: str = Field(default="", max_length=64)
+
+
+class SubmissionCreatePayload(BaseModel):
+    taskId: str | None = Field(default=None, max_length=64)
+    taskTitle: str = Field(default="General Candidate Search", max_length=200)
+    candidates: list[dict[str, Any]] = Field(default_factory=list)
+    note: str = Field(default="", max_length=2000)
 
 
 class MatchRequestPayload(BaseModel):
@@ -362,7 +407,13 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -486,8 +537,161 @@ def get_metadata() -> dict[str, Any]:
     }
 
 
+@app.post("/api/auth/login")
+def auth_login(payload: LoginPayload, response: Response) -> dict[str, Any]:
+    user = authenticate_user(payload.email, payload.password, expected_role=payload.expected_role)
+    token = create_session_token(user)
+    set_session_cookie(response, token)
+    record_audit_event(user, "auth.login", user["role"])
+    return {"user": user, "token": token}
+
+
+@app.post("/api/auth/register-company", status_code=201)
+def auth_register_company(payload: RegisterCompanyPayload, response: Response) -> dict[str, Any]:
+    user = register_company_recruiter(
+        company_name=payload.company_name,
+        email=payload.email,
+        password=payload.password,
+        confirm_password=payload.confirm_password,
+        full_name=payload.full_name,
+    )
+    token = create_session_token(user)
+    set_session_cookie(response, token)
+    record_audit_event(user, "auth.register_company", user["companyId"])
+    return {"user": user, "token": token}
+
+
+@app.get("/api/auth/me")
+def auth_me(request: Request) -> dict[str, Any]:
+    user = get_current_user(request)
+    return {"user": user}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(request: Request, response: Response) -> dict[str, Any]:
+    try:
+        user = get_current_user(request)
+        record_audit_event(user, "auth.logout", user["role"])
+    except HTTPException:
+        pass
+    clear_session_cookie(response)
+    return {"status": "logged_out"}
+
+
+@app.get("/api/tasks")
+def list_company_tasks(request: Request) -> dict[str, Any]:
+    user = require_roles(request, {"hr", "recruiter", "cgpu", "admin"})
+    store = load_auth_store()
+    all_tasks = store.get("tasks", [])
+    if user["role"] in {"cgpu", "admin"}:
+        tasks = all_tasks
+    else:
+        tasks = [t for t in all_tasks if t.get("companyId") == user["companyId"]]
+    return {"tasks": tasks, "companyId": user["companyId"]}
+
+
+@app.post("/api/tasks", status_code=201)
+def create_company_task(payload: HrTaskCreatePayload, request: Request) -> dict[str, Any]:
+    user = require_roles(request, {"hr", "admin"})
+    store = load_auth_store()
+    task_id = (payload.id or "").strip() or f"TASK-{int(datetime.now(timezone.utc).timestamp() * 1000) % 9000 + 1000}"
+    new_task = {
+        "id": task_id,
+        "companyId": user["companyId"],
+        "companyName": user.get("companyName", ""),
+        "title": payload.title.strip(),
+        "jd": payload.jd.strip(),
+        "minCgpa": float(payload.minCgpa),
+        "maxBacklogs": int(payload.maxBacklogs),
+        "targetCount": int(payload.targetCount),
+        "assignedRecruiter": payload.assignedRecruiter.strip() or user["email"],
+        "deadline": payload.deadline.strip(),
+        "status": "In Progress",
+        "completed": False,
+        "submittedCount": 0,
+        "createdAt": datetime.now(timezone.utc).strftime("%m/%d/%Y"),
+        "createdBy": user["email"],
+    }
+    store["tasks"].insert(0, new_task)
+    save_auth_store(store)
+    record_audit_event(user, "tasks.create", f"{task_id}:{user['companyId']}")
+    return {"task": new_task}
+
+
+@app.get("/api/submissions")
+def list_company_submissions(request: Request) -> dict[str, Any]:
+    user = require_roles(request, {"hr", "recruiter", "cgpu", "admin"})
+    store = load_auth_store()
+    all_subs = store.get("submissions", [])
+    if user["role"] in {"cgpu", "admin"}:
+        subs = [s for s in all_subs if s.get("status") == "Approved by HR"]
+    else:
+        subs = [s for s in all_subs if s.get("companyId") == user["companyId"]]
+    return {"submissions": subs, "companyId": user["companyId"]}
+
+
+@app.post("/api/submissions", status_code=201)
+def create_company_submission(payload: SubmissionCreatePayload, request: Request) -> dict[str, Any]:
+    user = require_roles(request, {"recruiter", "hr"})
+    store = load_auth_store()
+    task_id = (payload.taskId or "").strip() or None
+
+    if task_id:
+        task_obj = next((t for t in store.get("tasks", []) if t.get("id") == task_id), None)
+        if not task_obj:
+            raise HTTPException(status_code=404, detail="Referenced HR task not found.")
+        if task_obj.get("companyId") != user["companyId"]:
+            raise HTTPException(status_code=403, detail="Cross-tenant task access is forbidden.")
+        task_obj["status"] = "Completed"
+        task_obj["completed"] = True
+        task_obj["submittedCount"] = int(task_obj.get("submittedCount") or 0) + len(payload.candidates)
+
+    sub_id = f"SUB-{int(datetime.now(timezone.utc).timestamp() * 1000) % 9000 + 1000}"
+    new_sub = {
+        "id": sub_id,
+        "companyId": user["companyId"],
+        "companyName": user.get("companyName", ""),
+        "taskId": task_id,
+        "taskTitle": payload.taskTitle.strip() or "General Candidate Search",
+        "candidates": payload.candidates,
+        "note": payload.note.strip(),
+        "recruiterId": user["userId"],
+        "recruiterName": user.get("name", user["email"]),
+        "recruiterEmail": user["email"],
+        "submittedAt": datetime.now(timezone.utc).strftime("%b %d, %H:%M UTC"),
+        "status": "Pending HR Review",
+    }
+    store.setdefault("submissions", []).insert(0, new_sub)
+    save_auth_store(store)
+    record_audit_event(user, "submissions.create", f"{sub_id}:{user['companyId']}")
+    return {"submission": new_sub}
+
+
+@app.post("/api/submissions/{sub_id}/approve")
+def approve_company_submission(sub_id: str, request: Request) -> dict[str, Any]:
+    user = require_roles(request, {"hr", "admin"})
+    store = load_auth_store()
+    sub = next((s for s in store.get("submissions", []) if s.get("id") == sub_id), None)
+    if not sub:
+        raise HTTPException(status_code=404, detail="Submission not found.")
+    if user["role"] != "admin" and sub.get("companyId") != user["companyId"]:
+        raise HTTPException(status_code=403, detail="Cross-tenant submission approval is forbidden.")
+
+    sub["status"] = "Approved by HR"
+    sub["approvedBy"] = user["email"]
+    if sub.get("taskId"):
+        for t in store.get("tasks", []):
+            if t.get("id") == sub["taskId"] and t.get("companyId") == sub.get("companyId"):
+                t["status"] = "Completed"
+                t["completed"] = True
+    save_auth_store(store)
+    record_audit_event(user, "submissions.approve", f"{sub_id}:{sub.get('companyId')}")
+    return {"submission": sub}
+
+
 @app.post("/api/match")
-def match_candidates(req: MatchRequestPayload) -> dict[str, Any]:
+def match_candidates(req: MatchRequestPayload, request: Request) -> dict[str, Any]:
+    require_roles(request, {"hr", "recruiter", "cgpu", "admin"})
     _sync_firestore_into_engine()
     return engine.match_candidates(
         job_description=req.job_description,
@@ -499,7 +703,8 @@ def match_candidates(req: MatchRequestPayload) -> dict[str, Any]:
 
 
 @app.post("/api/chat")
-def chat_candidates(req: ChatRequestPayload) -> dict[str, Any]:
+def chat_candidates(req: ChatRequestPayload, request: Request) -> dict[str, Any]:
+    require_roles(request, {"hr", "recruiter", "cgpu", "admin"})
     return engine.chat_search(
         message=req.message,
         history=req.history,
@@ -511,7 +716,9 @@ def chat_candidates(req: ChatRequestPayload) -> dict[str, Any]:
 
 
 @app.get("/api/admin/audit")
-def admin_audit() -> dict[str, Any]:
+def admin_audit(request: Request) -> dict[str, Any]:
+    user = require_roles(request, {"cgpu", "admin"})
+    record_audit_event(user, "admin.audit.read", "governance")
     audit = engine.get_admin_audit()
     datasets = (audit.get("data_audit") or {}).get("datasets")
     if isinstance(datasets, list):
@@ -525,17 +732,23 @@ def admin_audit() -> dict[str, Any]:
                 if "college_id" not in kept:
                     kept.append("college_id")
                 ds["kept_merit_columns"] = kept
+    store = load_auth_store()
+    audit["auth_audit_logs"] = store.get("auditLogs", [])[-25:]
     return audit
 
 
 @app.get("/api/admin/students")
-def list_students() -> dict[str, Any]:
+def list_students(request: Request) -> dict[str, Any]:
+    user = require_roles(request, {"cgpu", "admin"})
+    record_audit_event(user, "admin.students.list", "roster")
     _sync_firestore_into_engine()
     return {"students": engine.students, "total": len(engine.students)}
 
 
 @app.post("/api/admin/students")
-def upsert_student(payload: StudentRecordInput) -> dict[str, Any]:
+def upsert_student(payload: StudentRecordInput, request: Request) -> dict[str, Any]:
+    user = require_roles(request, {"cgpu", "admin"})
+    payload.updated_by = user["email"]
     _sync_firestore_into_engine()
     existing = next(
         (s for s in engine.students if str(s.get("student_id", "")).upper() == payload.pod_id),
@@ -570,6 +783,7 @@ def upsert_student(payload: StudentRecordInput) -> dict[str, Any]:
         raise HTTPException(status_code=500, detail=f"Failed to write to CSV: {exc}") from exc
 
     _upsert_in_memory_student(record)
+    record_audit_event(user, "admin.students.upsert", payload.pod_id)
     return {
         "status": "saved_to_firestore_and_csv" if firestore_saved else "saved_to_csv",
         "csv_file": str(saved_csv_path),

@@ -9,22 +9,7 @@ import { HrCgpuChat } from "./components/HrCgpuChat";
 import { RecruiterView, PRESETS } from "./components/RecruiterView";
 import { AdminView } from "./components/AdminView";
 import { getSubmittedCountsByTask, isTaskCompleted } from "./utils/hrTasks";
-
-const INITIAL_HR_TASKS = [
-  {
-    id: "TASK-1042",
-    title: "Full-Stack Cloud & FastAPI Engineers (2027 Batch)",
-    jd: "Hiring Full-Stack & Cloud Backend Engineers proficient in Python FastAPI, React TypeScript, PostgreSQL, Docker, and Kubernetes for scalable SaaS microservices.",
-    minCgpa: 7.0,
-    maxBacklogs: 0,
-    targetCount: 5,
-    assignedRecruiter: "talent@company.com",
-    deadline: "2026-12-30",
-    status: "In Progress",
-    createdAt: "12/20/2026",
-    createdBy: "hr.lead@company.com",
-  },
-];
+import { apiFetch, clearAuthToken } from "./utils/api";
 
 const INITIAL_HR_CHAT = [
   {
@@ -61,38 +46,16 @@ export default function App() {
     return "recruiter";
   });
   const [showLanding, setShowLanding] = useState(() => !session);
+  const [loginScreenInit, setLoginScreenInit] = useState({ role: "hr", mode: "signin" });
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
   const [isHrChatOpen, setIsHrChatOpen] = useState(false);
   const [prefilledStudent, setPrefilledStudent] = useState(null);
 
-  // HR Tasks, Recruiter Submissions, & HR-CGPU Chat State
-  const [hrTasks, setHrTasks] = useState(() => {
-    try {
-      const saved = localStorage.getItem("podex_hr_tasks");
-      return saved ? JSON.parse(saved) : INITIAL_HR_TASKS;
-    } catch {
-      return INITIAL_HR_TASKS;
-    }
-  });
-
-  const [recruiterSubmissions, setRecruiterSubmissions] = useState(() => {
-    try {
-      const saved = localStorage.getItem("podex_recruiter_submissions");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const [completedTaskIds, setCompletedTaskIds] = useState(() => {
-    try {
-      const saved = localStorage.getItem("podex_completed_hr_tasks");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  // HR Tasks, Recruiter Submissions, & HR-CGPU Chat State (tenant-scoped)
+  const [hrTasks, setHrTasks] = useState([]);
+  const [recruiterSubmissions, setRecruiterSubmissions] = useState([]);
+  const [completedTaskIds, setCompletedTaskIds] = useState([]);
 
   const [hrChatMessages, setHrChatMessages] = useState(() => {
     try {
@@ -104,22 +67,14 @@ export default function App() {
   });
 
   useEffect(() => {
+    if (!session?.companyId) return;
     try {
-      localStorage.setItem("podex_hr_tasks", JSON.stringify(hrTasks));
+      localStorage.setItem(
+        `podex_completed_hr_tasks_${session.companyId}`,
+        JSON.stringify(completedTaskIds)
+      );
     } catch {}
-  }, [hrTasks]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("podex_recruiter_submissions", JSON.stringify(recruiterSubmissions));
-    } catch {}
-  }, [recruiterSubmissions]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("podex_completed_hr_tasks", JSON.stringify(completedTaskIds));
-    } catch {}
-  }, [completedTaskIds]);
+  }, [completedTaskIds, session?.companyId]);
 
   const completedTaskIdSet = useMemo(() => new Set(completedTaskIds), [completedTaskIds]);
 
@@ -187,8 +142,99 @@ export default function App() {
     }
   });
 
-  // Persist session changes
+  const resetWorkspaceState = () => {
+    setShortlist({});
+    setCandidates([]);
+    setHrTasks([]);
+    setRecruiterSubmissions([]);
+    setCompletedTaskIds([]);
+    setActivePreset("all");
+    setJd("");
+    setMinCgpa(0.0);
+    setMaxBacklogs(10);
+    setTopK(0);
+    setPrefilledStudent(null);
+    setIsAIChatOpen(false);
+    setIsHrChatOpen(false);
+  };
+
+  // Verify existing session on startup against server cookie/token
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch("/api/auth/me")
+      .then(async (res) => {
+        if (!res.ok) throw new Error("unauthenticated");
+        return res.json();
+      })
+      .then((data) => {
+        if (cancelled || !data?.user) return;
+        setSession((prev) => {
+          const merged = {
+            ...data.user,
+            loginTime: prev?.loginTime || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          };
+          try {
+            localStorage.setItem("podex_session", JSON.stringify(merged));
+          } catch {}
+          return merged;
+        });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        clearAuthToken();
+        setSession(null);
+        try {
+          localStorage.removeItem("podex_session");
+        } catch {}
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load tenant-scoped tasks, submissions, and completed task IDs whenever company/user changes
+  useEffect(() => {
+    if (!session?.userId) return;
+    let cancelled = false;
+
+    try {
+      const savedCompleted = localStorage.getItem(`podex_completed_hr_tasks_${session.companyId}`);
+      setCompletedTaskIds(savedCompleted ? JSON.parse(savedCompleted) : []);
+    } catch {
+      setCompletedTaskIds([]);
+    }
+
+    Promise.all([apiFetch("/api/tasks"), apiFetch("/api/submissions")])
+      .then(async ([tasksRes, subsRes]) => {
+        if (cancelled) return;
+        if (tasksRes.ok) {
+          const tData = await tasksRes.json();
+          setHrTasks(Array.isArray(tData.tasks) ? tData.tasks : []);
+        } else {
+          setHrTasks([]);
+        }
+        if (subsRes.ok) {
+          const sData = await subsRes.json();
+          setRecruiterSubmissions(Array.isArray(sData.submissions) ? sData.submissions : []);
+        } else {
+          setRecruiterSubmissions([]);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHrTasks([]);
+          setRecruiterSubmissions([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.userId, session?.companyId]);
+
+  // Persist session changes & clear previous role/shortlist state on account switch
   const handleLoginSuccess = (newSession) => {
+    resetWorkspaceState();
     setSession(newSession);
     setShowLanding(false);
     try {
@@ -204,49 +250,17 @@ export default function App() {
     }
   };
 
-  const handleQuickLogin = (role) => {
-    const presets = {
-      hr: {
-        role: "hr",
-        email: "hr.lead@company.com",
-        name: "Company HR Lead & Manager",
-        org: "Company Solutions / Corporate Partner",
-        scope: "Task Assignment, Recruiter Review & CGPU Chat",
-        avatar: "HR",
-      },
-      recruiter: {
-        role: "recruiter",
-        email: "talent@company.com",
-        name: "Company Talent Recruiter",
-        org: "Company Solutions / Corporate Partner",
-        scope: "Candidate Search & Shortlist Submission to HR",
-        avatar: "TR",
-      },
-      cgpu: {
-        role: "cgpu",
-        email: "cgpu.coord@college.edu",
-        name: "Prof. Placement Coordinator",
-        org: "College CGPU Placement Cell",
-        scope: "Cohort Management, Student CRUD & HR Chat",
-        avatar: "PC",
-      },
-      admin: {
-        role: "admin",
-        email: "dean.placements@college.edu",
-        name: "Dean of Corporate Relations",
-        org: "College Executive Administration",
-        scope: "Full Institutional Governance & Audit",
-        avatar: "AD",
-      },
-    };
-    const chosen = presets[role] || presets.recruiter;
-    handleLoginSuccess({
-      ...chosen,
-      loginTime: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    });
+  const handleOpenLoginFromLanding = (role = "hr", mode = "signin") => {
+    setLoginScreenInit({ role: role || "hr", mode: mode || "signin" });
+    setShowLanding(false);
   };
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    try {
+      await apiFetch("/api/auth/logout", { method: "POST" });
+    } catch {}
+    clearAuthToken();
+    resetWorkspaceState();
     setSession(null);
     setShowLanding(true);
     try {
@@ -254,34 +268,49 @@ export default function App() {
     } catch {}
   };
 
-  // HR Task & Submission Handlers
-  const handleCreateHrTask = (newTask) => {
+  // HR Task & Submission Handlers (server-persisted & tenant-scoped)
+  const handleCreateHrTask = async (newTask) => {
+    try {
+      const res = await apiFetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newTask),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.task) {
+          setHrTasks((prev) => [data.task, ...prev]);
+          return;
+        }
+      }
+    } catch {}
     setHrTasks((prev) => [newTask, ...prev]);
   };
 
-  const handleSubmitShortlistToHr = (submissionData) => {
+  const handleSubmitShortlistToHr = async (submissionData) => {
     const submittedCount = Array.isArray(submissionData.candidates)
       ? submissionData.candidates.length
       : 0;
     const taskId = submissionData.taskId || null;
 
-    const newSubmission = {
-      id: `SUB-${Math.floor(1000 + Math.random() * 9000)}`,
-      taskId,
-      taskTitle: submissionData.taskTitle,
-      candidates: submissionData.candidates,
-      note: submissionData.note,
-      recruiterName: session?.name || "Company Talent Recruiter",
-      recruiterEmail: session?.email || "talent@company.com",
-      submittedAt: new Date().toLocaleString([], {
-        month: "short",
-        day: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-      status: "Pending HR Review",
-    };
-    setRecruiterSubmissions((prev) => [newSubmission, ...prev]);
+    try {
+      const res = await apiFetch("/api/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          taskId,
+          taskTitle: submissionData.taskTitle,
+          candidates: submissionData.candidates,
+          note: submissionData.note,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.submission) {
+          setRecruiterSubmissions((prev) => [data.submission, ...prev]);
+        }
+      }
+    } catch {}
 
     if (taskId) {
       setCompletedTaskIds((prev) => (prev.includes(taskId) ? prev : [...prev, taskId]));
@@ -300,8 +329,14 @@ export default function App() {
     }
   };
 
-  const handleApproveSubmission = (subId) => {
+  const handleApproveSubmission = async (subId) => {
     const targetSub = recruiterSubmissions.find((s) => s.id === subId);
+    try {
+      await apiFetch(`/api/submissions/${encodeURIComponent(subId)}/approve`, {
+        method: "POST",
+      });
+    } catch {}
+
     setRecruiterSubmissions((prev) =>
       prev.map((s) => (s.id === subId ? { ...s, status: "Approved by HR" } : s))
     );
@@ -392,19 +427,20 @@ export default function App() {
       });
   }, []);
 
-  // Auto run search when filters change
+  // Auto run search when filters change (only when authenticated)
   useEffect(() => {
-    if (!branches.length) return;
+    if (!branches.length || !session?.userId) return;
     const timer = setTimeout(() => {
       runSearch();
     }, 180);
     return () => clearTimeout(timer);
-  }, [jd, minCgpa, maxBacklogs, topK, selectedBranches, branches.length]);
+  }, [jd, minCgpa, maxBacklogs, topK, selectedBranches, branches.length, session?.userId]);
 
   const runSearch = async () => {
+    if (!session?.userId) return;
     setLoading(true);
     try {
-      const res = await fetch("/api/match", {
+      const res = await apiFetch("/api/match", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -415,6 +451,7 @@ export default function App() {
           top_k: Number(topK),
         }),
       });
+      if (!res.ok) return;
       const data = await res.json();
       setStats({
         total: data.total_students ?? 0,
@@ -515,8 +552,7 @@ export default function App() {
     return (
       <>
         <LandingPage
-          onOpenLogin={() => setShowLanding(false)}
-          onQuickLogin={handleQuickLogin}
+          onOpenLogin={handleOpenLoginFromLanding}
           isPwaInstalled={isPwaInstalled}
           onInstallClick={handleInstallClick}
         />
@@ -526,7 +562,13 @@ export default function App() {
   }
 
   if (!session) {
-    return <LoginScreen onLoginSuccess={handleLoginSuccess} />;
+    return (
+      <LoginScreen
+        onLoginSuccess={handleLoginSuccess}
+        initialRole={loginScreenInit.role}
+        initialMode={loginScreenInit.mode}
+      />
+    );
   }
 
   return (
@@ -634,12 +676,7 @@ export default function App() {
           isOpen={isLoginModalOpen}
           onClose={() => setIsLoginModalOpen(false)}
           activeRole={session.role}
-          onSelectRole={(role) => {
-            handleLoginSuccess({
-              ...session,
-              role: role,
-            });
-          }}
+          onAuthenticated={handleLoginSuccess}
         />
         {pwaGuideModal}
       </div>

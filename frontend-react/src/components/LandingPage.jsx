@@ -17,7 +17,7 @@ import {
 import { PodexHeroMeshBackdrop } from "./PodexHeroMeshBackdrop";
 import { PodexReveal } from "./ScrollMotionPrimitives";
 
-export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInstallClick }) {
+export function LandingPage({ onOpenLogin, isPwaInstalled, onInstallClick }) {
   return (
     <div className="landing-page">
       {/* Top Banner Navigation */}
@@ -48,21 +48,14 @@ export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInsta
           <button
             type="button"
             className="btn-secondary btn-sm"
-            onClick={() => onQuickLogin("recruiter")}
+            onClick={() => onOpenLogin("recruiter", "register")}
           >
-            Demo Recruiter
-          </button>
-          <button
-            type="button"
-            className="btn-secondary btn-sm"
-            onClick={() => onQuickLogin("hr")}
-          >
-            Demo HR Manager
+            Create Company Account
           </button>
           <button
             type="button"
             className="btn-primary"
-            onClick={onOpenLogin}
+            onClick={() => onOpenLogin("hr", "signin")}
           >
             <span>Sign In / Portal Access</span>
             <ArrowRight className="icon-xs" />
@@ -82,16 +75,16 @@ export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInsta
         </p>
 
         <div className="landing-hero-ctas">
-          <button type="button" className="btn-primary btn-lg" onClick={onOpenLogin}>
+          <button type="button" className="btn-primary btn-lg" onClick={() => onOpenLogin("hr", "signin")}>
             <span>Enter Institutional Portal</span>
             <ArrowRight className="icon-sm" />
           </button>
           <button
             type="button"
             className="btn-secondary btn-lg"
-            onClick={() => onQuickLogin("hr")}
+            onClick={() => onOpenLogin("recruiter", "register")}
           >
-            <span>Explore HR &amp; Recruiter Workflow</span>
+            <span>Create Company Recruiter Account</span>
           </button>
         </div>
 
@@ -149,9 +142,9 @@ export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInsta
             <button
               type="button"
               className="btn-role-action"
-              onClick={() => onQuickLogin("hr")}
+              onClick={() => onOpenLogin("hr", "signin")}
             >
-              Log In as HR Manager &rarr;
+              Sign In as HR Manager &rarr;
             </button>
           </div>
 
@@ -175,9 +168,9 @@ export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInsta
             <button
               type="button"
               className="btn-role-action"
-              onClick={() => onQuickLogin("recruiter")}
+              onClick={() => onOpenLogin("recruiter", "signin")}
             >
-              Log In as Recruiter &rarr;
+              Sign In as Recruiter &rarr;
             </button>
           </div>
 
@@ -201,9 +194,9 @@ export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInsta
             <button
               type="button"
               className="btn-role-action"
-              onClick={() => onQuickLogin("cgpu")}
+              onClick={() => onOpenLogin("cgpu", "signin")}
             >
-              Log In as CGPU Faculty &rarr;
+              Sign In as CGPU Faculty &rarr;
             </button>
           </div>
 
@@ -227,9 +220,9 @@ export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInsta
             <button
               type="button"
               className="btn-role-action"
-              onClick={() => onQuickLogin("admin")}
+              onClick={() => onOpenLogin("admin", "signin")}
             >
-              Log In as Corporate Dean &rarr;
+              Sign In as Corporate Dean &rarr;
             </button>
           </div>
         </div>

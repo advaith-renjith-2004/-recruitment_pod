@@ -31,7 +31,16 @@ def test_health_includes_firestore_status(monkeypatch: pytest.MonkeyPatch) -> No
         assert data["firestore_error"] == "Firestore is not configured."
 
 
-def test_backwards_compatible_routes_available() -> None:
+def _login_as(client: TestClient, email: str, password: str, expected_role: str) -> None:
+    res = client.post(
+        "/api/auth/login",
+        json={"email": email, "password": password, "expected_role": expected_role},
+    )
+    assert res.status_code == 200, res.text
+
+
+def test_backwards_compatible_routes_available(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PODEX_AUTH_STORE_PATH", str(tmp_path / "auth_store.json"))
     with TestClient(main_mod.app) as client:
         for route in [
             "/",
@@ -40,11 +49,15 @@ def test_backwards_compatible_routes_available() -> None:
             "/favicon.png",
             "/api/health",
             "/api/metadata",
-            "/api/admin/audit",
-            "/api/admin/students",
         ]:
             res = client.get(route)
             assert res.status_code == 200, f"GET {route} failed with {res.status_code}"
+
+        _login_as(client, "cgpu.coord@college.edu", "cgpu2026", "cgpu")
+
+        for protected_route in ["/api/admin/audit", "/api/admin/students"]:
+            res = client.get(protected_route)
+            assert res.status_code == 200, f"GET {protected_route} failed with {res.status_code}"
 
         r_match = client.post(
             "/api/match",
@@ -73,9 +86,10 @@ def test_backwards_compatible_routes_available() -> None:
 
 
 def test_firestore_sync_and_upsert_lifecycle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Isolate CSV writes to tmp_path
+    # Isolate CSV writes and auth store to tmp_path
     tmp_csv = tmp_path / "cohort.csv"
     monkeypatch.setattr(main_mod, "_resolve_writable_csv_path", lambda: tmp_csv)
+    monkeypatch.setenv("PODEX_AUTH_STORE_PATH", str(tmp_path / "auth_store.json"))
 
     persisted_docs: dict[str, dict] = {
         "POD-2027-8888": {
@@ -109,6 +123,7 @@ def test_firestore_sync_and_upsert_lifecycle(tmp_path: Path, monkeypatch: pytest
     monkeypatch.setattr(main_mod, "_FIRESTORE_SYNCED", False)
 
     with TestClient(main_mod.app) as client:
+        _login_as(client, "cgpu.coord@college.edu", "cgpu2026", "cgpu")
         # Startup lifespan should have merged POD-2027-8888 from Firestore
         students_resp = client.get("/api/admin/students")
         assert students_resp.status_code == 200
@@ -145,6 +160,7 @@ def test_firestore_sync_and_upsert_lifecycle(tmp_path: Path, monkeypatch: pytest
 def test_firestore_upsert_failure_falls_back_to_csv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     tmp_csv = tmp_path / "cohort_fallback.csv"
     monkeypatch.setattr(main_mod, "_resolve_writable_csv_path", lambda: tmp_csv)
+    monkeypatch.setenv("PODEX_AUTH_STORE_PATH", str(tmp_path / "auth_store.json"))
     monkeypatch.setattr(
         main_mod,
         "get_firestore_status",
@@ -159,6 +175,7 @@ def test_firestore_upsert_failure_falls_back_to_csv(tmp_path: Path, monkeypatch:
     monkeypatch.setattr(main_mod, "upsert_student_record", failing_upsert)
 
     with TestClient(main_mod.app) as client:
+        _login_as(client, "cgpu.coord@college.edu", "cgpu2026", "cgpu")
         resp = client.post(
             "/api/admin/students",
             json={

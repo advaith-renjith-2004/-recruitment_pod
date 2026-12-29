@@ -1,53 +1,213 @@
-import { useState } from "react";
-import { Users, Building2, Briefcase, GraduationCap, ArrowRight, Lock } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import {
+  Users,
+  Building2,
+  Briefcase,
+  GraduationCap,
+  ArrowRight,
+  Lock,
+  AlertCircle,
+  UserPlus,
+  LogIn,
+} from "lucide-react";
 import { PodexHeroMeshBackdrop } from "./PodexHeroMeshBackdrop";
+import { apiFetch, setAuthToken } from "../utils/api";
 
-export function LoginScreen({ onLoginSuccess }) {
-  const [activeTab, setActiveTab] = useState("hr"); // hr, recruiter, cgpu, admin
+const ROLE_META = {
+  hr: {
+    tabLabel: "HR Lead Log In",
+    submitLabel: "Sign In as HR Manager",
+    emailLabel: "Corporate Email / HR Lead ID",
+    emailPlaceholder: "hr.lead@company.com",
+    passwordLabel: "Access Password",
+    noticeClass: "hr",
+    scopeTitle: "HR Lead Scope:",
+    scopeDesc:
+      "Assign hiring tasks to recruiters, review candidate shortlists submitted by recruiters, approve top talent, and chat directly with Placement Cell coordinators.",
+    icon: Users,
+  },
+  recruiter: {
+    tabLabel: "Recruiter Log In",
+    submitLabel: "Sign In as Recruiter",
+    emailLabel: "Corporate Email / Recruiter ID",
+    emailPlaceholder: "talent@company.com",
+    passwordLabel: "Access Password",
+    noticeClass: "",
+    scopeTitle: "Recruiter Scope:",
+    scopeDesc:
+      "View assigned tasks from HR, search anonymized student pods by skill depth, filter eligibility, and submit candidate shortlists to HR.",
+    icon: Building2,
+  },
+  cgpu: {
+    tabLabel: "Placement Cell Log In",
+    submitLabel: "Sign In to Placement Portal",
+    emailLabel: "College CGPU Staff Email / Official ID",
+    emailPlaceholder: "cgpu.coord@college.edu",
+    passwordLabel: "Portal Password",
+    noticeClass: "cgpu",
+    scopeTitle: "Placement Cell Scope:",
+    scopeDesc:
+      "Manage student pod records, update placement statuses, verify credentials, and chat directly with Corporate HR Managers.",
+    icon: Briefcase,
+  },
+  admin: {
+    tabLabel: "Dean Log In",
+    submitLabel: "Sign In as Corporate Dean",
+    emailLabel: "Dean / Administration Official Email",
+    emailPlaceholder: "dean.placements@college.edu",
+    passwordLabel: "Executive Password",
+    noticeClass: "admin",
+    scopeTitle: "Placement Dean Scope:",
+    scopeDesc:
+      "Executive oversight of batch placement analytics, Firestore sync governance, and PII-stripped compliance audits.",
+    icon: GraduationCap,
+  },
+};
 
-  const [hrEmail, setHrEmail] = useState("hr.lead@company.com");
-  const [hrPass, setHrPass] = useState("hr2026");
+export function LoginScreen({
+  onLoginSuccess,
+  initialRole = "hr",
+  initialMode = "signin",
+}) {
+  const [authMode, setAuthMode] = useState(initialMode); // "signin" | "register"
+  const [activeTab, setActiveTab] = useState(initialRole || "hr");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  const [recruiterEmail, setRecruiterEmail] = useState("talent@company.com");
-  const [recruiterPass, setRecruiterPass] = useState("recruiter2026");
+  // Create Company Account state
+  const [companyName, setCompanyName] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regConfirmPassword, setRegConfirmPassword] = useState("");
 
-  const [cgpuEmail, setCgpuEmail] = useState("cgpu.coord@college.edu");
-  const [cgpuPass, setCgpuPass] = useState("cgpu2026");
+  const emailInputRef = useRef(null);
+  const companyInputRef = useRef(null);
 
-  const [adminEmail, setAdminEmail] = useState("dean.placements@college.edu");
-  const [adminPass, setAdminPass] = useState("admin2026");
+  useEffect(() => {
+    if (initialRole && ROLE_META[initialRole]) {
+      setActiveTab(initialRole);
+    }
+  }, [initialRole]);
 
-  const handleLogin = (role, email) => {
-    let session = {
-      role: role,
-      email: email,
-      loginTime: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-    };
+  useEffect(() => {
+    if (initialMode === "register" || initialMode === "signin") {
+      setAuthMode(initialMode);
+    }
+  }, [initialMode]);
 
-    if (role === "hr") {
-      session.name = "Company HR Lead & Manager";
-      session.org = "Company Solutions / Corporate Partner";
-      session.scope = "Task Assignment, Recruiter Review & CGPU Chat";
-      session.avatar = "HR";
-    } else if (role === "recruiter") {
-      session.name = "Company Talent Recruiter";
-      session.org = "Company Solutions / Corporate Partner";
-      session.scope = "Candidate Search & Shortlist Submission to HR";
-      session.avatar = "TR";
-    } else if (role === "cgpu") {
-      session.name = "Prof. Placement Coordinator";
-      session.org = "College CGPU Placement Cell";
-      session.scope = "Cohort Management, Student CRUD & HR Chat";
-      session.avatar = "PC";
-    } else if (role === "admin") {
-      session.name = "Dean of Corporate Relations";
-      session.org = "College Executive Administration";
-      session.scope = "Full Institutional Governance & Audit";
-      session.avatar = "AD";
+  const handleSelectRoleTab = (roleKey) => {
+    setActiveTab(roleKey);
+    setAuthMode("signin");
+    setPassword("");
+    setErrorMsg("");
+    setTimeout(() => {
+      emailInputRef.current?.focus();
+    }, 20);
+  };
+
+  const handleSwitchMode = (mode) => {
+    setAuthMode(mode);
+    setErrorMsg("");
+    setTimeout(() => {
+      if (mode === "register") {
+        companyInputRef.current?.focus();
+      } else {
+        emailInputRef.current?.focus();
+      }
+    }, 20);
+  };
+
+  const handleSignInSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg("");
+    setSubmitting(true);
+
+    try {
+      const res = await apiFetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          expected_role: activeTab,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.detail || "Authentication failed. Please check your credentials.");
+        return;
+      }
+      setAuthToken(data.token);
+      setPassword("");
+      onLoginSuccess({
+        ...data.user,
+        loginTime: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      });
+    } catch {
+      setErrorMsg("Unable to reach authentication server. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg("");
+
+    if (companyName.trim().length < 2) {
+      setErrorMsg("Company name must be at least 2 characters.");
+      return;
+    }
+    if (regEmail.trim().length < 3 || !regEmail.includes("@")) {
+      setErrorMsg("Please enter a valid corporate work email address.");
+      return;
+    }
+    if (regPassword.length < 8) {
+      setErrorMsg("Password must be at least 8 characters long.");
+      return;
+    }
+    if (regPassword !== regConfirmPassword) {
+      setErrorMsg("Passwords do not match.");
+      return;
     }
 
-    onLoginSuccess(session);
+    setSubmitting(true);
+    try {
+      const res = await apiFetch("/api/auth/register-company", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          company_name: companyName.trim(),
+          email: regEmail.trim(),
+          full_name: fullName.trim() || undefined,
+          password: regPassword,
+          confirm_password: regConfirmPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.detail || "Could not create company account.");
+        return;
+      }
+      setAuthToken(data.token);
+      setRegPassword("");
+      setRegConfirmPassword("");
+      onLoginSuccess({
+        ...data.user,
+        loginTime: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      });
+    } catch {
+      setErrorMsg("Unable to reach registration server. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
+
+  const activeMeta = ROLE_META[activeTab] || ROLE_META.hr;
+  const ActiveIcon = activeMeta.icon;
 
   return (
     <div className="login-gate-screen">
@@ -62,261 +222,198 @@ export function LoginScreen({ onLoginSuccess }) {
           </div>
         </div>
 
-        {/* 4-Role Navigation Tabs */}
-        <div className="login-role-tabs four-tabs" role="tablist">
+        {/* Mode Switch: Sign In vs Create Company Account */}
+        <div className="login-mode-switch" role="tablist" aria-label="Authentication Mode">
           <button
             type="button"
-            className={`login-role-tab ${activeTab === "hr" ? "active" : ""}`}
-            onClick={() => setActiveTab("hr")}
+            role="tab"
+            aria-selected={authMode === "signin"}
+            className={`login-mode-btn ${authMode === "signin" ? "active" : ""}`}
+            onClick={() => handleSwitchMode("signin")}
           >
-            <Users className="icon-sm" />
-            <span>HR Lead Log In</span>
+            <LogIn className="icon-xs" />
+            <span>Sign In</span>
           </button>
           <button
             type="button"
-            className={`login-role-tab ${activeTab === "recruiter" ? "active" : ""}`}
-            onClick={() => setActiveTab("recruiter")}
+            role="tab"
+            aria-selected={authMode === "register"}
+            className={`login-mode-btn ${authMode === "register" ? "active" : ""}`}
+            onClick={() => handleSwitchMode("register")}
           >
-            <Building2 className="icon-sm" />
-            <span>Recruiter Log In</span>
-          </button>
-          <button
-            type="button"
-            className={`login-role-tab ${activeTab === "cgpu" ? "active" : ""}`}
-            onClick={() => setActiveTab("cgpu")}
-          >
-            <Briefcase className="icon-sm" />
-            <span>Placement Cell Log In</span>
-          </button>
-          <button
-            type="button"
-            className={`login-role-tab ${activeTab === "admin" ? "active" : ""}`}
-            onClick={() => setActiveTab("admin")}
-          >
-            <GraduationCap className="icon-sm" />
-            <span>Dean Log In</span>
+            <UserPlus className="icon-xs" />
+            <span>Create Company Account</span>
           </button>
         </div>
 
-        {/* HR Lead Panel */}
-        {activeTab === "hr" && (
-          <form
-            className="login-form-panel"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleLogin("hr", hrEmail);
-            }}
-          >
-            <div className="login-role-notice hr">
-              <Users className="icon-sm" />
-              <div>
-                <strong>HR Lead Scope:</strong> Assign hiring tasks to recruiters, review candidate shortlists submitted by recruiters, approve top talent, and chat directly with Placement Cell coordinators.
+        {authMode === "signin" ? (
+          <>
+            {/* 4-Role Navigation Tabs */}
+            <div className="login-role-tabs four-tabs" role="tablist" aria-label="Select Role">
+              {Object.entries(ROLE_META).map(([roleKey, meta]) => {
+                const TabIcon = meta.icon;
+                return (
+                  <button
+                    key={roleKey}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === roleKey}
+                    className={`login-role-tab ${activeTab === roleKey ? "active" : ""}`}
+                    onClick={() => handleSelectRoleTab(roleKey)}
+                  >
+                    <TabIcon className="icon-sm" />
+                    <span>{meta.tabLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <form className="login-form-panel" onSubmit={handleSignInSubmit}>
+              <div className={`login-role-notice ${activeMeta.noticeClass}`}>
+                <ActiveIcon className="icon-sm" />
+                <div>
+                  <strong>{activeMeta.scopeTitle}</strong> {activeMeta.scopeDesc}
+                </div>
               </div>
-            </div>
 
-            <div className="login-field">
-              <label>Corporate Email / HR Lead ID</label>
-              <input
-                type="text"
-                className="login-input"
-                value={hrEmail}
-                onChange={(e) => setHrEmail(e.target.value)}
-                placeholder="hr.lead@company.com"
-                required
-              />
-            </div>
+              {errorMsg && (
+                <div className="feedback-alert error" role="alert">
+                  <AlertCircle className="icon-sm" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
 
-            <div className="login-field">
-              <label>Access Password</label>
-              <input
-                type="password"
-                className="login-input"
-                value={hrPass}
-                onChange={(e) => setHrPass(e.target.value)}
-                placeholder="Enter password"
-                required
-              />
-            </div>
+              <div className="login-field">
+                <label htmlFor="login-email-input">{activeMeta.emailLabel}</label>
+                <input
+                  id="login-email-input"
+                  ref={emailInputRef}
+                  type="text"
+                  className="login-input"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={activeMeta.emailPlaceholder}
+                  autoComplete="username"
+                  required
+                />
+              </div>
 
-            <div className="login-button-row">
-              <button type="submit" className="btn-login-submit">
-                <span>Sign In as HR Manager</span>
-                <ArrowRight className="icon-xs" />
-              </button>
-              <button
-                type="button"
-                className="btn-login-demo"
-                onClick={() => handleLogin("hr", "hr.lead@company.com")}
-              >
-                Instant Demo Login (HR)
-              </button>
-            </div>
-          </form>
-        )}
+              <div className="login-field">
+                <label htmlFor="login-password-input">{activeMeta.passwordLabel}</label>
+                <input
+                  id="login-password-input"
+                  type="password"
+                  className="login-input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  required
+                />
+              </div>
 
-        {/* Recruiter Panel */}
-        {activeTab === "recruiter" && (
-          <form
-            className="login-form-panel"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleLogin("recruiter", recruiterEmail);
-            }}
-          >
+              <div className="login-button-row">
+                <button type="submit" className="btn-login-submit" disabled={submitting}>
+                  <span>{submitting ? "Verifying Credentials..." : activeMeta.submitLabel}</span>
+                  <ArrowRight className="icon-xs" />
+                </button>
+              </div>
+            </form>
+          </>
+        ) : (
+          <form className="login-form-panel" onSubmit={handleRegisterSubmit}>
             <div className="login-role-notice">
               <Building2 className="icon-sm" />
               <div>
-                <strong>Recruiter Scope:</strong> View assigned tasks from HR, search anonymized student pods by skill depth, filter eligibility, and submit candidate shortlists to HR.
+                <strong>New Company Recruiter Workspace:</strong> Register your company to get an isolated, tenant-scoped Recruiter workspace with bias-free candidate discovery and shortlist management.
+              </div>
+            </div>
+
+            {errorMsg && (
+              <div className="feedback-alert error" role="alert">
+                <AlertCircle className="icon-sm" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <div className="login-field-grid">
+              <div className="login-field">
+                <label htmlFor="reg-company-input">Company Name</label>
+                <input
+                  id="reg-company-input"
+                  ref={companyInputRef}
+                  type="text"
+                  className="login-input"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="e.g. Acme Cloud Systems"
+                  required
+                />
+              </div>
+
+              <div className="login-field">
+                <label htmlFor="reg-fullname-input">Recruiter Name (Optional)</label>
+                <input
+                  id="reg-fullname-input"
+                  type="text"
+                  className="login-input"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="e.g. Priya Menon"
+                />
               </div>
             </div>
 
             <div className="login-field">
-              <label>Corporate Email / Recruiter ID</label>
+              <label htmlFor="reg-email-input">Work Email / User ID</label>
               <input
-                type="text"
+                id="reg-email-input"
+                type="email"
                 className="login-input"
-                value={recruiterEmail}
-                onChange={(e) => setRecruiterEmail(e.target.value)}
-                placeholder="talent@company.com"
+                value={regEmail}
+                onChange={(e) => setRegEmail(e.target.value)}
+                placeholder="recruiter@yourcompany.com"
+                autoComplete="email"
                 required
               />
             </div>
 
-            <div className="login-field">
-              <label>Access Passcode</label>
-              <input
-                type="password"
-                className="login-input"
-                value={recruiterPass}
-                onChange={(e) => setRecruiterPass(e.target.value)}
-                placeholder="Enter password"
-                required
-              />
-            </div>
+            <div className="login-field-grid">
+              <div className="login-field">
+                <label htmlFor="reg-password-input">Password (min 8 chars)</label>
+                <input
+                  id="reg-password-input"
+                  type="password"
+                  className="login-input"
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  placeholder="Create a strong password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                />
+              </div>
 
-            <div className="login-button-row">
-              <button type="submit" className="btn-login-submit">
-                <span>Sign In as Recruiter</span>
-                <ArrowRight className="icon-xs" />
-              </button>
-              <button
-                type="button"
-                className="btn-login-demo"
-                onClick={() => handleLogin("recruiter", "talent@company.com")}
-              >
-                Instant Demo Login (Recruiter)
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Placement Cell Faculty Panel */}
-        {activeTab === "cgpu" && (
-          <form
-            className="login-form-panel"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleLogin("cgpu", cgpuEmail);
-            }}
-          >
-            <div className="login-role-notice cgpu">
-              <Briefcase className="icon-sm" />
-              <div>
-                <strong>Placement Cell Scope:</strong> Manage student pod records, update placement statuses, verify credentials, and chat directly with Corporate HR Managers.
+              <div className="login-field">
+                <label htmlFor="reg-confirm-input">Confirm Password</label>
+                <input
+                  id="reg-confirm-input"
+                  type="password"
+                  className="login-input"
+                  value={regConfirmPassword}
+                  onChange={(e) => setRegConfirmPassword(e.target.value)}
+                  placeholder="Re-enter password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                />
               </div>
             </div>
 
-            <div className="login-field">
-              <label>College CGPU Staff Email / Official ID</label>
-              <input
-                type="text"
-                className="login-input"
-                value={cgpuEmail}
-                onChange={(e) => setCgpuEmail(e.target.value)}
-                placeholder="cgpu@college.edu"
-                required
-              />
-            </div>
-
-            <div className="login-field">
-              <label>Portal Password</label>
-              <input
-                type="password"
-                className="login-input"
-                value={cgpuPass}
-                onChange={(e) => setCgpuPass(e.target.value)}
-                placeholder="Enter password"
-                required
-              />
-            </div>
-
             <div className="login-button-row">
-              <button type="submit" className="btn-login-submit">
-                <span>Sign In to Placement Portal</span>
+              <button type="submit" className="btn-login-submit" disabled={submitting}>
+                <span>{submitting ? "Creating Company Account..." : "Create Company Recruiter Account"}</span>
                 <ArrowRight className="icon-xs" />
-              </button>
-              <button
-                type="button"
-                className="btn-login-demo"
-                onClick={() => handleLogin("cgpu", "cgpu.coord@college.edu")}
-              >
-                Instant Demo Login (Placement Cell)
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Corporate Placement Dean / Admin Panel */}
-        {activeTab === "admin" && (
-          <form
-            className="login-form-panel"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleLogin("admin", adminEmail);
-            }}
-          >
-            <div className="login-role-notice admin">
-              <GraduationCap className="icon-sm" />
-              <div>
-                <strong>Placement Dean Scope:</strong> Executive oversight of batch placement analytics, Firestore sync governance, and PII-stripped compliance audits.
-              </div>
-            </div>
-
-            <div className="login-field">
-              <label>Dean / Administration Official Email</label>
-              <input
-                type="text"
-                className="login-input"
-                value={adminEmail}
-                onChange={(e) => setAdminEmail(e.target.value)}
-                placeholder="dean.placements@college.edu"
-                required
-              />
-            </div>
-
-            <div className="login-field">
-              <label>Executive Password</label>
-              <input
-                type="password"
-                className="login-input"
-                value={adminPass}
-                onChange={(e) => setAdminPass(e.target.value)}
-                placeholder="Enter password"
-                required
-              />
-            </div>
-
-            <div className="login-button-row">
-              <button type="submit" className="btn-login-submit">
-                <span>Sign In as Corporate Dean</span>
-                <ArrowRight className="icon-xs" />
-              </button>
-              <button
-                type="button"
-                className="btn-login-demo"
-                onClick={() => handleLogin("admin", "dean.placements@college.edu")}
-              >
-                Instant Demo Login (Placement Dean)
               </button>
             </div>
           </form>
@@ -324,7 +421,7 @@ export function LoginScreen({ onLoginSuccess }) {
 
         <div className="login-footer-security">
           <Lock className="icon-xs" />
-          <span>Biometric &amp; Institutional Single-Sign-On Verified &bull; College Engineering Portal 2026</span>
+          <span>Server-Verified Credentials &amp; Tenant-Scoped Session Tokens &bull; College Engineering Portal 2026</span>
         </div>
       </div>
     </div>

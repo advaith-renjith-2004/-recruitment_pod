@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { ScrollLiftCard, PodexReveal } from "./ScrollMotionPrimitives";
+import { apiFetch } from "../utils/api";
 import {
   UserPlus,
   ShieldCheck,
@@ -49,7 +50,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
   const fetchRoster = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/students");
+      const res = await apiFetch("/api/admin/students");
       const data = await res.json();
       setRoster(data.students || []);
     } catch (err) {
@@ -129,7 +130,7 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
     };
 
     try {
-      const res = await fetch("/api/admin/students", {
+      const res = await apiFetch("/api/admin/students", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
