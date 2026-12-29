@@ -63,6 +63,7 @@ export function Sidebar({
   onToggleTheme,
   onNavigateHome,
   onOpenChat,
+  activeTaskCount = 0,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [presetsExpanded, setPresetsExpanded] = useState(true);
@@ -320,6 +321,9 @@ export function Sidebar({
                 >
                   <ClipboardList className="icon-sm" />
                   <span>Assigned HR Tasks</span>
+                  {activeTaskCount > 0 && (
+                    <span className="nav-count-badge has-items">{activeTaskCount}</span>
+                  )}
                 </button>
               </div>
             )}

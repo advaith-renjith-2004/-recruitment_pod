@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { ScrollLiftCard, PodexReveal } from "./ScrollMotionPrimitives";
+import { isTaskCompleted } from "../utils/hrTasks";
 import {
   SlidersHorizontal,
   RotateCcw,
@@ -104,6 +105,34 @@ export const PRESETS = {
   },
 };
 
+function AssignedTaskBanner({ task, onApplySpecs }) {
+  if (!task) return null;
+
+  return (
+    <div className="assigned-task-banner">
+      <div className="task-banner-left">
+        <ClipboardList className="icon-sm text-accent" />
+        <div>
+          <strong>HR Task Assigned:</strong> {task.title}
+          <span className="task-banner-sub">
+            Target: {task.targetCount ?? task.targetCandidates ?? task.target} Candidates &bull; Min CGPA: {task.minCgpa} &bull; Max BL: {task.maxBacklogs}
+          </span>
+        </div>
+      </div>
+      {onApplySpecs && (
+        <button
+          type="button"
+          className="btn-primary btn-xs"
+          onClick={() => onApplySpecs(task)}
+        >
+          <span>Apply Task Specs</span>
+          <ArrowRight className="icon-xs" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function RecruiterView({
   jd,
   setJd,
@@ -120,6 +149,8 @@ export function RecruiterView({
   onEditStudent,
   userRole,
   activeTasks = [],
+  completedTaskIds = new Set(),
+  submittedCountsByTask = {},
   onSubmitShortlistToHr,
   onApplyTask,
 }) {
@@ -196,13 +227,18 @@ export function RecruiterView({
     document.body.removeChild(link);
   };
 
+  const activeTask = activeTasks.find(
+    (t) => !isTaskCompleted(t, completedTaskIds, submittedCountsByTask)
+  );
+
   const handleConfirmSubmitToHr = (e) => {
     e.preventDefault();
     if (onSubmitShortlistToHr) {
       onSubmitShortlistToHr({
         candidates: shortlistedCandidates,
         note: submissionNote.trim(),
-        taskTitle: activeTasks[0]?.title || "General Candidate Search",
+        taskId: activeTask?.id || null,
+        taskTitle: activeTask?.title || "General Candidate Search",
       });
       setShowSubmitModal(false);
       setSubmissionNote("");
@@ -214,29 +250,9 @@ export function RecruiterView({
   return (
     <div className="recruiter-view">
       {/* Recruiter Assigned Task Banner */}
-      {userRole === "recruiter" && activeTasks.length > 0 && (
-        <div className="assigned-task-banner">
-          <div className="task-banner-left">
-            <ClipboardList className="icon-sm text-accent" />
-            <div>
-              <strong>HR Task Assigned:</strong> {activeTasks[0].title}
-              <span className="task-banner-sub">
-                Target: {activeTasks[0].targetCount} Candidates &bull; Min CGPA: {activeTasks[0].minCgpa} &bull; Max BL: {activeTasks[0].maxBacklogs}
-              </span>
-            </div>
-          </div>
-          {onApplyTask && (
-            <button
-              type="button"
-              className="btn-primary btn-xs"
-              onClick={() => onApplyTask(activeTasks[0])}
-            >
-              <span>Apply Task Specs</span>
-              <ArrowRight className="icon-xs" />
-            </button>
-          )}
-        </div>
-      )}
+      {userRole === "recruiter" && activeTask ? (
+        <AssignedTaskBanner task={activeTask} onApplySpecs={onApplyTask} />
+      ) : null}
 
       {submissionSuccess && (
         <div className="feedback-alert success" style={{ marginBottom: "1rem" }}>

@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { ScrollLiftCard, PodexReveal } from "./ScrollMotionPrimitives";
+import { isTaskCompleted } from "../utils/hrTasks";
 import {
   ClipboardList,
   Plus,
@@ -16,6 +17,8 @@ import {
 export function HrTaskPanel({
   session,
   tasks,
+  completedTaskIds = new Set(),
+  submittedCountsByTask = {},
   onCreateTask,
   submissions,
   onApproveSubmission,
@@ -68,16 +71,18 @@ export function HrTaskPanel({
 
   const pendingCount = submissions.filter((s) => s.status === "Pending HR Review").length;
   const approvedCount = submissions.filter((s) => s.status === "Approved by HR").length;
-  const totalTarget = tasks.reduce((sum, t) => sum + (Number(t.targetCount) || 0), 0);
+  const activeTasks = tasks.filter((t) => !isTaskCompleted(t, completedTaskIds, submittedCountsByTask));
+  const completedTasks = tasks.filter((t) => isTaskCompleted(t, completedTaskIds, submittedCountsByTask));
+  const totalTarget = activeTasks.reduce((sum, t) => sum + (Number(t.targetCount) || 0), 0);
 
   return (
     <div className="admin-view hr-task-panel">
       {/* Top KPI Strip matching AdminView & RecruiterView */}
       <div className="admin-kpi-strip">
         <ScrollLiftCard className="admin-kpi-card" travel={16}>
-          <div className="kpi-val">{tasks.length}</div>
+          <div className="kpi-val">{activeTasks.length}</div>
           <div className="kpi-label">Active Hiring Tasks</div>
-          <div className="kpi-sub">Assigned to Recruiters</div>
+          <div className="kpi-sub">{completedTasks.length} Completed</div>
         </ScrollLiftCard>
         <ScrollLiftCard className="admin-kpi-card" travel={16}>
           <div className="kpi-val">{pendingCount}</div>
@@ -248,27 +253,31 @@ export function HrTaskPanel({
         <section className="card-box">
         <div className="card-box-header">
           <ClipboardList className="icon-sm" />
-          <h3>Active Recruitment Tasks Assigned to Recruiters ({tasks.length})</h3>
+          <h3>Active Recruitment Tasks Assigned to Recruiters ({activeTasks.length})</h3>
         </div>
         <p className="card-box-desc">
           Role specifications and eligibility cutoffs currently assigned to your recruiting team.
         </p>
 
-        {tasks.length === 0 ? (
+        {activeTasks.length === 0 ? (
           <div className="empty-state-card">
-            <p className="empty-state-title">No recruitment tasks assigned yet.</p>
+            <p className="empty-state-title">
+              {completedTasks.length > 0
+                ? "All assigned recruitment tasks are completed."
+                : "No recruitment tasks assigned yet."}
+            </p>
             <button
               type="button"
               className="btn-secondary btn-sm"
               onClick={() => setShowCreateModal(true)}
               style={{ marginTop: "0.75rem" }}
             >
-              Assign First Task
+              {completedTasks.length > 0 ? "Assign Another Task" : "Assign First Task"}
             </button>
           </div>
         ) : (
           <div className="tasks-grid">
-            {tasks.map((t) => (
+            {activeTasks.map((t) => (
               <div key={t.id} className="hr-task-card">
                 <div className="task-card-header">
                   <span className="task-id-badge">{t.id}</span>
@@ -303,6 +312,44 @@ export function HrTaskPanel({
         )}
       </section>
       </PodexReveal>
+
+      {completedTasks.length > 0 && (
+        <PodexReveal delay={0.08}>
+          <section className="card-box">
+            <div className="card-box-header">
+              <CheckCircle2 className="icon-sm text-accent" />
+              <h3>Completed Recruitment Tasks ({completedTasks.length})</h3>
+            </div>
+            <p className="card-box-desc">
+              Tasks whose shortlists have been submitted by recruiters and are archived from the active recruiter banner.
+            </p>
+            <div className="tasks-grid">
+              {completedTasks.map((t) => {
+                const submitted = Number(submittedCountsByTask?.[t.id] ?? t.submittedCount ?? 0);
+                return (
+                  <div key={t.id} className="hr-task-card completed">
+                    <div className="task-card-header">
+                      <span className="task-id-badge">{t.id}</span>
+                      <span className="task-status-pill completed">Completed</span>
+                    </div>
+                    <h4>{t.title}</h4>
+                    <p className="task-jd-preview">{t.jd}</p>
+                    <div className="task-specs-row">
+                      <span className="spec-chip">Submitted: <strong>{submitted} / {t.targetCount}</strong></span>
+                      <span className="spec-chip">Min CGPA: <strong>{Number(t.minCgpa).toFixed(2)}</strong></span>
+                    </div>
+                    <div className="task-card-footer">
+                      <span className="task-assignee">
+                        Assigned: <strong>{t.assignedRecruiter}</strong>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </PodexReveal>
+      )}
 
       {/* Create New Task Modal */}
       {showCreateModal && (

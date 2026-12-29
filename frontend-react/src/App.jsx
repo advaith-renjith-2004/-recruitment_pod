@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useMemo, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { LoginModal } from "./components/LoginModal";
 import { LoginScreen } from "./components/LoginScreen";
@@ -8,6 +8,7 @@ import { HrTaskPanel } from "./components/HrTaskPanel";
 import { HrCgpuChat } from "./components/HrCgpuChat";
 import { RecruiterView, PRESETS } from "./components/RecruiterView";
 import { AdminView } from "./components/AdminView";
+import { getSubmittedCountsByTask, isTaskCompleted } from "./utils/hrTasks";
 
 const INITIAL_HR_TASKS = [
   {
@@ -84,6 +85,15 @@ export default function App() {
     }
   });
 
+  const [completedTaskIds, setCompletedTaskIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem("podex_completed_hr_tasks");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [hrChatMessages, setHrChatMessages] = useState(() => {
     try {
       const saved = localStorage.getItem("podex_hr_chat");
@@ -104,6 +114,24 @@ export default function App() {
       localStorage.setItem("podex_recruiter_submissions", JSON.stringify(recruiterSubmissions));
     } catch {}
   }, [recruiterSubmissions]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("podex_completed_hr_tasks", JSON.stringify(completedTaskIds));
+    } catch {}
+  }, [completedTaskIds]);
+
+  const completedTaskIdSet = useMemo(() => new Set(completedTaskIds), [completedTaskIds]);
+
+  const submittedCountsByTask = useMemo(
+    () => getSubmittedCountsByTask(hrTasks, recruiterSubmissions),
+    [hrTasks, recruiterSubmissions]
+  );
+
+  const activeHrTasks = useMemo(
+    () => hrTasks.filter((t) => !isTaskCompleted(t, completedTaskIdSet, submittedCountsByTask)),
+    [hrTasks, completedTaskIdSet, submittedCountsByTask]
+  );
 
   useEffect(() => {
     try {
@@ -232,8 +260,14 @@ export default function App() {
   };
 
   const handleSubmitShortlistToHr = (submissionData) => {
+    const submittedCount = Array.isArray(submissionData.candidates)
+      ? submissionData.candidates.length
+      : 0;
+    const taskId = submissionData.taskId || null;
+
     const newSubmission = {
       id: `SUB-${Math.floor(1000 + Math.random() * 9000)}`,
+      taskId,
       taskTitle: submissionData.taskTitle,
       candidates: submissionData.candidates,
       note: submissionData.note,
@@ -248,12 +282,42 @@ export default function App() {
       status: "Pending HR Review",
     };
     setRecruiterSubmissions((prev) => [newSubmission, ...prev]);
+
+    if (taskId) {
+      setCompletedTaskIds((prev) => (prev.includes(taskId) ? prev : [...prev, taskId]));
+      setHrTasks((prev) =>
+        prev.map((t) =>
+          t.id === taskId
+            ? {
+                ...t,
+                status: "Completed",
+                completed: true,
+                submittedCount: (Number(t.submittedCount) || 0) + submittedCount,
+              }
+            : t
+        )
+      );
+    }
   };
 
   const handleApproveSubmission = (subId) => {
+    const targetSub = recruiterSubmissions.find((s) => s.id === subId);
     setRecruiterSubmissions((prev) =>
       prev.map((s) => (s.id === subId ? { ...s, status: "Approved by HR" } : s))
     );
+    const matchedTask = targetSub?.taskId
+      ? hrTasks.find((t) => t.id === targetSub.taskId)
+      : hrTasks.find((t) => t.title === targetSub?.taskTitle);
+    if (matchedTask) {
+      setCompletedTaskIds((prev) =>
+        prev.includes(matchedTask.id) ? prev : [...prev, matchedTask.id]
+      );
+      setHrTasks((prev) =>
+        prev.map((t) =>
+          t.id === matchedTask.id ? { ...t, status: "Completed", completed: true } : t
+        )
+      );
+    }
   };
 
   const handleSendHrChatMessage = (msg) => {
@@ -496,6 +560,7 @@ export default function App() {
           onToggleTheme={toggleTheme}
           onNavigateHome={() => setShowLanding(true)}
           onOpenChat={() => setIsHrChatOpen(true)}
+          activeTaskCount={activeHrTasks.length}
         />
 
         <main className="main-panel">
@@ -503,6 +568,8 @@ export default function App() {
             <HrTaskPanel
               session={session}
               tasks={hrTasks}
+              completedTaskIds={completedTaskIdSet}
+              submittedCountsByTask={submittedCountsByTask}
               onCreateTask={handleCreateHrTask}
               submissions={recruiterSubmissions}
               onApproveSubmission={handleApproveSubmission}
@@ -525,6 +592,8 @@ export default function App() {
               onOpenAIChat={() => setIsAIChatOpen(true)}
               userRole={session.role}
               activeTasks={hrTasks}
+              completedTaskIds={completedTaskIdSet}
+              submittedCountsByTask={submittedCountsByTask}
               onSubmitShortlistToHr={handleSubmitShortlistToHr}
               onApplyTask={handleApplyTaskToSearch}
               onEditStudent={(student) => {

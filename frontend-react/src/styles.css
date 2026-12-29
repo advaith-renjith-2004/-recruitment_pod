@@ -4084,6 +4084,11 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   color: var(--accent);
 }
 
+.task-status-pill.completed {
+  background: rgba(21, 128, 61, 0.12);
+  color: #15803d;
+}
+
 .hr-task-card h4 {
   margin: 0;
   font-size: 1rem;
