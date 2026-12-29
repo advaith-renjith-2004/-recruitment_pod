@@ -105,14 +105,14 @@ export function PodexHeroMeshBackdrop() {
           const dy = nodes[i].y - nodes[j].y;
           const dist = Math.hypot(dx, dy);
           if (dist < 145) {
-            ctx.strokeStyle = `rgba(148, 163, 184, ${(1 - dist / 145) * 0.22})`;
+            ctx.strokeStyle = `rgba(138, 14, 74, ${(1 - dist / 145) * 0.16})`;
             ctx.beginPath();
             ctx.moveTo(nodes[i].x, nodes[i].y);
             ctx.lineTo(nodes[j].x, nodes[j].y);
             ctx.stroke();
           }
         }
-        ctx.fillStyle = "rgba(100, 116, 139, 0.32)";
+        ctx.fillStyle = "rgba(138, 14, 74, 0.24)";
         ctx.beginPath();
         ctx.arc(nodes[i].x, nodes[i].y, 2, 0, Math.PI * 2);
         ctx.fill();
@@ -167,27 +167,27 @@ export function PodexHeroMeshBackdrop() {
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            <circle cx="140" cy="140" r="118" stroke="#FE5800" strokeWidth="14" />
+            <circle cx="140" cy="140" r="118" stroke="#8A0E4A" strokeWidth="14" />
             <circle
               cx="140"
               cy="140"
               r="86"
-              stroke="#64748B"
+              stroke="#B8326A"
               strokeWidth="2"
               strokeDasharray="8 8"
             />
             <polygon
               points="140,70 201,105 201,175 140,210 79,175 79,105"
-              stroke="#FE5800"
+              stroke="#8A0E4A"
               strokeWidth="3"
               fill="none"
             />
-            <circle cx="140" cy="70" r="5" fill="#FE5800" />
-            <circle cx="201" cy="105" r="5" fill="#FE5800" />
-            <circle cx="201" cy="175" r="5" fill="#FE5800" />
-            <circle cx="140" cy="210" r="5" fill="#FE5800" />
-            <circle cx="79" cy="175" r="5" fill="#FE5800" />
-            <circle cx="79" cy="105" r="5" fill="#FE5800" />
+            <circle cx="140" cy="70" r="5" fill="#8A0E4A" />
+            <circle cx="201" cy="105" r="5" fill="#8A0E4A" />
+            <circle cx="201" cy="175" r="5" fill="#8A0E4A" />
+            <circle cx="140" cy="210" r="5" fill="#8A0E4A" />
+            <circle cx="79" cy="175" r="5" fill="#8A0E4A" />
+            <circle cx="79" cy="105" r="5" fill="#8A0E4A" />
           </svg>
         </div>
       </div>

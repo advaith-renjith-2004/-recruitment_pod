@@ -72,8 +72,8 @@ export function ScrollAwareHeader({ children }) {
     <motion.header
       className="sticky top-0 z-40 transition-colors duration-300"
       animate={{
-        backgroundColor: compact ? "rgba(12, 11, 12, 0.92)" : "rgba(255, 255, 255, 0.92)",
-        color: compact ? "#ffffff" : "#0c0b0c",
+        backgroundColor: compact ? "rgba(74, 8, 40, 0.94)" : "rgba(255, 255, 255, 0.94)",
+        color: compact ? "#ffffff" : "#1f141c",
         paddingTop: compact ? "0.45rem" : "0.75rem",
         paddingBottom: compact ? "0.45rem" : "0.75rem",
       }}
