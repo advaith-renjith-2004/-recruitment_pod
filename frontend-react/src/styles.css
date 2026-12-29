@@ -733,7 +733,10 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 1.25rem;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  opacity: 1 !important;
+  filter: none !important;
+  backdrop-filter: none !important;
 }
 
 .candidate-card.top-rank {
@@ -805,7 +808,9 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   background: var(--surface-subtle);
   padding: 0.22rem 0.55rem;
   border-radius: var(--radius-sm);
-  color: var(--ink-secondary);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-subtle);
+  font-weight: 500;
 }
 
 .score-block {
@@ -921,7 +926,8 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   border-radius: var(--radius-pill);
   background: var(--surface-subtle);
   color: var(--ink-primary);
-  font-weight: 500;
+  border: 1px solid var(--border-subtle);
+  font-weight: 600;
 }
 
 /* Candidate Drawer Details */

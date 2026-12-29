@@ -366,9 +366,9 @@ export function RecruiterView({
                   const idx = candidatePage * CANDIDATES_PER_PAGE + pageIdx;
                   const isShortlisted = !!shortlist[c.student_id];
                   const isExpanded = expandedCard === c.student_id;
-                  const matchPct = Math.round(c.match_score ?? 0);
-                  const domainScore = Math.round(c.domain_fit_score ?? 0);
-                  const meritScore = Math.round(c.ml_merit_score ?? 0);
+                  const matchPct = Math.round(c.match_score || 0);
+                  const domainScore = Math.round(c.domain_fit_score || c.semantic_score || (c.relevance_score ? c.relevance_score * 100 : 0));
+                  const meritScore = Math.round(c.ml_merit_score || c.tabular_score || (c.merit_score ? c.merit_score * 100 : 0));
 
                 return (
                   <ScrollLiftCard
