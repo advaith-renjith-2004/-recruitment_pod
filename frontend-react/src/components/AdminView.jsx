@@ -20,8 +20,10 @@ export function AdminView({
   prefilledStudent,
   onClearPrefilled,
   userRole = "cgpu",
+  onAuthExpired,
 }) {
   const [roster, setRoster] = useState([]);
+  const [rosterError, setRosterError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -60,12 +62,24 @@ export function AdminView({
 
   const fetchRoster = async () => {
     setLoading(true);
+    setRosterError("");
     try {
       const res = await apiFetch("/api/admin/students");
-      const data = await res.json();
-      setRoster(data.students || []);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401 && onAuthExpired) {
+          onAuthExpired();
+          return;
+        }
+        setRosterError(data.detail || `Failed to load student roster (HTTP ${res.status}).`);
+        setRoster([]);
+        return;
+      }
+      setRoster(Array.isArray(data.students) ? data.students : []);
     } catch (err) {
       console.error("Failed to load roster", err);
+      setRosterError("Unable to reach /api/admin/students. Please verify the backend server is running.");
+      setRoster([]);
     } finally {
       setLoading(false);
     }
@@ -486,6 +500,7 @@ export function AdminView({
                 onChange={(e) => setBranchFilter(e.target.value)}
                 className="form-select roster-filter-select"
                 aria-label="Filter roster by branch"
+                autoComplete="off"
               >
                 <option value="all">All Branches</option>
                 {branches.map((b) => (
@@ -499,6 +514,7 @@ export function AdminView({
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="form-select roster-filter-select"
                 aria-label="Filter roster by placement status"
+                autoComplete="off"
               >
                 <option value="all">All Statuses</option>
                 <option value="unplaced">Unplaced - Eligible</option>
@@ -512,10 +528,23 @@ export function AdminView({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search Pod ID, Branch, or Skill..."
                   className="search-input"
+                  autoComplete="off"
                 />
               </div>
             </div>
           </div>
+
+          {rosterError && (
+            <div className="feedback-alert error" style={{ marginBottom: "1rem", justifyContent: "space-between" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <AlertCircle className="icon-sm" />
+                <span>{rosterError}</span>
+              </div>
+              <button type="button" className="btn-secondary btn-xs" onClick={fetchRoster}>
+                Retry
+              </button>
+            </div>
+          )}
 
           {loading ? (
             <div className="loading-state">
@@ -542,7 +571,24 @@ export function AdminView({
                     {pageItems.length === 0 ? (
                       <tr>
                         <td colSpan={8} className="empty-roster-cell">
-                          No student records match the current filters.
+                          {roster.length === 0 ? (
+                            "No student records loaded."
+                          ) : (
+                            <div style={{ display: "inline-flex", alignItems: "center", gap: "0.75rem" }}>
+                              <span>No student records match the current filters.</span>
+                              <button
+                                type="button"
+                                className="btn-secondary btn-xs"
+                                onClick={() => {
+                                  setBranchFilter("all");
+                                  setStatusFilter("all");
+                                  setSearchQuery("");
+                                }}
+                              >
+                                Reset Filters
+                              </button>
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ) : (

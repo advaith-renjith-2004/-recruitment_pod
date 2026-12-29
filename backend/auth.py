@@ -25,15 +25,33 @@ PBKDF2_ITERATIONS = 120_000
 
 VALID_ROLES = {"hr", "recruiter", "cgpu", "admin"}
 
-# Ephemeral fallback secret for local development if PODEX_AUTH_SECRET is not set.
-_DEV_EPHEMERAL_SECRET = secrets.token_hex(32)
+# Cached fallback secret for local development if PODEX_AUTH_SECRET is not set.
+_DEV_SECRET_CACHE: bytes | None = None
 
 
 def _get_auth_secret() -> bytes:
-    secret = (os.environ.get("PODEX_AUTH_SECRET") or "").strip()
-    if not secret:
-        secret = _DEV_EPHEMERAL_SECRET
-    return secret.encode("utf-8")
+    global _DEV_SECRET_CACHE
+    env_secret = (os.environ.get("PODEX_AUTH_SECRET") or "").strip()
+    if env_secret:
+        return env_secret.encode("utf-8")
+    if _DEV_SECRET_CACHE is not None:
+        return _DEV_SECRET_CACHE
+
+    secret_file = resolve_auth_store_path().parent / ".podex_dev_secret"
+    try:
+        if secret_file.exists():
+            stored = secret_file.read_text(encoding="utf-8").strip()
+            if stored:
+                _DEV_SECRET_CACHE = stored.encode("utf-8")
+                return _DEV_SECRET_CACHE
+        secret_file.parent.mkdir(parents=True, exist_ok=True)
+        generated = secrets.token_hex(32)
+        secret_file.write_text(generated, encoding="utf-8")
+        _DEV_SECRET_CACHE = generated.encode("utf-8")
+        return _DEV_SECRET_CACHE
+    except Exception:
+        _DEV_SECRET_CACHE = secrets.token_hex(32).encode("utf-8")
+        return _DEV_SECRET_CACHE
 
 
 def _is_writable_dir(directory: Path) -> bool:

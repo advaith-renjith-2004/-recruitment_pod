@@ -651,6 +651,7 @@ export default function App() {
               onRecordUpdated={runSearch}
               prefilledStudent={prefilledStudent}
               onClearPrefilled={() => setPrefilledStudent(null)}
+              onAuthExpired={handleSignOut}
             />
           )}
         </main>

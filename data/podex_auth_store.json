@@ -1,0 +1,104 @@
+{
+  "companies": {
+    "comp_acme_partner": {
+      "companyId": "comp_acme_partner",
+      "companyName": "Company Solutions",
+      "createdAt": "2026-12-20T09:00:00+00:00"
+    },
+    "college_cgpu": {
+      "companyId": "college_cgpu",
+      "companyName": "College CGPU Placement Cell",
+      "createdAt": "2026-12-20T09:00:00+00:00"
+    }
+  },
+  "users": [
+    {
+      "userId": "usr_hr_lead",
+      "email": "hr.lead@company.com",
+      "passwordHash": "pbkdf2_sha256$120000$327f2e9f108e521de6a8f25ec878ba70$c015078ca77c48fef77c2f41ed95a19a7fba051484281d0c4a67bdcf9d3de120",
+      "role": "hr",
+      "companyId": "comp_acme_partner",
+      "companyName": "Company Solutions",
+      "name": "Company HR Lead & Manager",
+      "org": "Company Solutions / Corporate Partner",
+      "scope": "Task Assignment, Recruiter Review & CGPU Chat",
+      "avatar": "HR"
+    },
+    {
+      "userId": "usr_recruiter_default",
+      "email": "talent@company.com",
+      "passwordHash": "pbkdf2_sha256$120000$315f5679f8bb1e4a8f86d0602edab8a6$0a6664d230cdd0e7b43f5d6b257f3aaa2bf24b3963d7981b936c4b0896330169",
+      "role": "recruiter",
+      "companyId": "comp_acme_partner",
+      "companyName": "Company Solutions",
+      "name": "Company Talent Recruiter",
+      "org": "Company Solutions / Corporate Partner",
+      "scope": "Candidate Search & Shortlist Submission to HR",
+      "avatar": "TR"
+    },
+    {
+      "userId": "usr_cgpu_coord",
+      "email": "cgpu.coord@college.edu",
+      "passwordHash": "pbkdf2_sha256$120000$0a428a7a270771e95c85e9829e0acc34$4158fbeb82cb5fe9ca69c782d05042337c5eae04b53c3005c8d1b041345919cd",
+      "role": "cgpu",
+      "companyId": "college_cgpu",
+      "companyName": "College CGPU Placement Cell",
+      "name": "Prof. Placement Coordinator",
+      "org": "College CGPU Placement Cell",
+      "scope": "Cohort Management, Student CRUD & HR Chat",
+      "avatar": "PC"
+    },
+    {
+      "userId": "usr_admin_dean",
+      "email": "dean.placements@college.edu",
+      "passwordHash": "pbkdf2_sha256$120000$784029055d59c4b01cc7d4bd819ffd87$f1aee085ce6df867f30842c41a0b768de0b27dbd86704939393cdb6003bbfc6f",
+      "role": "admin",
+      "companyId": "college_cgpu",
+      "companyName": "College Executive Administration",
+      "name": "Dean of Corporate Relations",
+      "org": "College Executive Administration",
+      "scope": "Full Institutional Governance & Audit",
+      "avatar": "AD"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TASK-1042",
+      "companyId": "comp_acme_partner",
+      "companyName": "Company Solutions",
+      "title": "Full-Stack Cloud & FastAPI Engineers (2027 Batch)",
+      "jd": "Hiring Full-Stack & Cloud Backend Engineers proficient in Python FastAPI, React TypeScript, PostgreSQL, Docker, and Kubernetes for scalable SaaS microservices.",
+      "minCgpa": 7.0,
+      "maxBacklogs": 0,
+      "targetCount": 5,
+      "assignedRecruiter": "talent@company.com",
+      "deadline": "2026-12-30",
+      "status": "In Progress",
+      "completed": false,
+      "submittedCount": 0,
+      "createdAt": "12/20/2026",
+      "createdBy": "hr.lead@company.com"
+    }
+  ],
+  "submissions": [],
+  "auditLogs": [
+    {
+      "timestamp": "2026-12-29T10:28:30.891887+00:00",
+      "userId": "usr_admin_dean",
+      "email": "dean.placements@college.edu",
+      "role": "admin",
+      "companyId": "college_cgpu",
+      "action": "auth.login",
+      "target": "admin"
+    },
+    {
+      "timestamp": "2026-12-29T10:28:30.937088+00:00",
+      "userId": "usr_admin_dean",
+      "email": "dean.placements@college.edu",
+      "role": "admin",
+      "companyId": "college_cgpu",
+      "action": "admin.students.list",
+      "target": "roster"
+    }
+  ]
+}
