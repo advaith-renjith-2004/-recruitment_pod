@@ -3331,23 +3331,8 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   z-index: 10;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 4.5rem 2rem 3rem;
+  padding: 5.25rem 2rem 3.25rem;
   text-align: center;
-}
-
-.landing-hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.4rem 0.9rem;
-  border-radius: 999px;
-  background: var(--surface-card);
-  border: 1px solid var(--border-strong);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--accent);
-  margin-bottom: 1.5rem;
-  box-shadow: var(--shadow-sm);
 }
 
 .landing-hero-headline {

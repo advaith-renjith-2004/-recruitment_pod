@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Sparkles,
   Building2,
   Briefcase,
   GraduationCap,
@@ -75,10 +74,6 @@ export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInsta
       <div className="landing-hero-stage">
         <PodexHeroMeshBackdrop />
         <section className="landing-hero">
-        <div className="landing-hero-badge">
-          <Sparkles className="icon-xs" />
-          <span>Reverse-Recruitment &bull; Bias-Free 60/40 Matcher &bull; College 2027 Cohort</span>
-        </div>
         <h1 className="landing-hero-headline">
           Engineers Matched by Proof, Not Resumes
         </h1>
