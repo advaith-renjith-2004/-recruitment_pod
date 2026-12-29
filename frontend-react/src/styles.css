@@ -1048,7 +1048,7 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
 
 .admin-layout {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: 1fr;
   gap: 1.25rem;
 }
 

@@ -5,7 +5,6 @@ import { usePagination } from "../hooks/usePagination";
 import { apiFetch } from "../utils/api";
 import {
   UserPlus,
-  ShieldCheck,
   Search,
   CheckCircle2,
   AlertCircle,
@@ -440,43 +439,6 @@ export function AdminView({
             </form>
           </div>
         </section>
-
-        {/* Bias-Free Demographic Isolation Panel */}
-        <PodexReveal>
-          <section className="admin-governance-section">
-          <div className="card-box governance-box">
-            <div className="card-box-header">
-              <ShieldCheck className="icon-sm" />
-              <h3>Bias-Free Feature Governance &amp; Audit</h3>
-            </div>
-            <p className="card-box-desc">
-              Compliance enforcement for ethical AI hiring: Non-merit demographic attributes are stripped prior to indexing.
-            </p>
-            <div className="governance-grid">
-              <div className="gov-card dropped">
-                <h4>Dropped Demographic Features</h4>
-                <ul>
-                  <li>❌ Age / Birth Date</li>
-                  <li>❌ Gender / Sex</li>
-                  <li>❌ University Tier / Ranking</li>
-                  <li>❌ IQ / Personality Scores</li>
-                  <li>❌ Caste / Reservation Category</li>
-                </ul>
-              </div>
-              <div className="gov-card active">
-                <h4>Active Merit-Based Features</h4>
-                <ul>
-                  <li>✅ Technical Skill Score &amp; Depth</li>
-                  <li>✅ Cumulative CGPA Score</li>
-                  <li>✅ Verified Capstone Projects</li>
-                  <li>✅ Industry Internships Count</li>
-                  <li>✅ Live Backlog Eligibility</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-        </PodexReveal>
       </div>
 
       {/* Anonymized Roster Explorer Table */}
