@@ -645,6 +645,8 @@ export default function App() {
             />
           ) : (
             <AdminView
+              key={`${session.userId}-${session.role}`}
+              userRole={session.role}
               branches={branches}
               onRecordUpdated={runSearch}
               prefilledStudent={prefilledStudent}

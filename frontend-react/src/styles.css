@@ -2787,6 +2787,50 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   cursor: not-allowed;
 }
 
+.roster-filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.roster-filter-select {
+  min-width: 155px;
+  font-size: 0.82rem;
+  padding: 0.48rem 0.7rem;
+}
+
+.roster-pagination-bar {
+  background: var(--surface-card);
+  border-color: var(--border-subtle);
+}
+
+.roster-page-size-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.roster-page-size-select {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  border-radius: var(--radius-pill);
+  padding: 0.28rem 0.6rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.empty-roster-cell {
+  text-align: center;
+  padding: 2rem 1rem !important;
+  color: var(--ink-muted);
+  font-size: 0.86rem;
+}
+
 /* ==========================================================================
    Dark / Black & White Theme Mode ([data-theme="dark"])
    ========================================================================== */

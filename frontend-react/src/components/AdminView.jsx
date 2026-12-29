@@ -1,5 +1,7 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { ScrollLiftCard, PodexReveal } from "./ScrollMotionPrimitives";
+import { RosterPaginationBar } from "./RosterPaginationBar";
+import { usePagination } from "../hooks/usePagination";
 import { apiFetch } from "../utils/api";
 import {
   UserPlus,
@@ -12,15 +14,24 @@ import {
   RotateCcw,
 } from "lucide-react";
 
-export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClearPrefilled }) {
+export function AdminView({
+  branches,
+  onRecordUpdated,
+  prefilledStudent,
+  onClearPrefilled,
+  userRole = "cgpu",
+}) {
   const [roster, setRoster] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [branchFilter, setBranchFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [editingPodId, setEditingPodId] = useState(null);
 
   const formRef = useRef(null);
+  const rosterSectionRef = useRef(null);
 
   // Form state
   const [form, setForm] = useState({
@@ -160,16 +171,46 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
     }
   };
 
-  const filteredRoster = roster.filter((s) => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      (s.student_id && s.student_id.toLowerCase().includes(q)) ||
-      (s.college_id && s.college_id.toLowerCase().includes(q)) ||
-      (s.branch && s.branch.toLowerCase().includes(q)) ||
-      (s.skills && s.skills.some((sk) => sk.toLowerCase().includes(q)))
-    );
-  });
+  const filteredRoster = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return roster.filter((s) => {
+      if (branchFilter !== "all" && s.branch !== branchFilter) return false;
+      const isPlaced = Boolean(s.already_placed) || String(s.placement_status || "").toLowerCase() === "placed";
+      if (statusFilter === "placed" && !isPlaced) return false;
+      if (statusFilter === "unplaced" && isPlaced) return false;
+      if (!q) return true;
+      return (
+        (s.student_id && s.student_id.toLowerCase().includes(q)) ||
+        (s.college_id && s.college_id.toLowerCase().includes(q)) ||
+        (s.branch && s.branch.toLowerCase().includes(q)) ||
+        (s.skills && s.skills.some((sk) => sk.toLowerCase().includes(q)))
+      );
+    });
+  }, [roster, searchQuery, branchFilter, statusFilter]);
+
+  const paginationResetKey = `${userRole}|${searchQuery}|${branchFilter}|${statusFilter}`;
+  const {
+    page,
+    pageSize,
+    totalItems,
+    totalPages,
+    pageItems,
+    setPage,
+    setPageSize,
+    startIndex,
+    endIndex,
+  } = usePagination(filteredRoster, paginationResetKey, 25);
+
+  const handleRosterPageChange = (nextPage) => {
+    setPage(nextPage);
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    rosterSectionRef.current?.scrollIntoView({
+      behavior: prefersReduced ? "auto" : "smooth",
+      block: "start",
+    });
+  };
 
   const totalStudents = roster.length;
   const unplacedStudents = roster.filter((s) => !s.already_placed && (!s.placement_status || s.placement_status.toLowerCase().includes("unplaced"))).length;
@@ -426,24 +467,53 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
 
       {/* Anonymized Roster Explorer Table */}
       <PodexReveal delay={0.05}>
-        <section id="adminRosterSection" className="roster-explorer-section">
+        <section id="adminRosterSection" ref={rosterSectionRef} className="roster-explorer-section">
         <div className="card-box">
           <div className="roster-header">
             <div>
-              <h3>Anonymized Student Pod Roster Explorer</h3>
+              <h3>
+                {userRole === "admin"
+                  ? "Dean Executive Student Pod Roster"
+                  : "Placement Officer (CGPU) Student Pod Roster"}
+              </h3>
               <p className="card-box-desc">
                 Interactive view of all student records in the active database. Click any row or Edit icon to load the details into the edit form above.
               </p>
             </div>
-            <div className="search-box">
-              <Search className="icon-xs" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Pod ID, Branch, or Skill..."
-                className="search-input"
-              />
+            <div className="roster-filter-controls">
+              <select
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+                className="form-select roster-filter-select"
+                aria-label="Filter roster by branch"
+              >
+                <option value="all">All Branches</option>
+                {branches.map((b) => (
+                  <option key={b} value={b}>
+                    {b.replace("B.Tech - ", "")}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="form-select roster-filter-select"
+                aria-label="Filter roster by placement status"
+              >
+                <option value="all">All Statuses</option>
+                <option value="unplaced">Unplaced - Eligible</option>
+                <option value="placed">Placed</option>
+              </select>
+              <div className="search-box">
+                <Search className="icon-xs" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search Pod ID, Branch, or Skill..."
+                  className="search-input"
+                />
+              </div>
             </div>
           </div>
 
@@ -453,60 +523,81 @@ export function AdminView({ branches, onRecordUpdated, prefilledStudent, onClear
               <p>Loading College Pod Roster...</p>
             </div>
           ) : (
-            <div className="table-wrapper">
-              <table className="roster-table">
-                <thead>
-                  <tr>
-                    <th>Pod ID</th>
-                    <th>College Register ID</th>
-                    <th>Branch</th>
-                    <th>CGPA</th>
-                    <th>Live BL</th>
-                    <th>Status</th>
-                    <th>Top Skills</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredRoster.map((student) => (
-                    <tr
-                      key={student.student_id}
-                      onClick={() => handleSelectStudentForEdit(student)}
-                      className={`clickable-row ${editingPodId === student.student_id ? "selected-row" : ""}`}
-                    >
-                      <td className="mono bold">{student.student_id}</td>
-                      <td className="mono">{student.college_id || student.student_id.replace("POD-2027-", "B23EC")}</td>
-                      <td>{String(student.branch || "").replace("B.Tech - ", "")}</td>
-                      <td className="mono bold">{Number(student.cgpa || 0).toFixed(2)}</td>
-                      <td className="mono">{student.live_backlogs ?? 0}</td>
-                      <td>
-                        <span className={`status-tag ${student.already_placed ? "placed" : "unplaced"}`}>
-                          {student.placement_status || (student.already_placed ? "Placed" : "Unplaced")}
-                        </span>
-                      </td>
-                      <td className="skills-cell">
-                        {(student.skills || []).slice(0, 3).join(", ")}
-                        {(student.skills || []).length > 3 ? "..." : ""}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn-edit-action"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSelectStudentForEdit(student);
-                          }}
-                          title="Edit this student record"
-                        >
-                          <Edit3 className="icon-xs" />
-                          <span>Edit</span>
-                        </button>
-                      </td>
+            <>
+              <div className="table-wrapper">
+                <table className="roster-table">
+                  <thead>
+                    <tr>
+                      <th>Pod ID</th>
+                      <th>College Register ID</th>
+                      <th>Branch</th>
+                      <th>CGPA</th>
+                      <th>Live BL</th>
+                      <th>Status</th>
+                      <th>Top Skills</th>
+                      <th>Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {pageItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="empty-roster-cell">
+                          No student records match the current filters.
+                        </td>
+                      </tr>
+                    ) : (
+                      pageItems.map((student) => (
+                        <tr
+                          key={student.student_id}
+                          onClick={() => handleSelectStudentForEdit(student)}
+                          className={`clickable-row ${editingPodId === student.student_id ? "selected-row" : ""}`}
+                        >
+                          <td className="mono bold">{student.student_id}</td>
+                          <td className="mono">{student.college_id || student.student_id.replace("POD-2027-", "B23EC")}</td>
+                          <td>{String(student.branch || "").replace("B.Tech - ", "")}</td>
+                          <td className="mono bold">{Number(student.cgpa || 0).toFixed(2)}</td>
+                          <td className="mono">{student.live_backlogs ?? 0}</td>
+                          <td>
+                            <span className={`status-tag ${student.already_placed ? "placed" : "unplaced"}`}>
+                              {student.placement_status || (student.already_placed ? "Placed" : "Unplaced")}
+                            </span>
+                          </td>
+                          <td className="skills-cell">
+                            {(student.skills || []).slice(0, 3).join(", ")}
+                            {(student.skills || []).length > 3 ? "..." : ""}
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn-edit-action"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSelectStudentForEdit(student);
+                              }}
+                              title="Edit this student record"
+                            >
+                              <Edit3 className="icon-xs" />
+                              <span>Edit</span>
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              <RosterPaginationBar
+                page={page}
+                pageSize={pageSize}
+                totalItems={totalItems}
+                totalPages={totalPages}
+                startIndex={startIndex}
+                endIndex={endIndex}
+                onPageChange={handleRosterPageChange}
+                onPageSizeChange={setPageSize}
+              />
+            </>
           )}
         </div>
       </section>
