@@ -139,7 +139,7 @@ export function Sidebar({
           >
             {mobileOpen ? <X className="icon-sm" /> : <Menu className="icon-sm" />}
           </button>
-          <img src="/favicon.png" alt="Podex PX" className="brand-emblem-sm" />
+          <img src="/favicon.svg" alt="Podex PX" className="brand-emblem-sm" />
           <span className="mobile-brand-title">Podex</span>
           <span className={`role-mode-badge role-${role}`}>{getCompactRoleBadge(role)}</span>
         </div>
@@ -165,7 +165,7 @@ export function Sidebar({
               onClick={onNavigateHome}
               title="Return to Podex Landing Home Page"
             >
-              <img src="/favicon.png" alt="Podex PX" className="brand-emblem" />
+              <img src="/favicon.svg" alt="Podex PX" className="brand-emblem" />
             </button>
             <div className="sidebar-brand-text">
               <div className="brand-title-row">

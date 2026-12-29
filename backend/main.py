@@ -417,6 +417,38 @@ def serve_favicon() -> FileResponse:
     return FileResponse(favicon_file, media_type="image/png")
 
 
+@app.get("/favicon.svg", include_in_schema=False)
+def serve_favicon_svg() -> FileResponse:
+    svg_file = FRONTEND_DIR / "favicon.svg"
+    if not svg_file.exists():
+        raise HTTPException(status_code=404, detail="SVG favicon not found")
+    return FileResponse(svg_file, media_type="image/svg+xml")
+
+
+@app.get("/favicon-16x16.png", include_in_schema=False)
+def serve_favicon_16() -> FileResponse:
+    f = FRONTEND_DIR / "favicon-16x16.png"
+    if not f.exists():
+        raise HTTPException(status_code=404, detail="Favicon 16x16 not found")
+    return FileResponse(f, media_type="image/png")
+
+
+@app.get("/favicon-32x32.png", include_in_schema=False)
+def serve_favicon_32() -> FileResponse:
+    f = FRONTEND_DIR / "favicon-32x32.png"
+    if not f.exists():
+        raise HTTPException(status_code=404, detail="Favicon 32x32 not found")
+    return FileResponse(f, media_type="image/png")
+
+
+@app.get("/apple-touch-icon.png", include_in_schema=False)
+def serve_apple_touch_icon() -> FileResponse:
+    f = FRONTEND_DIR / "apple-touch-icon.png"
+    if not f.exists():
+        raise HTTPException(status_code=404, detail="Apple touch icon not found")
+    return FileResponse(f, media_type="image/png")
+
+
 @app.get("/api/health")
 def health_check() -> dict[str, Any]:
     _sync_firestore_into_engine()

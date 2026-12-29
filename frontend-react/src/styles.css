@@ -1580,6 +1580,15 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   padding-bottom: 1.25rem;
 }
 
+.login-brand-emblem {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(74, 8, 40, 0.12);
+}
+
 .login-brand-mark {
   width: 52px;
   height: 52px;

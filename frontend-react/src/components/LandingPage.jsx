@@ -24,7 +24,7 @@ export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInsta
       {/* Top Banner Navigation */}
       <header className="landing-nav">
         <div className="landing-brand">
-          <div className="landing-logo-mark">PX</div>
+          <img src="/favicon.svg" alt="Podex PX" className="brand-emblem" />
           <div>
             <div className="brand-title-row">
               <h1 className="landing-title">Podex</h1>
@@ -278,7 +278,7 @@ export function LandingPage({ onOpenLogin, onQuickLogin, isPwaInstalled, onInsta
       <footer className="landing-footer">
         <div className="footer-content">
           <div className="footer-left">
-            <div className="landing-logo-mark small">PX</div>
+            <img src="/favicon.svg" alt="Podex PX" className="brand-emblem-sm" />
             <span>Podex AI &bull; Institutional College Placement Portal</span>
           </div>
           <div className="footer-right">

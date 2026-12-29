@@ -1,8 +1,10 @@
-const CACHE_NAME = "podex-shell-v3";
+const CACHE_NAME = "podex-shell-v4";
 const SHELL_ASSETS = [
   "/",
   "/manifest.json",
+  "/favicon.svg",
   "/favicon.png",
+  "/apple-touch-icon.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
 ];

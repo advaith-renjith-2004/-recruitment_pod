@@ -54,7 +54,7 @@ export function LoginScreen({ onLoginSuccess }) {
       <PodexHeroMeshBackdrop />
       <div className="login-card-container">
         <div className="login-brand-header">
-          <div className="login-brand-mark">PX</div>
+          <img src="/favicon.svg" alt="Podex PX" className="login-brand-emblem" />
           <div>
             <span className="login-inst-eyebrow">Institutional College Placement &amp; Career Guidance Portal</span>
             <h1 className="login-app-title">Podex</h1>
