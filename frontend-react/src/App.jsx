@@ -168,6 +168,7 @@ export default function App() {
   const [stats, setStats] = useState({ total: 0, unplaced: 0, qualified: 0, engine: "Domain + Merit Engine" });
   const [healthStatus, setHealthStatus] = useState({ ok: true, label: "Checking AI Engine..." });
   const [shortlist, setShortlist] = useState({});
+  const [submittedCandidateIds, setSubmittedCandidateIds] = useState([]);
   const [candidates, setCandidates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
@@ -185,6 +186,7 @@ export default function App() {
 
   const resetWorkspaceState = () => {
     setShortlist({});
+    setSubmittedCandidateIds([]);
     setCandidates([]);
     setHrTasks([]);
     setRecruiterSubmissions([]);
@@ -238,12 +240,21 @@ export default function App() {
     if (!session?.userId) return;
     let cancelled = false;
 
+    let localSubmittedIds = [];
     try {
       const savedCompleted = localStorage.getItem(`podex_completed_hr_tasks_${session.companyId}`);
       setCompletedTaskIds(savedCompleted ? JSON.parse(savedCompleted) : []);
     } catch {
       setCompletedTaskIds([]);
     }
+    try {
+      const savedSubmitted = localStorage.getItem(`podex_submitted_candidate_ids_${session.companyId}`);
+      const parsed = savedSubmitted ? JSON.parse(savedSubmitted) : [];
+      localSubmittedIds = Array.isArray(parsed) ? parsed.map((id) => String(id).trim()).filter(Boolean) : [];
+    } catch {
+      localSubmittedIds = [];
+    }
+    setSubmittedCandidateIds(localSubmittedIds);
 
     Promise.all([apiFetch("/api/tasks"), apiFetch("/api/submissions")])
       .then(async ([tasksRes, subsRes]) => {
@@ -256,7 +267,23 @@ export default function App() {
         }
         if (subsRes.ok) {
           const sData = await subsRes.json();
-          setRecruiterSubmissions(Array.isArray(sData.submissions) ? sData.submissions : []);
+          const subsList = Array.isArray(sData.submissions) ? sData.submissions : [];
+          setRecruiterSubmissions(subsList);
+          const serverIds = [];
+          for (const sub of subsList) {
+            for (const cand of Array.isArray(sub?.candidates) ? sub.candidates : []) {
+              const pid = String(cand?.student_id || cand?.pod_id || "").trim();
+              if (pid) serverIds.push(pid);
+            }
+          }
+          const mergedIds = Array.from(new Set([...localSubmittedIds, ...serverIds]));
+          setSubmittedCandidateIds(mergedIds);
+          try {
+            localStorage.setItem(
+              `podex_submitted_candidate_ids_${session.companyId}`,
+              JSON.stringify(mergedIds)
+            );
+          } catch {}
         } else {
           setRecruiterSubmissions([]);
         }
@@ -329,9 +356,10 @@ export default function App() {
   };
 
   const handleSubmitShortlistToHr = async (submissionData) => {
-    const submittedCount = Array.isArray(submissionData.candidates)
-      ? submissionData.candidates.length
-      : 0;
+    const submittedList = Array.isArray(submissionData.candidates)
+      ? submissionData.candidates
+      : [];
+    const submittedCount = submittedList.length;
     const taskId = submissionData.taskId || null;
 
     try {
@@ -341,32 +369,65 @@ export default function App() {
         body: JSON.stringify({
           taskId,
           taskTitle: submissionData.taskTitle,
-          candidates: submissionData.candidates,
+          candidates: submittedList,
           note: submissionData.note,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.submission) {
-          setRecruiterSubmissions((prev) => [data.submission, ...prev]);
-        }
+      if (!res.ok) {
+        let detail = `Submission failed (HTTP ${res.status}).`;
+        try {
+          const errData = await res.json();
+          if (errData?.detail) detail = errData.detail;
+        } catch {}
+        return { ok: false, error: detail };
       }
-    } catch {}
 
-    if (taskId) {
-      setCompletedTaskIds((prev) => (prev.includes(taskId) ? prev : [...prev, taskId]));
-      setHrTasks((prev) =>
-        prev.map((t) =>
-          t.id === taskId
-            ? {
-                ...t,
-                status: "Completed",
-                completed: true,
-                submittedCount: (Number(t.submittedCount) || 0) + submittedCount,
-              }
-            : t
-        )
-      );
+      const data = await res.json();
+      if (data.submission) {
+        setRecruiterSubmissions((prev) => [data.submission, ...prev]);
+      }
+
+      const newlySubmittedIds = submittedList
+        .map((c) => String(c?.student_id || c?.pod_id || "").trim())
+        .filter(Boolean);
+
+      if (newlySubmittedIds.length > 0) {
+        setSubmittedCandidateIds((prev) => {
+          const merged = Array.from(new Set([...prev, ...newlySubmittedIds]));
+          if (session?.companyId) {
+            try {
+              localStorage.setItem(
+                `podex_submitted_candidate_ids_${session.companyId}`,
+                JSON.stringify(merged)
+              );
+            } catch {}
+          }
+          return merged;
+        });
+      }
+
+      // Immediately clear active shortlist selection so the shortlist bar resets to 0
+      setShortlist({});
+
+      if (taskId) {
+        setCompletedTaskIds((prev) => (prev.includes(taskId) ? prev : [...prev, taskId]));
+        setHrTasks((prev) =>
+          prev.map((t) =>
+            t.id === taskId
+              ? {
+                  ...t,
+                  status: "Completed",
+                  completed: true,
+                  submittedCount: (Number(t.submittedCount) || 0) + submittedCount,
+                }
+              : t
+          )
+        );
+      }
+
+      return { ok: true, submission: data.submission };
+    } catch {
+      return { ok: false, error: "Unable to reach server to submit shortlist. Please try again." };
     }
   };
 
@@ -597,7 +658,14 @@ export default function App() {
     }, 80);
   };
 
-  const shortlistCount = Object.values(shortlist).filter(Boolean).length;
+  const submittedCandidateIdSet = useMemo(
+    () => new Set(submittedCandidateIds),
+    [submittedCandidateIds]
+  );
+
+  const shortlistCount = Object.entries(shortlist).filter(
+    ([id, selected]) => Boolean(selected) && !submittedCandidateIdSet.has(id)
+  ).length;
 
   const pwaGuideModal = showPwaGuide ? (
     <div className="modal-backdrop" onClick={() => setShowPwaGuide(false)}>
@@ -713,6 +781,7 @@ export default function App() {
               applyPreset={applyPreset}
               shortlist={shortlist}
               setShortlist={setShortlist}
+              submittedCandidateIds={submittedCandidateIdSet}
               stats={stats}
               candidates={candidates}
               loading={loading}

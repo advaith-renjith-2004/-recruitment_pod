@@ -143,6 +143,7 @@ export function RecruiterView({
   applyPreset,
   shortlist,
   setShortlist,
+  submittedCandidateIds,
   stats,
   candidates,
   loading,
@@ -162,6 +163,8 @@ export function RecruiterView({
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [submissionNote, setSubmissionNote] = useState("");
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
+  const [submittingShortlist, setSubmittingShortlist] = useState(false);
+  const [submissionError, setSubmissionError] = useState("");
   const candidatesScrollRef = useRef(null);
 
   const activeTask = activeTasks.find(
@@ -181,6 +184,8 @@ export function RecruiterView({
       : null;
 
     return (Array.isArray(candidates) ? candidates : []).filter((c) => {
+      const pid = String(c?.student_id || c?.pod_id || "").trim();
+      if (pid && submittedCandidateIds?.has(pid)) return false;
       const cgpaVal = Number(c?.cgpa ?? 0);
       if (!Number.isFinite(cgpaVal) || cgpaVal < safeMinCgpa) return false;
       const liveBl = Number(c?.live_backlogs ?? 0);
@@ -194,7 +199,7 @@ export function RecruiterView({
       }
       return true;
     });
-  }, [candidates, minCgpa, maxBacklogs, selectedBranches]);
+  }, [candidates, minCgpa, maxBacklogs, selectedBranches, submittedCandidateIds]);
 
   const CANDIDATES_PER_PAGE = 15;
   const totalCandidatePages = Math.max(1, Math.ceil(verifiedCandidates.length / CANDIDATES_PER_PAGE));
@@ -214,6 +219,7 @@ export function RecruiterView({
   };
 
   const toggleShortlist = (id) => {
+    if (submittedCandidateIds?.has(id)) return;
     setShortlist((prev) => ({
       ...prev,
       [id]: !prev[id],
@@ -262,19 +268,29 @@ export function RecruiterView({
     document.body.removeChild(link);
   };
 
-  const handleConfirmSubmitToHr = (e) => {
+  const handleConfirmSubmitToHr = async (e) => {
     e.preventDefault();
-    if (onSubmitShortlistToHr) {
-      onSubmitShortlistToHr({
+    if (!onSubmitShortlistToHr || submittingShortlist) return;
+    setSubmittingShortlist(true);
+    setSubmissionError("");
+    try {
+      const result = await onSubmitShortlistToHr({
         candidates: shortlistedCandidates,
         note: submissionNote.trim(),
         taskId: activeTask?.id || null,
         taskTitle: activeTask?.title || "General Candidate Search",
       });
+      if (result && result.ok === false) {
+        setSubmissionError(result.error || "Failed to submit shortlist to HR.");
+        return;
+      }
+      setShortlist({});
       setShowSubmitModal(false);
       setSubmissionNote("");
       setSubmissionSuccess(true);
       setTimeout(() => setSubmissionSuccess(false), 5000);
+    } finally {
+      setSubmittingShortlist(false);
     }
   };
 
@@ -659,17 +675,24 @@ export function RecruiterView({
                 </div>
               </div>
 
+              {submissionError && (
+                <div className="feedback-alert error" style={{ marginBottom: "0.75rem" }}>
+                  <span>{submissionError}</span>
+                </div>
+              )}
+
               <div className="modal-actions">
                 <button
                   type="button"
                   className="btn-secondary"
+                  disabled={submittingShortlist}
                   onClick={() => setShowSubmitModal(false)}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn-primary">
+                <button type="submit" className="btn-primary" disabled={submittingShortlist}>
                   <Send className="icon-xs" />
-                  <span>Confirm &amp; Send to HR Manager</span>
+                  <span>{submittingShortlist ? "Sending..." : "Confirm & Send to HR Manager"}</span>
                 </button>
               </div>
             </form>
