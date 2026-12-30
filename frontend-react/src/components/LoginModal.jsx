@@ -105,9 +105,11 @@ export function LoginModal({ isOpen, onClose, activeRole, onAuthenticated }) {
           expected_role: selectedRole,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.detail || "Invalid credentials for the selected role.");
+        setErrorMsg(
+          data.detail || `Invalid credentials for the selected role (HTTP ${res.status}).`
+        );
         return;
       }
       setAuthToken(data.token);
@@ -157,9 +159,11 @@ export function LoginModal({ isOpen, onClose, activeRole, onAuthenticated }) {
           confirm_password: regConfirmPassword,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.detail || "Failed to create company account.");
+        setErrorMsg(
+          data.detail || `Failed to create company account (HTTP ${res.status}).`
+        );
         return;
       }
       setAuthToken(data.token);

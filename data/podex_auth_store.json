@@ -99,6 +99,15 @@
       "companyId": "college_cgpu",
       "action": "admin.students.list",
       "target": "roster"
+    },
+    {
+      "timestamp": "2026-12-30T08:34:31.881549+00:00",
+      "userId": "usr_recruiter_default",
+      "email": "talent@company.com",
+      "role": "recruiter",
+      "companyId": "comp_acme_partner",
+      "action": "auth.login",
+      "target": "recruiter"
     }
   ]
 }

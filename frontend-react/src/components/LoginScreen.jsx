@@ -135,9 +135,11 @@ export function LoginScreen({
           expected_role: activeTab,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.detail || "Authentication failed. Please check your credentials.");
+        setErrorMsg(
+          data.detail || `Authentication failed (HTTP ${res.status}). Ensure backend server is running.`
+        );
         return;
       }
       setAuthToken(data.token);
@@ -187,9 +189,11 @@ export function LoginScreen({
           confirm_password: regConfirmPassword,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setErrorMsg(data.detail || "Could not create company account.");
+        setErrorMsg(
+          data.detail || `Could not create company account (HTTP ${res.status}). Ensure backend server is running.`
+        );
         return;
       }
       setAuthToken(data.token);
