@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -24,6 +25,8 @@ SESSION_TTL_SECONDS = 60 * 60 * 24  # 24 hours
 PBKDF2_ITERATIONS = 120_000
 
 VALID_ROLES = {"hr", "recruiter", "cgpu", "admin"}
+
+logger = logging.getLogger("podex.auth")
 
 # Cached fallback secret for local development if PODEX_AUTH_SECRET is not set.
 _DEV_SECRET_CACHE: bytes | None = None
@@ -260,8 +263,18 @@ def load_auth_store() -> dict[str, Any]:
 
 def save_auth_store(store: dict[str, Any]) -> None:
     path = resolve_auth_store_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(store, indent=2), encoding="utf-8")
+    serialized = json.dumps(store, indent=2)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(serialized, encoding="utf-8")
+    except Exception as exc:
+        fallback = TMP_DIR / "podex_data" / "podex_auth_store.json"
+        if fallback != path:
+            logger.warning("Primary auth store %s is not writable (%s); using %s", path, exc, fallback)
+            fallback.parent.mkdir(parents=True, exist_ok=True)
+            fallback.write_text(serialized, encoding="utf-8")
+        else:
+            raise
 
 
 def sanitize_user_public(user: dict[str, Any]) -> dict[str, Any]:

@@ -108,6 +108,51 @@
       "companyId": "comp_acme_partner",
       "action": "auth.login",
       "target": "recruiter"
+    },
+    {
+      "timestamp": "2026-12-30T08:54:10.606607+00:00",
+      "userId": "usr_recruiter_default",
+      "email": "talent@company.com",
+      "role": "recruiter",
+      "companyId": "comp_acme_partner",
+      "action": "auth.login",
+      "target": "recruiter"
+    },
+    {
+      "timestamp": "2026-12-30T09:27:05.292916+00:00",
+      "userId": "usr_hr_lead",
+      "email": "hr.lead@company.com",
+      "role": "hr",
+      "companyId": "comp_acme_partner",
+      "action": "auth.login",
+      "target": "hr"
+    },
+    {
+      "timestamp": "2026-12-30T09:27:05.408498+00:00",
+      "userId": "usr_recruiter_default",
+      "email": "talent@company.com",
+      "role": "recruiter",
+      "companyId": "comp_acme_partner",
+      "action": "auth.login",
+      "target": "recruiter"
+    },
+    {
+      "timestamp": "2026-12-30T09:27:05.480774+00:00",
+      "userId": "usr_cgpu_coord",
+      "email": "cgpu.coord@college.edu",
+      "role": "cgpu",
+      "companyId": "college_cgpu",
+      "action": "auth.login",
+      "target": "cgpu"
+    },
+    {
+      "timestamp": "2026-12-30T09:27:05.547110+00:00",
+      "userId": "usr_admin_dean",
+      "email": "dean.placements@college.edu",
+      "role": "admin",
+      "companyId": "college_cgpu",
+      "action": "auth.login",
+      "target": "admin"
     }
   ]
 }

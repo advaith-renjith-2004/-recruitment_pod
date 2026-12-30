@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 import csv
 from datetime import datetime, timezone
 import io
+import logging
 import os
 from pathlib import Path
 import shutil
@@ -541,26 +542,44 @@ def get_metadata() -> dict[str, Any]:
 
 @app.post("/api/auth/login")
 def auth_login(payload: LoginPayload, response: Response) -> dict[str, Any]:
-    user = authenticate_user(payload.email, payload.password, expected_role=payload.expected_role)
-    token = create_session_token(user)
-    set_session_cookie(response, token)
-    record_audit_event(user, "auth.login", user["role"])
-    return {"user": user, "token": token}
+    try:
+        user = authenticate_user(payload.email, payload.password, expected_role=payload.expected_role)
+        token = create_session_token(user)
+        set_session_cookie(response, token)
+        record_audit_event(user, "auth.login", user["role"])
+        return {"user": user, "token": token}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logging.getLogger("podex.auth").exception("Unexpected error during login for %s", payload.email)
+        raise HTTPException(
+            status_code=500,
+            detail="Authentication service error. Check backend server logs.",
+        ) from exc
 
 
 @app.post("/api/auth/register-company", status_code=201)
 def auth_register_company(payload: RegisterCompanyPayload, response: Response) -> dict[str, Any]:
-    user = register_company_recruiter(
-        company_name=payload.company_name,
-        email=payload.email,
-        password=payload.password,
-        confirm_password=payload.confirm_password,
-        full_name=payload.full_name,
-    )
-    token = create_session_token(user)
-    set_session_cookie(response, token)
-    record_audit_event(user, "auth.register_company", user["companyId"])
-    return {"user": user, "token": token}
+    try:
+        user = register_company_recruiter(
+            company_name=payload.company_name,
+            email=payload.email,
+            password=payload.password,
+            confirm_password=payload.confirm_password,
+            full_name=payload.full_name,
+        )
+        token = create_session_token(user)
+        set_session_cookie(response, token)
+        record_audit_event(user, "auth.register_company", user["companyId"])
+        return {"user": user, "token": token}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logging.getLogger("podex.auth").exception("Unexpected error during company registration for %s", payload.email)
+        raise HTTPException(
+            status_code=500,
+            detail="Registration service error. Check backend server logs.",
+        ) from exc
 
 
 @app.get("/api/auth/me")
