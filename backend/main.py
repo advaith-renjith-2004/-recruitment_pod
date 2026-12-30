@@ -15,7 +15,7 @@ from typing import Any, Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 import pandas as pd
 from pydantic import BaseModel, Field, field_validator
@@ -395,9 +395,19 @@ def _sync_firestore_into_engine(force: bool = False) -> tuple[int, str | None]:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    _ = engine.students
-    _sync_firestore_into_engine(force=True)
-    _ = engine.fit_artifact
+    startup_log = logging.getLogger("podex.startup")
+    try:
+        _ = engine.students
+    except Exception as exc:
+        startup_log.warning("Deferred student cohort initialization: %s", exc)
+    try:
+        _sync_firestore_into_engine(force=True)
+    except Exception as exc:
+        startup_log.warning("Deferred Firestore sync during startup: %s", exc)
+    try:
+        _ = engine.fit_artifact
+    except Exception as exc:
+        startup_log.warning("Deferred fit artifact initialization: %s", exc)
     yield
 
 
@@ -420,6 +430,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logging.getLogger("podex.api").exception("Unhandled server error on %s %s", request.method, request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error. Check backend server logs."},
+    )
 
 if FRONTEND_DIR.exists():
     if (FRONTEND_DIR / "assets").exists():
@@ -505,17 +524,44 @@ def serve_apple_touch_icon() -> FileResponse:
 
 @app.get("/api/health")
 def health_check() -> dict[str, Any]:
-    _sync_firestore_into_engine()
-    active_csv = _resolve_writable_csv_path()
-    llm_info = engine.llm_status()
-    fs_status = get_firestore_status()
+    fs_sync_err: str | None = None
+    try:
+        _, fs_sync_err = _sync_firestore_into_engine()
+    except Exception as exc:
+        fs_sync_err = str(exc)
+
+    try:
+        active_csv = _resolve_writable_csv_path()
+    except Exception:
+        active_csv = None
+
+    try:
+        llm_info = engine.llm_status()
+    except Exception:
+        llm_info = {"cloud_llm_configured": False, "provider": "unavailable", "model": "Domain + Merit Ranker"}
+
+    try:
+        fs_status = get_firestore_status()
+    except Exception as exc:
+        fs_status = {"configured": False, "collection": STUDENTS_COLLECTION, "error": str(exc)}
+
+    try:
+        student_count = len(engine.students)
+    except Exception:
+        student_count = 0
+
+    try:
+        model_loaded = engine.model_path.exists()
+    except Exception:
+        model_loaded = False
+
     return {
         "status": "ok",
         "hosting": "vercel_serverless" if os.getenv("VERCEL") else "local_or_server",
-        "student_count": len(engine.students),
+        "student_count": student_count,
         "csv_path": str(active_csv) if active_csv else None,
         "csv_exists": bool(active_csv and active_csv.exists()),
-        "model_loaded": engine.model_path.exists(),
+        "model_loaded": model_loaded,
         "ollama_available": False,
         "ollama_model": None,
         "cloud_llm_configured": llm_info["cloud_llm_configured"],
@@ -523,20 +569,34 @@ def health_check() -> dict[str, Any]:
         "llm_model": llm_info["model"],
         "firestore_configured": bool(fs_status.get("configured")),
         "firestore_collection": fs_status.get("collection", STUDENTS_COLLECTION),
-        "firestore_error": fs_status.get("error"),
+        "firestore_error": fs_status.get("error") or fs_sync_err,
     }
 
 
 @app.get("/api/metadata")
 def get_metadata() -> dict[str, Any]:
-    _sync_firestore_into_engine()
-    cgpas = [float(s.get("cgpa") or 0.0) for s in engine.students]
+    try:
+        _sync_firestore_into_engine()
+    except Exception as exc:
+        logging.getLogger("podex.api").warning("Metadata Firestore sync skipped: %s", exc)
+
+    try:
+        students = engine.students
+    except Exception:
+        students = []
+
+    cgpas = [float(s.get("cgpa") or 0.0) for s in students]
+    try:
+        llm_info = engine.llm_status()
+    except Exception:
+        llm_info = {"cloud_llm_configured": False, "provider": "unavailable", "model": "Domain + Merit Ranker"}
+
     return {
         "branches": ALL_BRANCHES,
         "min_cgpa": min(cgpas) if cgpas else 0.0,
         "max_cgpa": max(cgpas) if cgpas else 10.0,
-        "total_students": len(engine.students),
-        "llm": engine.llm_status(),
+        "total_students": len(students),
+        "llm": llm_info,
     }
 
 
@@ -584,8 +644,17 @@ def auth_register_company(payload: RegisterCompanyPayload, response: Response) -
 
 @app.get("/api/auth/me")
 def auth_me(request: Request) -> dict[str, Any]:
-    user = get_current_user(request)
-    return {"user": user}
+    try:
+        user = get_current_user(request)
+        return {"user": user}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logging.getLogger("podex.auth").exception("Unexpected error during /api/auth/me")
+        raise HTTPException(
+            status_code=500,
+            detail="Authentication service error. Check backend server logs.",
+        ) from exc
 
 
 @app.post("/api/auth/logout")

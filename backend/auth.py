@@ -244,17 +244,25 @@ def _default_seed_data() -> dict[str, Any]:
 
 def load_auth_store() -> dict[str, Any]:
     path = resolve_auth_store_path()
-    if path.exists():
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            if isinstance(data, dict) and isinstance(data.get("users"), list):
-                data.setdefault("companies", {})
-                data.setdefault("tasks", [])
-                data.setdefault("submissions", [])
-                data.setdefault("auditLogs", [])
-                return data
-        except Exception:
-            pass
+    candidates = [path]
+    bundled_seed = BASE_DIR / "data" / "podex_auth_store.json"
+    if bundled_seed != path and bundled_seed.exists():
+        candidates.append(bundled_seed)
+
+    for candidate in candidates:
+        if candidate.exists():
+            try:
+                data = json.loads(candidate.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and isinstance(data.get("users"), list):
+                    data.setdefault("companies", {})
+                    data.setdefault("tasks", [])
+                    data.setdefault("submissions", [])
+                    data.setdefault("auditLogs", [])
+                    if candidate != path:
+                        save_auth_store(data)
+                    return data
+            except Exception as exc:
+                logger.warning("Failed reading auth store %s: %s", candidate, exc)
 
     seed = _default_seed_data()
     save_auth_store(seed)
