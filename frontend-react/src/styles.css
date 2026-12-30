@@ -14,8 +14,8 @@
   --podex-amber: #d97706;
   --podex-border-subtle: #eadfe6;
   --podex-border-strong: #d8c6d1;
-  --podex-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --podex-font-display: "Outfit", "Plus Jakarta Sans", sans-serif;
+  --podex-font-sans: "Libre Baskerville", Georgia, "Times New Roman", serif;
+  --podex-font-display: "Libre Baskerville", Georgia, "Times New Roman", serif;
   --podex-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --podex-shadow-sm: 0 2px 10px -2px rgba(74, 8, 40, 0.06);
   --podex-shadow-md: 0 10px 28px -4px rgba(74, 8, 40, 0.1);
@@ -61,15 +61,48 @@ body {
   background: var(--podex-bg-canvas);
   color: var(--podex-ink-primary);
   font-family: var(--podex-font-sans);
-  line-height: 1.5;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.62;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
 h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-title, .section-title {
   font-family: var(--podex-font-display);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
   margin-top: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 700;
+  line-height: 1.18;
+}
+
+h2 {
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.24;
+}
+
+h3 {
+  font-size: 1.18rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .mono {
@@ -153,7 +186,7 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   color: #ffffff;
   display: grid;
   place-items: center;
-  font-family: "Space Grotesk", sans-serif;
+  font-family: var(--podex-font-display);
   font-weight: 700;
   font-size: 1rem;
   flex-shrink: 0;
@@ -514,8 +547,8 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
 }
 
 .funnel-num {
-  font-family: "Space Grotesk", sans-serif;
-  font-size: 1.55rem;
+  font-family: var(--podex-font-display);
+  font-size: 1.65rem;
   font-weight: 700;
   color: var(--ink-primary);
   line-height: 1.1;
@@ -837,7 +870,7 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   background: #ffffff;
   display: grid;
   place-items: center;
-  font-family: "Space Grotesk", sans-serif;
+  font-family: var(--podex-font-display);
   font-weight: 700;
   font-size: 0.88rem;
 }
@@ -1597,7 +1630,7 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   color: #ffffff;
   display: grid;
   place-items: center;
-  font-family: "Space Grotesk", sans-serif;
+  font-family: var(--podex-font-display);
   font-weight: 700;
   font-size: 1.25rem;
   flex-shrink: 0;
@@ -2650,9 +2683,9 @@ h1, h2, h3, h4, .brand-title, .hero-title, .modal-title, .kpi-val, .landing-titl
   }
 
   .mobile-brand-title {
-    font-family: "Space Grotesk", sans-serif;
+    font-family: var(--podex-font-display);
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 1.08rem;
   }
 
   .sidebar-toggle-btn {
