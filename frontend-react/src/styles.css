@@ -457,18 +457,25 @@ h4 {
   min-height: 72px;
   resize: vertical;
   border-radius: var(--radius-md);
-  border: 1px solid #2e2e34;
-  background: #16161a;
-  color: #ffffff;
+  border: 1px solid #E8DFD3;
+  background: #FAF7F2;
+  color: #1D1E20;
   padding: 0.75rem 0.95rem;
   font-family: inherit;
   font-size: 0.88rem;
   line-height: 1.4;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.jd-textarea::placeholder {
+  color: #6B6570;
+  opacity: 1;
 }
 
 .jd-textarea:focus {
-  outline: 2px solid var(--accent-orange);
+  outline: none;
   border-color: var(--accent-orange);
+  box-shadow: 0 0 0 3px rgba(138, 14, 74, 0.22), 0 2px 10px rgba(74, 8, 40, 0.14);
 }
 
 .btn-primary {
@@ -507,28 +514,36 @@ h4 {
 
 .preset-label {
   font-size: 0.76rem;
-  color: #9ca3af;
+  color: #e8d9e2;
   font-weight: 600;
   margin-right: 0.25rem;
 }
 
 .preset-chip {
-  border: 1px solid #2e2e34;
-  background: #16161a;
-  color: #e5e7eb;
+  border: 1px solid #E8DFD3;
+  background: #F5EFE6;
+  color: #2D1420;
   border-radius: var(--radius-pill);
   padding: 0.38rem 0.85rem;
   font-size: 0.76rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.preset-chip.active,
 .preset-chip:hover {
-  background: #ffffff;
-  color: var(--surface-dark);
-  border-color: #ffffff;
+  background: #FCF9F5;
+  color: #4A0D25;
+  border-color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(74, 8, 40, 0.12);
+}
+
+.preset-chip.active {
+  background: #FFFFFF;
+  color: #4A0D25;
+  border-color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(74, 8, 40, 0.18);
 }
 
 /* Funnel Strip */
