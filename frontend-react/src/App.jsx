@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { LoginModal } from "./components/LoginModal";
 import { LoginScreen } from "./components/LoginScreen";
@@ -122,6 +122,47 @@ export default function App() {
   const [topK, setTopK] = useState(0);
   const [branches, setBranches] = useState([]);
   const [selectedBranches, setSelectedBranches] = useState([]);
+  const matchAbortRef = useRef(null);
+  const matchSeqRef = useRef(0);
+
+  const normalizeCgpaValue = useCallback((val) => {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return 0.0;
+    return Math.max(0.0, Math.min(10.0, num));
+  }, []);
+
+  const normalizeBacklogsValue = useCallback((val) => {
+    const num = Number(val);
+    if (!Number.isFinite(num)) return 10;
+    return Math.max(0, Math.min(30, Math.trunc(num)));
+  }, []);
+
+  const normalizeBranchList = useCallback(
+    (inputBranches, availableBranches) => {
+      const canonicalList = Array.isArray(availableBranches) ? availableBranches : [];
+      if (!Array.isArray(inputBranches)) return [...canonicalList];
+      const seen = new Set();
+      const normalized = [];
+      for (const raw of inputBranches) {
+        const cleaned = String(raw || "").trim();
+        if (!cleaned) continue;
+        const match =
+          canonicalList.find((b) => b === cleaned) ||
+          canonicalList.find(
+            (b) =>
+              b.toLowerCase() === cleaned.toLowerCase() ||
+              b.replace("B.Tech - ", "").toLowerCase() === cleaned.replace("B.Tech - ", "").toLowerCase()
+          );
+        const key = match || cleaned;
+        if (!seen.has(key)) {
+          seen.add(key);
+          normalized.push(key);
+        }
+      }
+      return normalized;
+    },
+    []
+  );
 
   // Data & loading state
   const [stats, setStats] = useState({ total: 0, unplaced: 0, qualified: 0, engine: "Domain + Merit Engine" });
@@ -359,12 +400,26 @@ export default function App() {
     setHrChatMessages((prev) => [...prev, msg]);
   };
 
-  const handleApplyTaskToSearch = (task) => {
-    setJd(task.jd || "");
-    if (typeof task.minCgpa === "number") setMinCgpa(task.minCgpa);
-    if (typeof task.maxBacklogs === "number") setMaxBacklogs(task.maxBacklogs);
-    setActiveView("recruiter");
-  };
+  const handleApplyTaskToSearch = useCallback(
+    (task) => {
+      if (!task) return;
+      setActivePreset("custom");
+      setJd(String(task.jd || "").trim());
+      const nextCgpa = normalizeCgpaValue(task.minCgpa ?? 0);
+      const nextBacklogs = normalizeBacklogsValue(task.maxBacklogs ?? 10);
+      setMinCgpa(nextCgpa);
+      setMaxBacklogs(nextBacklogs);
+      setTopK(0);
+      const taskBranches = task.allowedBranches ?? task.branches ?? null;
+      if (Array.isArray(taskBranches) && taskBranches.length > 0) {
+        setSelectedBranches(normalizeBranchList(taskBranches, branches));
+      } else {
+        setSelectedBranches([...branches]);
+      }
+      setActiveView("recruiter");
+    },
+    [branches, normalizeBacklogsValue, normalizeBranchList, normalizeCgpaValue]
+  );
 
   // Listen for PWA install prompt & installed event
   useEffect(() => {
@@ -427,6 +482,68 @@ export default function App() {
       });
   }, []);
 
+  const runSearch = useCallback(async () => {
+    if (!session?.userId) return;
+
+    if (matchAbortRef.current) {
+      matchAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    matchAbortRef.current = controller;
+    const reqSeq = ++matchSeqRef.current;
+
+    const cleanQuery = String(jd || "").trim();
+    const safeMinCgpa = normalizeCgpaValue(minCgpa);
+    const safeMaxBacklogs = normalizeBacklogsValue(maxBacklogs);
+    const safeBranches = normalizeBranchList(selectedBranches, branches);
+    const safeTopK = Number.isFinite(Number(topK)) ? Math.max(0, Math.trunc(Number(topK))) : 0;
+
+    setLoading(true);
+    try {
+      const res = await apiFetch("/api/match", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          job_description: cleanQuery,
+          min_cgpa: safeMinCgpa,
+          max_live_backlogs: safeMaxBacklogs,
+          allowed_branches: safeBranches,
+          top_k: safeTopK,
+        }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (reqSeq !== matchSeqRef.current) return;
+
+      setStats({
+        total: data.total_students ?? 0,
+        unplaced: data.unplaced_students ?? 0,
+        qualified: data.eligible_students ?? 0,
+        engine: data.cloud_llm_configured ? "Cloud AI: llama-3.3-70b" : "Domain + Merit Engine",
+      });
+      setCandidates(Array.isArray(data.candidates) ? data.candidates : []);
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      console.error("Match API error", err);
+    } finally {
+      if (reqSeq === matchSeqRef.current) {
+        setLoading(false);
+      }
+    }
+  }, [
+    branches,
+    jd,
+    maxBacklogs,
+    minCgpa,
+    normalizeBacklogsValue,
+    normalizeBranchList,
+    normalizeCgpaValue,
+    selectedBranches,
+    session?.userId,
+    topK,
+  ]);
+
   // Auto run search when filters change (only when authenticated)
   useEffect(() => {
     if (!branches.length || !session?.userId) return;
@@ -434,53 +551,20 @@ export default function App() {
       runSearch();
     }, 180);
     return () => clearTimeout(timer);
-  }, [jd, minCgpa, maxBacklogs, topK, selectedBranches, branches.length, session?.userId]);
-
-  const runSearch = async () => {
-    if (!session?.userId) return;
-    setLoading(true);
-    try {
-      const res = await apiFetch("/api/match", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          job_description: jd,
-          min_cgpa: Number(minCgpa),
-          max_live_backlogs: Number(maxBacklogs),
-          allowed_branches: selectedBranches,
-          top_k: Number(topK),
-        }),
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      setStats({
-        total: data.total_students ?? 0,
-        unplaced: data.unplaced_students ?? 0,
-        qualified: data.eligible_students ?? 0,
-        engine: data.cloud_llm_configured ? "Cloud AI: llama-3.3-70b" : "Domain + Merit Engine",
-      });
-      setCandidates(data.candidates || []);
-    } catch (err) {
-      console.error("Match API error", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [runSearch, branches.length, session?.userId]);
 
   const applyPreset = (key) => {
     const p = PRESETS[key];
     if (!p) return;
     setActivePreset(key);
-    setJd(p.jd);
-    setMinCgpa(p.cgpa);
-    setMaxBacklogs(p.backlogs);
-    if (p.branches) {
-      const matched = branches.filter((b) =>
-        p.branches.some((name) => b.includes(name) || b.replace("B.Tech - ", "").includes(name))
-      );
-      setSelectedBranches(matched.length > 0 ? matched : branches);
+    setJd(String(p.jd || "").trim());
+    setMinCgpa(normalizeCgpaValue(p.cgpa));
+    setMaxBacklogs(normalizeBacklogsValue(p.backlogs));
+    if (Array.isArray(p.branches) && p.branches.length > 0) {
+      const matched = normalizeBranchList(p.branches, branches);
+      setSelectedBranches(matched.length > 0 ? matched : [...branches]);
     } else {
-      setSelectedBranches(branches);
+      setSelectedBranches([...branches]);
     }
   };
 
@@ -622,6 +706,9 @@ export default function App() {
             <RecruiterView
               jd={jd}
               setJd={setJd}
+              minCgpa={minCgpa}
+              maxBacklogs={maxBacklogs}
+              selectedBranches={selectedBranches}
               activePreset={activePreset}
               applyPreset={applyPreset}
               shortlist={shortlist}

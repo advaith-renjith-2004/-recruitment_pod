@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { ScrollLiftCard, PodexReveal } from "./ScrollMotionPrimitives";
 import { isTaskCompleted } from "../utils/hrTasks";
 import {
@@ -136,6 +136,9 @@ function AssignedTaskBanner({ task, onApplySpecs }) {
 export function RecruiterView({
   jd,
   setJd,
+  minCgpa = 0,
+  maxBacklogs = 10,
+  selectedBranches = null,
   activePreset,
   applyPreset,
   shortlist,
@@ -161,14 +164,46 @@ export function RecruiterView({
   const [submissionSuccess, setSubmissionSuccess] = useState(false);
   const candidatesScrollRef = useRef(null);
 
+  const activeTask = activeTasks.find(
+    (t) => !isTaskCompleted(t, completedTaskIds, submittedCountsByTask)
+  );
+
+  const verifiedCandidates = useMemo(() => {
+    const safeMinCgpa = Number.isFinite(Number(minCgpa)) ? Number(minCgpa) : 0;
+    const safeMaxBacklogs = Number.isFinite(Number(maxBacklogs)) ? Number(maxBacklogs) : 10;
+    const allowedSet = Array.isArray(selectedBranches)
+      ? new Set(
+          selectedBranches.flatMap((b) => {
+            const trimmed = String(b || "").trim().toLowerCase();
+            return trimmed ? [trimmed, trimmed.replace(/^b\.tech\s*-\s*/i, "")] : [];
+          })
+        )
+      : null;
+
+    return (Array.isArray(candidates) ? candidates : []).filter((c) => {
+      const cgpaVal = Number(c?.cgpa ?? 0);
+      if (!Number.isFinite(cgpaVal) || cgpaVal < safeMinCgpa) return false;
+      const liveBl = Number(c?.live_backlogs ?? 0);
+      if (Number.isFinite(liveBl) && liveBl > safeMaxBacklogs) return false;
+      if (allowedSet !== null) {
+        const rawBranch = String(c?.branch || "").trim().toLowerCase();
+        const shortBranch = rawBranch.replace(/^b\.tech\s*-\s*/i, "");
+        if (!allowedSet.has(rawBranch) && !allowedSet.has(shortBranch)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [candidates, minCgpa, maxBacklogs, selectedBranches]);
+
   const CANDIDATES_PER_PAGE = 15;
-  const totalCandidatePages = Math.max(1, Math.ceil(candidates.length / CANDIDATES_PER_PAGE));
+  const totalCandidatePages = Math.max(1, Math.ceil(verifiedCandidates.length / CANDIDATES_PER_PAGE));
 
   useEffect(() => {
     setCandidatePage(0);
-  }, [candidates]);
+  }, [jd, minCgpa, maxBacklogs, selectedBranches, activeTask?.id, verifiedCandidates.length]);
 
-  const paginatedCandidates = candidates.slice(
+  const paginatedCandidates = verifiedCandidates.slice(
     candidatePage * CANDIDATES_PER_PAGE,
     (candidatePage + 1) * CANDIDATES_PER_PAGE
   );
@@ -185,10 +220,10 @@ export function RecruiterView({
     }));
   };
 
-  const shortlistedCandidates = candidates.filter((c) => shortlist[c.student_id]);
+  const shortlistedCandidates = verifiedCandidates.filter((c) => shortlist[c.student_id]);
 
   const exportCSV = () => {
-    const listToExport = shortlistedCandidates.length > 0 ? shortlistedCandidates : candidates;
+    const listToExport = shortlistedCandidates.length > 0 ? shortlistedCandidates : verifiedCandidates;
     if (!listToExport.length) return;
 
     const headers = [
@@ -226,10 +261,6 @@ export function RecruiterView({
     link.click();
     document.body.removeChild(link);
   };
-
-  const activeTask = activeTasks.find(
-    (t) => !isTaskCompleted(t, completedTaskIds, submittedCountsByTask)
-  );
 
   const handleConfirmSubmitToHr = (e) => {
     e.preventDefault();
@@ -362,12 +393,12 @@ export function RecruiterView({
               <div className="spinner" />
               <p>Analyzing B.Tech Engineering Depth &amp; Computing Match Scores...</p>
             </div>
-          ) : candidates.length === 0 ? (
+          ) : verifiedCandidates.length === 0 ? (
             <div className="empty-state">
-              <h3>No candidates match the selected constraints</h3>
+              <h3>No matching candidates for current filters</h3>
               <p>Try lowering the CGPA cutoff, allowing more backlogs, or broadening branch choices.</p>
               <button type="button" className="btn-secondary" onClick={resetFilters}>
-                Reset Constraints
+                Reset Filters
               </button>
             </div>
           ) : (
@@ -552,7 +583,7 @@ export function RecruiterView({
                 <div className="candidates-pagination-bar">
                   <span className="pagination-summary mono">
                     Showing {candidatePage * CANDIDATES_PER_PAGE + 1}–
-                    {Math.min((candidatePage + 1) * CANDIDATES_PER_PAGE, candidates.length)} of {candidates.length} candidates
+                    {Math.min((candidatePage + 1) * CANDIDATES_PER_PAGE, verifiedCandidates.length)} of {verifiedCandidates.length} candidates
                   </span>
                   <div className="pagination-controls">
                     <button
