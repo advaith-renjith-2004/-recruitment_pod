@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { ScrollLiftCard, PodexReveal } from "./ScrollMotionPrimitives";
 import { RosterPaginationBar } from "./RosterPaginationBar";
+import { CsvUploadModal } from "./CsvUploadModal";
 import { usePagination } from "../hooks/usePagination";
 import { apiFetch } from "../utils/api";
 import {
@@ -11,6 +12,7 @@ import {
   Edit3,
   X,
   RotateCcw,
+  Upload,
 } from "lucide-react";
 
 export function AdminView({
@@ -30,6 +32,7 @@ export function AdminView({
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [editingPodId, setEditingPodId] = useState(null);
+  const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
 
   const formRef = useRef(null);
   const rosterSectionRef = useRef(null);
@@ -260,13 +263,25 @@ export function AdminView({
         {/* Student Pod Entry & Update Form */}
         <section id="adminManageSection" className="admin-form-section" ref={formRef}>
           <div className={`card-box ${editingPodId ? "editing-mode" : ""}`}>
-            <div className="card-box-header">
-              {editingPodId ? <Edit3 className="icon-sm text-accent" /> : <UserPlus className="icon-sm" />}
-              <h3>{editingPodId ? `Edit Student Record: ${editingPodId}` : "Student Pod Record Entry & Sync"}</h3>
-              {editingPodId && (
-                <button type="button" className="btn-cancel-edit" onClick={handleCancelEdit}>
-                  <X className="icon-xs" />
-                  <span>Cancel Edit</span>
+            <div className="card-box-header" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                {editingPodId ? <Edit3 className="icon-sm text-accent" /> : <UserPlus className="icon-sm" />}
+                <h3>{editingPodId ? `Edit Student Record: ${editingPodId}` : "Student Pod Record Entry & Sync"}</h3>
+                {editingPodId && (
+                  <button type="button" className="btn-cancel-edit" onClick={handleCancelEdit}>
+                    <X className="icon-xs" />
+                    <span>Cancel Edit</span>
+                  </button>
+                )}
+              </div>
+              {userRole === "cgpu" && (
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  onClick={() => setIsCsvModalOpen(true)}
+                >
+                  <Upload className="icon-xs" />
+                  <span>Upload Students CSV</span>
                 </button>
               )}
             </div>
@@ -610,6 +625,17 @@ export function AdminView({
         </div>
       </section>
       </PodexReveal>
+
+      {userRole === "cgpu" && (
+        <CsvUploadModal
+          isOpen={isCsvModalOpen}
+          onClose={() => setIsCsvModalOpen(false)}
+          onUploadComplete={() => {
+            fetchRoster();
+            if (onRecordUpdated) onRecordUpdated();
+          }}
+        />
+      )}
     </div>
   );
 }

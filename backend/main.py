@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+import csv
 from datetime import datetime, timezone
+import io
 import os
 from pathlib import Path
 import shutil
 import tempfile
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -792,4 +794,202 @@ def upsert_student(payload: StudentRecordInput, request: Request) -> dict[str, A
         "firestore_error": firestore_error,
         "student_id": payload.pod_id,
         "student": record,
+    }
+
+
+MAX_CSV_UPLOAD_BYTES = 5 * 1024 * 1024  # 5 MB
+
+
+def _append_or_update_csv_batch(records: list[dict[str, Any]]) -> Path:
+    target_path = _resolve_writable_csv_path()
+    if not records:
+        return target_path
+
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    rows: list[dict[str, Any]] = []
+    for record in records:
+        rows.append(
+            {
+                "student_id": record["student_id"],
+                "pod_id": record["student_id"],
+                "college_id": record["college_id"],
+                "email": record["email"],
+                "branch": record["branch"],
+                "cgpa": record["cgpa"],
+                "live_backlogs": record["live_backlogs"],
+                "closed_backlogs": record["closed_backlogs"],
+                "projects_count": len(record.get("projects") or []),
+                "internships_count": len(record.get("internships") or []),
+                "skills": ", ".join(record.get("skills") or []),
+                "top_skills": ", ".join(record.get("skills") or []),
+                "placement_status": record["placement_status"],
+                "already_placed": int(bool(record["already_placed"])),
+                "updated_by": record["updated_by"],
+                "updated_at": record["updated_at"],
+            }
+        )
+
+    if target_path.exists():
+        df = pd.read_csv(target_path)
+        for col in rows[0].keys():
+            if col not in df.columns:
+                df[col] = None
+        id_col = "student_id" if "student_id" in df.columns else ("pod_id" if "pod_id" in df.columns else None)
+        for row_values in rows:
+            if id_col:
+                mask = df[id_col].astype(str).str.strip().str.upper() == row_values["student_id"]
+                if mask.any():
+                    for col, val in row_values.items():
+                        df.loc[mask, col] = val
+                else:
+                    df = pd.concat([df, pd.DataFrame([row_values])], ignore_index=True)
+            else:
+                df = pd.concat([df, pd.DataFrame([row_values])], ignore_index=True)
+        df.to_csv(target_path, index=False)
+    else:
+        pd.DataFrame(rows).to_csv(target_path, index=False)
+
+    return target_path
+
+
+@app.post("/api/admin/students/upload-csv")
+async def upload_students_csv(
+    request: Request,
+    file: UploadFile = File(...),
+    overwrite: bool = Form(False),
+) -> dict[str, Any]:
+    user = require_roles(request, {"cgpu"})
+
+    filename = (file.filename or "").strip()
+    if not filename.lower().endswith(".csv"):
+        raise HTTPException(status_code=400, detail="Only .csv files are accepted.")
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded CSV file is empty.")
+    if len(raw_bytes) > MAX_CSV_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="CSV file exceeds the 5 MB size limit.")
+
+    try:
+        text = raw_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise HTTPException(status_code=400, detail="CSV file must be UTF-8 encoded.") from exc
+
+    reader = csv.DictReader(io.StringIO(text))
+    if not reader.fieldnames:
+        raise HTTPException(status_code=400, detail="CSV header row is missing.")
+
+    _sync_firestore_into_engine()
+    existing_by_id = {
+        str(s.get("student_id", "")).strip().upper(): s
+        for s in engine.students
+        if s.get("student_id")
+    }
+
+    fs_status = get_firestore_status()
+    fs_configured = bool(fs_status.get("configured"))
+
+    added = 0
+    updated = 0
+    skipped = 0
+    firestore_saved_count = 0
+    firestore_error: str | None = None if fs_configured else fs_status.get("error")
+    errors: list[dict[str, Any]] = []
+    persisted_records: list[dict[str, Any]] = []
+    total_rows = 0
+
+    for row_idx, raw_row in enumerate(reader, start=2):
+        total_rows += 1
+        norm = {
+            str(k or "").strip().lower().replace(" ", "_"): (str(v).strip() if v is not None else "")
+            for k, v in raw_row.items()
+            if k is not None
+        }
+        if not any(norm.values()):
+            total_rows -= 1
+            continue
+
+        pod_id_raw = norm.get("pod_id") or norm.get("student_id") or ""
+        pod_id_upper = pod_id_raw.strip().upper()
+        if not pod_id_upper:
+            errors.append({"row": row_idx, "pod_id": "", "message": "Missing required pod_id."})
+            continue
+
+        existing = existing_by_id.get(pod_id_upper)
+        if existing is not None and not overwrite:
+            skipped += 1
+            continue
+
+        skills_raw = norm.get("skills") or norm.get("top_skills") or ""
+        skills_list = [s.strip() for s in skills_raw.replace(";", ",").split(",") if s.strip()]
+
+        try:
+            payload = StudentRecordInput(
+                pod_id=pod_id_upper,
+                college_id=norm.get("college_id") or None,
+                email=norm.get("email") or None,
+                branch=norm.get("branch") or "",
+                cgpa=float(norm.get("cgpa") or -1),
+                live_backlogs=int(float(norm.get("live_backlogs") or norm.get("backlogs") or 0)),
+                closed_backlogs=int(float(norm.get("closed_backlogs") or 0)),
+                projects_count=int(float(norm.get("projects_count") or norm.get("projects") or 0)),
+                internships_count=int(float(norm.get("internships_count") or norm.get("internships") or 0)),
+                top_skills=skills_list,
+                status=norm.get("status") or norm.get("placement_status") or "Unplaced - Eligible",
+                updated_by=user["email"],
+            )
+        except Exception as exc:
+            errors.append({"row": row_idx, "pod_id": pod_id_upper, "message": str(exc)})
+            continue
+
+        record = _build_student_record(payload, existing=existing)
+
+        if fs_configured:
+            try:
+                fs_payload = {
+                    **record,
+                    "pod_id": payload.pod_id,
+                    "projects_count": len(record.get("projects") or []),
+                    "internships_count": len(record.get("internships") or []),
+                    "top_skills": record.get("skills") or [],
+                    "status": payload.status,
+                }
+                fs_record = upsert_student_record(fs_payload)
+                record = {**record, **fs_record}
+                firestore_saved_count += 1
+            except Exception as exc:
+                firestore_error = f"Firestore upsert failed: {exc}"
+
+        _upsert_in_memory_student(record)
+        existing_by_id[payload.pod_id] = record
+        persisted_records.append(record)
+        if existing is not None:
+            updated += 1
+        else:
+            added += 1
+
+    if persisted_records:
+        try:
+            _append_or_update_csv_batch(persisted_records)
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=f"Failed to write batch CSV: {exc}") from exc
+        engine.invalidate_roster_cache()
+
+    record_audit_event(
+        user,
+        "admin.students.upload_csv",
+        f"file={filename} added={added} updated={updated} skipped={skipped} errors={len(errors)}",
+    )
+
+    return {
+        "status": "completed",
+        "filename": filename,
+        "total_rows": total_rows,
+        "added": added,
+        "updated": updated,
+        "skipped": skipped,
+        "firestore_saved_count": firestore_saved_count,
+        "firestore_collection": fs_status.get("collection", STUDENTS_COLLECTION),
+        "firestore_error": firestore_error,
+        "errors": errors,
     }
