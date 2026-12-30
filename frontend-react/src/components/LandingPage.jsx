@@ -27,7 +27,6 @@ export function LandingPage({ onOpenLogin, isPwaInstalled, onInstallClick }) {
           <div>
             <div className="brand-title-row">
               <h1 className="landing-title">Podex</h1>
-              <span className="mbcet-badge">College Pod.ai</span>
             </div>
             <p className="landing-sub">Institutional Placement &amp; Candidate Discovery Engine</p>
           </div>
